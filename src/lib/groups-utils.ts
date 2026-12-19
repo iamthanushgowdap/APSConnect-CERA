@@ -215,18 +215,15 @@ export async function assignUserToGroups(user: User): Promise<void> {
 
     console.log('📋 User profile for assignment:', profile);
 
-    // Clear existing group memberships for this user to avoid duplicates
-    const { error: deleteError } = await supabase
+    // Load existing memberships so we only insert missing ones (never wipe first!)
+    const { data: existingMemberships } = await supabase
       .from('group_members')
-      .delete()
+      .select('group_id')
       .eq('user_id', user.uid);
 
-    if (deleteError) {
-      console.error('❌ Error clearing existing group memberships:', deleteError);
-      return;
-    }
-
-    console.log('🧹 Cleared existing group memberships');
+    const existingGroupIds = new Set(
+      (existingMemberships || []).map((m: { group_id: string }) => m.group_id)
+    );
 
     const memberships: any[] = [];
 
@@ -377,23 +374,20 @@ export async function assignUserToGroups(user: User): Promise<void> {
       // For now, just official announcements
     }
 
-    // ==================== INSERT MEMBERSHIPS ====================
-    if (memberships.length > 0) {
-      console.log(`📝 Inserting ${memberships.length} group memberships for user ${user.uid}`);
+    // ==================== INSERT ONLY MISSING MEMBERSHIPS ====================
+    const missingMemberships = memberships.filter(
+      (m) => !existingGroupIds.has(m.group_id)
+    );
 
+    if (missingMemberships.length > 0) {
       const { error: insertError } = await supabase
         .from('group_members')
-        .insert(memberships);
+        .insert(missingMemberships);
 
       if (insertError) {
-        console.error('❌ Error inserting group memberships:', insertError);
-        console.error('Failed memberships:', memberships);
-      } else {
-        console.log(`✅ Successfully assigned user ${user.uid} to ${memberships.length} groups`);
-        console.log('Assigned groups:', memberships.map(m => m.group_id));
+        // Non-admins may not have write access to group_members under RLS — do not break login
+        console.warn('Skipped inserting missing group memberships:', insertError.message);
       }
-    } else {
-      console.log('⚠️ No groups to assign for user', user.uid);
     }
 
   } catch (error) {

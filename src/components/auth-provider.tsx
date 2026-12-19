@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import type { UserRole, Branch, UserProfile, Semester, NotificationPreferences, Group } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabase';
@@ -48,6 +48,7 @@ interface CachedProfile {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const signingInRef = useRef(false);
   const { toast } = useToast();
 
   // Check if cached profile is still valid
@@ -173,21 +174,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         avatarDataUrl: profile.avatar_url,
       };
 
-      // Load user's groups
-      console.log('📚 Loading user groups...');
-      const userGroups = await getMyGroups(userData);
-      userData.groups = userGroups;
-      console.log('✅ Loaded', userGroups.length, 'groups for user');
+      // Load user's groups (non-fatal if it fails or times out)
+      try {
+        const userGroups = await Promise.race([
+          getMyGroups(userData),
+          new Promise<Group[]>((resolve) => setTimeout(() => resolve([]), 5000)),
+        ]);
+        userData.groups = userGroups;
+      } catch (groupErr) {
+        console.warn('⚠️ Failed to load groups during profile fetch:', groupErr);
+        userData.groups = [];
+      }
 
       // Cache the complete profile
-      setCachedProfile(userData, true); // Mark groups as refreshed for fresh profile
+      setCachedProfile(userData, true);
       setUser(userData);
 
-      // Always assign groups for fresh profile load too
-      console.log('🔗 Assigning groups for freshly loaded user...');
-      await assignUserToGroups(userData);
+      // Sync group memberships in background (never block login)
+      void assignUserToGroups(userData).catch((err) => {
+        console.warn('⚠️ Background group sync skipped:', err);
+      });
 
-      console.log('✅ Fresh profile and groups loaded for user:', userId);
       return userData;
 
     } catch (error) {
@@ -287,27 +294,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       console.log('🔄 Auth state change:', event, !!session?.user);
 
       if (event === 'SIGNED_IN' && session?.user) {
-        console.log('✅ User signed in, loading profile...');
-        setIsLoading(true); // Start loading for sign-in process
-
-        // Add timeout to profile loading (15 seconds)
-        const profilePromise = fetchProfile(session.user.id);
-        const profileTimeoutPromise = new Promise<User | null>((_, reject) =>
-          setTimeout(() => reject(new Error('Sign-in profile loading timeout')), 15000)
-        );
-
-        const userData = await Promise.race([profilePromise, profileTimeoutPromise]);
-
-        if (userData) {
-          console.log('✅ Profile loaded for signed-in user');
-          setUser(userData);
-          // Groups are already assigned in fetchProfile
-        } else {
-          console.log('⚠️ Profile load failed during sign-in');
+        // Avoid racing with an active signIn() call which handles profile loading itself
+        if (signingInRef.current) {
+          return;
         }
+        setIsLoading(true);
 
-        // Always finish loading after sign-in process
-        setIsLoading(false);
+        try {
+          const profilePromise = fetchProfile(session.user.id);
+          const profileTimeoutPromise = new Promise<User | null>((_, reject) =>
+            setTimeout(() => reject(new Error('Sign-in profile loading timeout')), 15000)
+          );
+          const userData = await Promise.race([profilePromise, profileTimeoutPromise]);
+          if (userData && mounted) {
+            setUser(userData);
+          }
+        } catch (err) {
+          console.warn('⚠️ Auth state SIGNED_IN profile load error:', err);
+        } finally {
+          if (mounted) setIsLoading(false);
+        }
 
       } else if (event === 'SIGNED_OUT') {
         console.log('🚪 User signed out');
@@ -362,25 +368,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signIn = async (credentials: { username: string; password: string }): Promise<User> => {
+    signingInRef.current = true;
     setIsLoading(true);
 
     try {
-      let authEmail = credentials.username;
+      const rawIdentifier = credentials.username.trim();
+      let authEmail = rawIdentifier.toLowerCase();
 
       // Handle USN login
-      if (!credentials.username.includes('@')) {
+      if (!rawIdentifier.includes('@')) {
+        const normalizedUsn = rawIdentifier.toUpperCase();
         const { data: userProfile } = await supabase
           .from('user_profiles')
           .select('email, usn, student_id, role')
-          .or(`usn.eq.${credentials.username},student_id.eq.${credentials.username}`)
+          .or(`usn.ilike.${normalizedUsn},student_id.ilike.${normalizedUsn}`)
           .in('role', ['student', 'alumni'])
-          .single();
+          .maybeSingle();
 
         if (!userProfile?.email) {
           throw new Error('User not found. Please check your USN or use your email to login.');
         }
 
-        authEmail = userProfile.email;
+        authEmail = userProfile.email.trim().toLowerCase();
       }
 
       // Authenticate with Supabase
@@ -397,28 +406,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .from('user_profiles')
         .select('role, is_approved, rejection_reason')
         .eq('id', data.user.id)
-        .single();
+        .maybeSingle();
 
-      if (profile?.role === 'student' && !profile?.is_approved) {
+      if (profile?.role === 'student' && profile?.is_approved === false) {
         const reason = profile?.rejection_reason || 'Your account is pending approval.';
+        await supabase.auth.signOut().catch(() => {});
+        clearCache();
         throw new Error(`Account not approved: ${reason}`);
       }
 
-      // Fetch and cache complete profile
+      // Fetch and cache complete profile once (fetchProfile handles background group sync)
       const userData = await fetchProfile(data.user.id);
       if (!userData) throw new Error('Failed to load profile');
 
-      // Groups are already loaded in fetchProfile, no need to load again
-      console.log('✅ User signed in with', userData.groups?.length || 0, 'groups');
-
-      // Cache with groups marked as refreshed
       setCachedProfile(userData, true);
 
-      // Automatically assign user to appropriate groups
-      console.log('🔗 Assigning groups to newly signed-in user...');
-      await assignUserToGroups(userData);
-
-      // Generate notifications for the newly signed-in user
+      // Generate notifications in background
       setTimeout(() => checkAndGenerateNotifications(userData), 2000);
 
       setIsLoading(false);
@@ -427,6 +430,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       setIsLoading(false);
       throw error;
+    } finally {
+      signingInRef.current = false;
     }
   };
 

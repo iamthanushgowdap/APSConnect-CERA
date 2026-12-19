@@ -1442,8 +1442,8 @@ export async function POST(request) {
       
       <div class="fee-footer">Data retrieved from Google Sheets</div>
 
-      <div class="fee-card-footer">
-        <a href="/student/fees" class="fee-redirect" onclick="window.open('/student/fees', '_blank')">💰 View Fee History</a>
+      <div className="fee-card-footer">
+        <a href="/student/fee-details" class="fee-redirect">💰 View Fee History</a>
       </div>
     </div>
   `);
@@ -2162,42 +2162,9 @@ export async function POST(request) {
               '</div>';
 
             const scriptContent =
-              '<script>\n' +
-              '(function() {\n' +
-              '  window.generateResume = function(userId) {\n' +
-              '    const button = event.target;\n' +
-              '    const originalText = button.innerHTML;\n' +
-              '    button.innerHTML = "⏳ Generating...";\n' +
-              '    button.disabled = true;\n' +
-              '\n' +
-              '    fetch("/api/cera/resume", {\n' +
-              '      method: "POST",\n' +
-              '      headers: { "Content-Type": "application/json" },\n' +
-              '      body: JSON.stringify({ userId: userId })\n' +
-              '    })\n' +
-              '    .then(response => response.json())\n' +
-              '    .then(data => {\n' +
-              '      if (data.success) {\n' +
-              '        button.innerHTML = "✅ Downloaded!";\n' +
-              '        setTimeout(() => {\n' +
-              '          button.innerHTML = originalText;\n' +
-              '          button.disabled = false;\n' +
-              '        }, 3000);\n' +
-              '      } else {\n' +
-              '        throw new Error(data.error || "Resume generation failed");\n' +
-              '      }\n' +
-              '    })\n' +
-              '    .catch(error => {\n' +
-              '      console.error("Resume generation error:", error);\n' +
-              '      button.innerHTML = "❌ Failed";\n' +
-              '      setTimeout(() => {\n' +
-              '        button.innerHTML = originalText;\n' +
-              '        button.disabled = false;\n' +
-              '      }, 3000);\n' +
-              '    });\n' +
-              '  };\n' +
-              '})();\n' +
-              '</script>';
+              '<div class="resume-actions" style="margin-top: 12px; text-align: center;">' +
+              '<a href="/profile/settings" class="resume-btn" style="display:inline-block;padding:8px 16px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;">📄 Open Resume Generator</a>' +
+              '</div>';
 
           return NextResponse.json({
             success: true,

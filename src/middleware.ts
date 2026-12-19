@@ -63,15 +63,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('user_profiles')
     .select('role')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
 
-  const role = profile?.role?.toLowerCase();
+  // If the profile lookup errored transiently, let the page handle auth instead of loop-redirecting
+  if (profileError || !profile?.role) {
+    return response;
+  }
 
-  if (!role || !matchedRoute.allowedRoles.includes(role)) {
+  const role = profile.role.toLowerCase();
+
+  if (!matchedRoute.allowedRoles.includes(role)) {
     const fallbackPath =
       role === 'admin'
         ? '/admin'
@@ -79,9 +84,7 @@ export async function middleware(request: NextRequest) {
           ? '/faculty'
           : role === 'alumni'
             ? '/alumni'
-            : role === 'student'
-              ? '/student'
-              : '/login';
+            : '/student';
 
     return NextResponse.redirect(new URL(fallbackPath, request.url));
   }

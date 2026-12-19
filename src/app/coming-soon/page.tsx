@@ -34,7 +34,7 @@ const features = [
     title: 'Skill Build Courses',
     description: 'Enhance your skills with online courses and certifications',
     icon: <Briefcase className="h-8 w-8" />,
-    link: '/skill-build-courses',
+    link: '/student/skill-build-courses',
     color: 'text-green-500'
   },
   {

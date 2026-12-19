@@ -194,8 +194,8 @@ export default function HomePage() {
         // User is logged in, redirect to appropriate dashboard based on role
         router.push(getDashboardRoute(user.role));
       } else {
-        // User is not logged in, show demo page
-        router.push('/demo');
+        // User is not logged in, send them to login
+        router.push('/login');
       }
     }
   };
