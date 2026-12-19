@@ -1,8 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
-import type { UserRole, Branch, UserProfile, Semester, NotificationPreferences, Group } from '@/types';
-import { useToast } from '@/hooks/use-toast';
+import type { UserRole, Branch, Semester, NotificationPreferences, Group } from '@/types';
 import { supabase } from '@/lib/supabase';
 import { checkAndGenerateNotifications } from '@/lib/notification-manager';
 import { assignUserToGroups, getMyGroups } from '@/lib/groups-utils';
@@ -17,12 +16,12 @@ export interface User {
   assignedBranches?: Branch[];
   assignedSemesters?: Semester[];
   rejectionReason?: string;
-  is_approved?: boolean; // Add approval status
+  is_approved?: boolean;
   semester?: Semester;
   avatarDataUrl?: string;
   pronouns?: string;
   notificationPreferences?: NotificationPreferences;
-  groups?: Group[]; // Add groups to user context
+  groups?: Group[];
 }
 
 interface AuthContextType {
@@ -37,32 +36,64 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const CACHE_KEY = 'aps_user_profile';
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const GROUPS_CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
+const AUTH_TIMEOUT_MS = 12000; // 12 seconds max per auth operation
 
-// Cached profile data structure
 interface CachedProfile {
   user: User;
-  groupsTimestamp: number; // Separate timestamp for groups
+  groupsTimestamp: number;
   timestamp: number;
+}
+
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s. Please check your connection and try again.`));
+    }, ms);
+    Promise.resolve(promise)
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+function mapProfileToUser(profile: any): User {
+  return {
+    uid: profile.id,
+    email: profile.email || null,
+    displayName: profile.full_name || profile.email?.split('@')[0] || null,
+    role: profile.role || 'student',
+    usn: profile.usn || profile.student_id,
+    branch: profile.branch || profile.department,
+    semester: profile.semester || profile.year_of_study?.toString(),
+    assignedBranches: profile.assigned_branches,
+    assignedSemesters: profile.assigned_semesters,
+    rejectionReason: profile.rejection_reason,
+    is_approved: profile.is_approved,
+    avatarDataUrl: profile.avatar_url,
+    groups: [],
+  };
 }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const signingInRef = useRef(false);
-  const { toast } = useToast();
 
-  // Check if cached profile is still valid
   const getCachedProfile = (): User | null => {
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (!cached) return null;
-
       const parsed: CachedProfile = JSON.parse(cached);
       if (Date.now() - parsed.timestamp > CACHE_DURATION) {
         localStorage.removeItem(CACHE_KEY);
         return null;
       }
-
       return parsed.user;
     } catch {
       localStorage.removeItem(CACHE_KEY);
@@ -70,135 +101,110 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Check if groups need refresh (shorter cache for groups)
-  const shouldRefreshGroups = (cached: CachedProfile): boolean => {
-    const GROUPS_CACHE_DURATION = 2 * 60 * 1000; // 2 minutes for groups
-    return Date.now() - (cached.groupsTimestamp || 0) > GROUPS_CACHE_DURATION;
-  };
-
-  // Cache profile data
-  const setCachedProfile = (userData: User, groupsRefreshed: boolean = false) => {
+  const shouldRefreshGroups = (): boolean => {
     try {
-      const existing = localStorage.getItem(CACHE_KEY);
-      const existingCache: CachedProfile | null = existing ? JSON.parse(existing) : null;
-
-      const cached: CachedProfile = {
-        user: userData,
-        groupsTimestamp: groupsRefreshed ? Date.now() : (existingCache?.groupsTimestamp || Date.now()),
-        timestamp: Date.now()
-      };
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cached));
-    } catch (error) {
-      console.warn('Failed to cache profile:', error);
+      const cachedData = localStorage.getItem(CACHE_KEY);
+      if (!cachedData) return true;
+      const parsed: CachedProfile = JSON.parse(cachedData);
+      return Date.now() - (parsed.groupsTimestamp || 0) > GROUPS_CACHE_DURATION;
+    } catch {
+      return true;
     }
   };
 
-  // Clear cache
-  const clearCache = () => {
-    localStorage.removeItem(CACHE_KEY);
+  const setCachedProfile = (userData: User, groupsRefreshed = false) => {
+    try {
+      const existing = localStorage.getItem(CACHE_KEY);
+      const existingCache: CachedProfile | null = existing ? JSON.parse(existing) : null;
+      const cached: CachedProfile = {
+        user: userData,
+        groupsTimestamp: groupsRefreshed
+          ? Date.now()
+          : (existingCache?.groupsTimestamp || Date.now()),
+        timestamp: Date.now(),
+      };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cached));
+    } catch {
+      // Ignore storage quota errors
+    }
   };
 
-  // Optimized profile fetching with better caching
-  const fetchProfile = async (userId: string): Promise<User | null> => {
+  const clearCache = () => {
     try {
-      // Check cache first with better validation
-      const cached = getCachedProfile();
-      if (cached && cached.uid === userId && cached.email) {
-        console.log('✅ Using cached profile for user:', userId);
-        
-        // Check if groups need refresh
-        const cachedData = localStorage.getItem(CACHE_KEY);
-        const parsedCache: CachedProfile | null = cachedData ? JSON.parse(cachedData) : null;
-        const needsGroupsRefresh = parsedCache ? shouldRefreshGroups(parsedCache) : true;
-        
-        if (needsGroupsRefresh) {
-          console.log('📚 Cached groups are stale, refreshing...');
-          const userGroups = await getMyGroups(cached);
-          cached.groups = userGroups;
-          console.log('✅ Refreshed', userGroups.length, 'groups for cached user');
-          
-          setUser(cached);
-          setCachedProfile(cached, true); // Mark groups as refreshed
-        } else {
-          console.log('📚 Using cached groups');
-          setUser(cached);
-        }
+      localStorage.removeItem(CACHE_KEY);
+    } catch {
+      // Ignore
+    }
+  };
 
-        // Always ensure groups are assigned when using cached profile
-        console.log('🔗 Ensuring groups are assigned for cached user...');
-        await assignUserToGroups(cached);
+  const refreshGroupsInBackground = (userData: User) => {
+    void getMyGroups(userData)
+      .then((groups) => {
+        const updated = { ...userData, groups };
+        setUser((prev) => (prev && prev.uid === userData.uid ? updated : prev));
+        setCachedProfile(updated, true);
+      })
+      .catch(() => {
+        // Non-fatal
+      });
+  };
 
-        return cached;
-      }
-
-      // Single optimized database query with all necessary fields
-      console.log('🔍 Fetching fresh profile from database for user:', userId);
-      const { data: profile, error } = await supabase
+  const fetchProfileRow = async (userId: string) => {
+    return withTimeout(
+      supabase
         .from('user_profiles')
         .select('id, email, full_name, role, branch, semester, department, year_of_study, usn, student_id, assigned_branches, assigned_semesters, rejection_reason, is_approved, avatar_url')
         .eq('id', userId)
-        .single();
+        .maybeSingle(),
+      AUTH_TIMEOUT_MS,
+      'Loading user profile'
+    );
+  };
+
+  const fetchProfile = async (userId: string, skipCache = false): Promise<User | null> => {
+    try {
+      if (!skipCache) {
+        const cached = getCachedProfile();
+        if (cached && cached.uid === userId && cached.email) {
+          setUser(cached);
+          if (shouldRefreshGroups()) {
+            refreshGroupsInBackground(cached);
+          }
+          return cached;
+        }
+      }
+
+      const { data: profile, error } = await fetchProfileRow(userId);
 
       if (error) {
-        if (error.code === 'PGRST116') {
-          console.log('⚠️ Profile not found, creating basic user for:', userId);
-          // Create basic user if profile doesn't exist
-          const basicUser: User = {
-            uid: userId,
-            email: null,
-            displayName: null,
-            role: 'student',
-            is_approved: true,
-            groups: [], // Empty groups for basic user
-          };
-          setUser(basicUser);
-          return basicUser;
-        }
-        console.error('❌ Database error fetching profile:', error);
+        console.error('Database error fetching profile:', error.message);
         return null;
       }
 
-      // Convert to our User format with all fields
-      const userData: User = {
-        uid: profile.id,
-        email: profile.email || null,
-        displayName: profile.full_name || profile.email?.split('@')[0] || null,
-        role: profile.role || 'student',
-        usn: profile.usn || profile.student_id,
-        branch: profile.branch || profile.department,
-        semester: profile.semester || profile.year_of_study?.toString(),
-        assignedBranches: profile.assigned_branches,
-        assignedSemesters: profile.assigned_semesters,
-        rejectionReason: profile.rejection_reason,
-        is_approved: profile.is_approved,
-        avatarDataUrl: profile.avatar_url,
-      };
-
-      // Load user's groups (non-fatal if it fails or times out)
-      try {
-        const userGroups = await Promise.race([
-          getMyGroups(userData),
-          new Promise<Group[]>((resolve) => setTimeout(() => resolve([]), 5000)),
-        ]);
-        userData.groups = userGroups;
-      } catch (groupErr) {
-        console.warn('⚠️ Failed to load groups during profile fetch:', groupErr);
-        userData.groups = [];
+      if (!profile) {
+        const basicUser: User = {
+          uid: userId,
+          email: null,
+          displayName: null,
+          role: 'student',
+          is_approved: true,
+          groups: [],
+        };
+        setUser(basicUser);
+        return basicUser;
       }
 
-      // Cache the complete profile
-      setCachedProfile(userData, true);
+      const userData = mapProfileToUser(profile);
+      setCachedProfile(userData, false);
       setUser(userData);
 
-      // Sync group memberships in background (never block login)
-      void assignUserToGroups(userData).catch((err) => {
-        console.warn('⚠️ Background group sync skipped:', err);
-      });
+      // Load and sync groups asynchronously so login/navigation is instant
+      refreshGroupsInBackground(userData);
+      void assignUserToGroups(userData).catch(() => {});
 
       return userData;
-
     } catch (error) {
-      console.error('❌ Error fetching profile:', error);
+      console.error('Error fetching profile:', error);
       return null;
     }
   };
@@ -206,154 +212,81 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     let mounted = true;
 
-    // Safety timeout to prevent infinite loading (30 seconds max)
+    // Hard safety net so loading spinner can never hang forever
     const safetyTimeout = setTimeout(() => {
       if (mounted) {
-        console.error('🚨 SAFETY TIMEOUT: Auth initialization took too long, forcing loading to false');
         setIsLoading(false);
       }
-    }, 30000);
+    }, 10000);
 
     const initializeAuth = async () => {
       try {
-        console.log('🔐 Initializing authentication...');
-
-        // Always set loading to false when done, regardless of outcome
-        const finishLoading = () => {
-          if (mounted) {
-            console.log('🏁 Auth initialization complete');
-            setIsLoading(false);
-            clearTimeout(safetyTimeout); // Clear safety timeout
-          }
-        };
-
-        // Add timeout to session check (10 seconds)
-        const sessionPromise = supabase.auth.getSession();
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Session check timeout')), 10000)
+        const { data: { session }, error } = await withTimeout(
+          supabase.auth.getSession(),
+          8000,
+          'Session check'
         );
 
-        const { data: { session }, error } = await Promise.race([sessionPromise, timeoutPromise]) as any;
+        if (!mounted) return;
 
-        if (error) {
-          console.error('❌ Auth session error:', error);
-          finishLoading();
+        if (error || !session?.user) {
+          clearCache();
+          setUser(null);
           return;
         }
 
-        if (session?.user && mounted) {
-          console.log('✅ Found existing session, checking cache...');
-
-          // First check if we have valid cached data
-          const cachedUser = getCachedProfile();
-          if (cachedUser && cachedUser.uid === session.user.id) {
-            console.log('✅ Using cached user data - instant access!');
-            setUser(cachedUser);
-            finishLoading();
-            return;
+        const cachedUser = getCachedProfile();
+        if (cachedUser && cachedUser.uid === session.user.id) {
+          setUser(cachedUser);
+          if (shouldRefreshGroups()) {
+            refreshGroupsInBackground(cachedUser);
           }
-
-          console.log('📥 Loading profile from database...');
-
-          // Add timeout to profile loading (15 seconds)
-          const profilePromise = fetchProfile(session.user.id);
-          const profileTimeoutPromise = new Promise<User | null>((_, reject) =>
-            setTimeout(() => reject(new Error('Profile loading timeout')), 15000)
-          );
-
-          const userData = await Promise.race([profilePromise, profileTimeoutPromise]);
-
-          if (userData && mounted) {
-            console.log('✅ Profile loaded successfully for existing session');
-            setUser(userData);
-            // Groups are already assigned in fetchProfile, no need to do it again here
-          } else {
-            console.log('⚠️ Profile load failed for existing session');
-          }
-        } else {
-          console.log('ℹ️ No existing session found - user needs to login');
+          return;
         }
 
-        finishLoading();
-
-      } catch (error) {
-        console.error('❌ Error initializing auth:', error);
+        await fetchProfile(session.user.id, true);
+      } catch (err) {
+        console.warn('Auth init issue:', err);
+      } finally {
         if (mounted) {
-          setIsLoading(false);
           clearTimeout(safetyTimeout);
+          setIsLoading(false);
         }
       }
     };
 
-    initializeAuth();
+    void initializeAuth();
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // IMPORTANT: Keep onAuthStateChange synchronous — never await Supabase calls
+    // directly inside this callback or it can deadlock on the internal auth lock.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
 
-      console.log('🔄 Auth state change:', event, !!session?.user);
-
-      if (event === 'SIGNED_IN' && session?.user) {
-        // Avoid racing with an active signIn() call which handles profile loading itself
-        if (signingInRef.current) {
-          return;
-        }
-        setIsLoading(true);
-
-        try {
-          const profilePromise = fetchProfile(session.user.id);
-          const profileTimeoutPromise = new Promise<User | null>((_, reject) =>
-            setTimeout(() => reject(new Error('Sign-in profile loading timeout')), 15000)
-          );
-          const userData = await Promise.race([profilePromise, profileTimeoutPromise]);
-          if (userData && mounted) {
-            setUser(userData);
-          }
-        } catch (err) {
-          console.warn('⚠️ Auth state SIGNED_IN profile load error:', err);
-        } finally {
-          if (mounted) setIsLoading(false);
-        }
-
-      } else if (event === 'SIGNED_OUT') {
-        console.log('🚪 User signed out');
+      if (event === 'SIGNED_OUT') {
         setUser(null);
         clearCache();
         setIsLoading(false);
+        return;
+      }
+
+      if (event === 'SIGNED_IN' && session?.user) {
+        if (signingInRef.current) return;
+        const uid = session.user.id;
+        setTimeout(() => {
+          if (mounted) {
+            void fetchProfile(uid).finally(() => {
+              if (mounted) setIsLoading(false);
+            });
+          }
+        }, 0);
       }
     });
 
-    // Handle tab visibility changes (tab switching)
     const handleVisibilityChange = () => {
-      if (!mounted) return;
-
-      if (document.visibilityState === 'visible') {
-        console.log('👁️ Tab became visible, checking auth status...');
-
-        // Only check if we have a cached user and are not currently loading
-        const cachedUser = getCachedProfile();
-        if (cachedUser && !isLoading) {
-          console.log('✅ Cached user found, ensuring data is fresh...');
-          // Quick check if groups need refresh (but don't set loading to true)
-          const cachedData = localStorage.getItem(CACHE_KEY);
-          const parsedCache: CachedProfile | null = cachedData ? JSON.parse(cachedData) : null;
-          const needsGroupsRefresh = parsedCache ? shouldRefreshGroups(parsedCache) : false;
-
-          if (needsGroupsRefresh) {
-            console.log('📚 Groups need refresh on tab switch...');
-            // Refresh groups in background without showing loading
-            getMyGroups(cachedUser).then(groups => {
-              if (mounted) {
-                cachedUser.groups = groups;
-                setUser({ ...cachedUser });
-                setCachedProfile(cachedUser, true);
-                console.log('✅ Groups refreshed on tab switch');
-              }
-            }).catch(error => {
-              console.warn('⚠️ Failed to refresh groups on tab switch:', error);
-            });
-          }
-        }
+      if (!mounted || document.visibilityState !== 'visible') return;
+      const cachedUser = getCachedProfile();
+      if (cachedUser && shouldRefreshGroups()) {
+        refreshGroupsInBackground(cachedUser);
       }
     };
 
@@ -368,6 +301,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signIn = async (credentials: { username: string; password: string }): Promise<User> => {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('placeholder.supabase.co')) {
+      throw new Error('Authentication service is not configured. Missing Supabase environment variables.');
+    }
+
     signingInRef.current = true;
     setIsLoading(true);
 
@@ -375,38 +314,48 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const rawIdentifier = credentials.username.trim();
       let authEmail = rawIdentifier.toLowerCase();
 
-      // Handle USN login
+      // Support USN login
       if (!rawIdentifier.includes('@')) {
         const normalizedUsn = rawIdentifier.toUpperCase();
-        const { data: userProfile } = await supabase
-          .from('user_profiles')
-          .select('email, usn, student_id, role')
-          .or(`usn.ilike.${normalizedUsn},student_id.ilike.${normalizedUsn}`)
-          .in('role', ['student', 'alumni'])
-          .maybeSingle();
+        const { data: usnProfile, error: usnError } = await withTimeout(
+          supabase
+            .from('user_profiles')
+            .select('email')
+            .or(`usn.ilike.${normalizedUsn},student_id.ilike.${normalizedUsn}`)
+            .in('role', ['student', 'alumni'])
+            .maybeSingle(),
+          AUTH_TIMEOUT_MS,
+          'Looking up USN'
+        );
 
-        if (!userProfile?.email) {
+        if (usnError) {
+          throw new Error(`Could not look up USN: ${usnError.message}`);
+        }
+        if (!usnProfile?.email) {
           throw new Error('User not found. Please check your USN or use your email to login.');
         }
 
-        authEmail = userProfile.email.trim().toLowerCase();
+        authEmail = usnProfile.email.trim().toLowerCase();
       }
 
       // Authenticate with Supabase
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: authEmail,
-        password: credentials.password,
-      });
+      const { data, error } = await withTimeout(
+        supabase.auth.signInWithPassword({
+          email: authEmail,
+          password: credentials.password,
+        }),
+        AUTH_TIMEOUT_MS,
+        'Sign in'
+      );
 
       if (error) throw new Error(error.message);
-      if (!data.user) throw new Error('Login failed');
+      if (!data.user) throw new Error('Login failed. Please try again.');
 
-      // Check approval status
-      const { data: profile } = await supabase
-        .from('user_profiles')
-        .select('role, is_approved, rejection_reason')
-        .eq('id', data.user.id)
-        .maybeSingle();
+      // Single profile lookup (reused for both approval check and user context)
+      const { data: profile, error: profileError } = await fetchProfileRow(data.user.id);
+      if (profileError) {
+        throw new Error(`Failed to load profile: ${profileError.message}`);
+      }
 
       if (profile?.role === 'student' && profile?.is_approved === false) {
         const reason = profile?.rejection_reason || 'Your account is pending approval.';
@@ -415,36 +364,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error(`Account not approved: ${reason}`);
       }
 
-      // Fetch and cache complete profile once (fetchProfile handles background group sync)
-      const userData = await fetchProfile(data.user.id);
-      if (!userData) throw new Error('Failed to load profile');
+      const userData: User = profile
+        ? mapProfileToUser(profile)
+        : {
+            uid: data.user.id,
+            email: data.user.email || authEmail,
+            displayName: authEmail.split('@')[0],
+            role: 'student',
+            is_approved: true,
+            groups: [],
+          };
 
-      setCachedProfile(userData, true);
+      setCachedProfile(userData, false);
+      setUser(userData);
 
-      // Generate notifications in background
-      setTimeout(() => checkAndGenerateNotifications(userData), 2000);
+      // Fire background tasks without delaying redirect
+      void assignUserToGroups(userData).catch(() => {});
+      setTimeout(() => {
+        void checkAndGenerateNotifications(userData);
+      }, 2000);
 
-      setIsLoading(false);
       return userData;
-
-    } catch (error) {
-      setIsLoading(false);
-      throw error;
     } finally {
       signingInRef.current = false;
+      setIsLoading(false);
     }
   };
 
   const signOut = async () => {
-    // Instant logout - clear state immediately
     setUser(null);
     clearCache();
-
-    // Handle Supabase signOut in background
     try {
-      await supabase.auth.signOut();
-    } catch (error: any) {
-      console.warn('Background signOut error:', error?.message);
+      await withTimeout(supabase.auth.signOut(), 5000, 'Sign out');
+    } catch {
+      // Ignore background sign-out timeout
     }
   };
 
