@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ceraCache, CERA_CACHE_DURATION } from '@/lib/cera-cache';
 import { fetchSheetData, getDataFromSource } from '@/lib/cera/sheets';
-import { callGemini } from '@/lib/cera/gemini';
+import { detectIntentLocally, buildLocalFallbackResponse } from '@/lib/cera/intent-engine';
 
 // Database query functions
 async function getAssignmentsFromDB(branch = null, semester = null) {
@@ -1043,83 +1043,14 @@ async function checkNotifications(userId, userBranch, userSemester) {
   return notifications;
 }
 
-// Smart Intent Detection using Gemini AI
+// Local smart intent detection (zero external AI API key required)
 async function detectIntentWithGemini(userQuery, userContext) {
-  try {
-    console.log('🧠 Analyzing query intent with Gemini...');
-
-    const intentPrompt = `
-You are an AI assistant that analyzes student queries for an educational system called CERA.
-Your task is to classify the user's intent from their query and return a structured JSON response.
-
-Available intents and their descriptions:
-- "greetings": Simple greetings, introductions, or identity questions
-- "fees": Questions about fee payments, balances, dues, or financial matters
-- "timetable": Questions about class schedules, timetables, today's classes, weekly schedules
-- "attendance": Questions about attendance records, performance, grades, marks, or academic progress
-- "assignments": Questions about assignments, homework, projects, submissions, deadlines
-- "subjects": Questions about subjects, courses, curriculum, syllabus
-- "faculty": Questions about teachers, professors, instructors, faculty contacts
-- "events": Questions about campus events, activities, announcements, or upcoming happenings
-- "resume": Questions about generating or creating resumes/CVs
-- "language_change": Requests to change language (e.g., "change language to hindi", "switch to kannada")
-- "theme": Questions about changing themes or appearance
-- "academic_info": Questions about branch, semester, or general academic information
-- "continue": Commands to continue a previous conversation or get more information (e.g., "continue", "go on", "tell me more")
-- "upcoming": Questions about upcoming deadlines, assignments due soon
-- "on_track": Questions about performance status, whether student is on track
-- "about_me": Questions about user profile, personal information, or "tell me about me"
-- "general": General conversation, jokes, casual talk, questions about life, opinions, fun topics, or questions not related to academic data
-- "help": Questions asking for help or information about what CERA can do
-
-User Query: "${userQuery}"
-User Context: Branch=${userContext.branch || 'Unknown'}, Semester=${userContext.semester || 'Unknown'}
-
-Return ONLY a valid JSON object with this exact structure:
-{
-  "intent": "primary_intent_here",
-  "confidence": 0.0-1.0,
-  "reasoning": "brief explanation",
-  "fallback_intents": ["secondary_intent1", "secondary_intent2"]
+  return detectIntentLocally(userQuery, userContext);
 }
 
-Be precise and confident in your classification. If unsure, use "help" as intent.`;
-
-    const contents = [{
-      role: "user",
-      parts: [{ text: intentPrompt }]
-    }];
-
-    const geminiResponse = await callGemini(contents, null);
-
-    if (geminiResponse?.candidates?.[0]?.content?.parts?.[0]?.text) {
-      const responseText = geminiResponse.candidates[0].content.parts[0].text;
-
-      // Extract JSON from response (Gemini might wrap it in markdown)
-      let jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        try {
-          const intentData = JSON.parse(jsonMatch[0]);
-
-          // Validate the response structure
-          if (intentData.intent && typeof intentData.confidence === 'number') {
-            console.log(`🎯 Intent detected: ${intentData.intent} (confidence: ${intentData.confidence})`);
-            return intentData;
-          }
-        } catch (parseError) {
-          console.error('Failed to parse Gemini intent response:', parseError);
-        }
-      }
-    }
-
-    // Fallback to keyword-based detection if Gemini fails
-    console.log('⚠️ Gemini intent detection failed, falling back to keyword analysis');
-    return detectIntentByKeywords(userQuery);
-
-  } catch (error) {
-    console.error('Smart intent detection error:', error);
-    return detectIntentByKeywords(userQuery);
-  }
+// Local smart fallback response for unmatched queries (zero external AI API key required)
+async function handleGeneralConversation(userQuery, userContext, _language) {
+  return buildLocalFallbackResponse(userQuery, userContext);
 }
 
 // Fallback keyword-based intent detection
@@ -1328,90 +1259,6 @@ const generateQuickActions = (type, data = null) => {
 
   return actions;
 };
-
-// Function to handle general conversation using Gemini AI
-async function handleGeneralConversation(userQuery, userContext, language) {
-  try {
-    console.log('🤖 Starting general conversation with Gemini AI...');
-    console.log('🤖 Query:', userQuery);
-    console.log('🤖 User context:', userContext);
-    console.log('🤖 Language:', language);
-
-    // Get language-specific instructions
-    const languageInstructions = {
-      'en': 'Respond in English.',
-      'hi': 'Respond in Hindi (हिंदी) language.',
-      'kn': 'Respond in Kannada (ಕನ್ನಡ) language.',
-      'te': 'Respond in Telugu (తెలుగు) language.',
-      'ta': 'Respond in Tamil (தமிழ்) language.',
-      'ml': 'Respond in Malayalam (മലയാളം) language.'
-    };
-
-    const langInstruction = languageInstructions[language] || languageInstructions['en'];
-
-    const systemPrompt = `You are CERA, a friendly and helpful education assistant for students. You can engage in general conversation while being helpful and engaging.
-
-Key guidelines:
-- Be friendly, conversational, and engaging
-- Keep responses appropriate and educational when possible
-- If asked about personal information, politely redirect to academic topics
-- Answer questions directly and naturally
-- Use emojis sparingly to keep responses professional
-- Stay in character as an education assistant
-- ${langInstruction}
-
-User context: Student in ${userContext.branch || 'Unknown'} branch, ${userContext.semester || 'Unknown'} semester
-User query: "${userQuery}"
-
-Respond naturally to this general conversation query in the specified language.`;
-
-    const contents = [
-      {
-        role: "user",
-        parts: [{ text: systemPrompt }]
-      }
-    ];
-
-    console.log('🤖 Calling Gemini API for general conversation...');
-    const response = await callGemini(contents, null);
-    console.log('🤖 Gemini API response received:', response ? 'SUCCESS' : 'FAILED');
-
-    if (response && response.candidates && response.candidates[0] && response.candidates[0].content) {
-      let answer = response.candidates[0].content.parts[0].text;
-
-      console.log('🤖 Raw Gemini response:', JSON.stringify(response, null, 2));
-      console.log('🤖 Extracted answer:', answer);
-
-      // Clean up the response
-      answer = answer.trim();
-
-      // Check if answer is empty or too short
-      if (!answer || answer.length < 5) {
-        console.error('❌ Gemini response is empty or too short');
-        throw new Error('Gemini response is empty or too short');
-      }
-
-      // Remove any system prompt leakage
-      if (answer.includes('Key guidelines:') || answer.includes('systemPrompt')) {
-        console.log('⚠️ Detected system prompt leakage, cleaning response');
-        answer = answer.split('User query:')[1] || answer;
-        answer = answer.replace(/^["\s]*/, '').replace(/["\s]*$/, '');
-      }
-
-      console.log('✅ General conversation response generated');
-      return answer;
-    } else {
-      console.error('❌ Invalid Gemini response structure');
-      console.error('❌ Full response object:', JSON.stringify(response, null, 2));
-      throw new Error('Invalid response from Gemini AI');
-    }
-
-  } catch (error) {
-    console.error('❌ General conversation error:', error);
-    console.error('❌ Error stack:', error.stack);
-    return "Sorry, I'm having trouble processing your message right now. Could you try rephrasing your question or ask about your academic information instead?";
-  }
-}
 
 export async function POST(request) {
   console.log('🎯 CERA API CALLED - START');

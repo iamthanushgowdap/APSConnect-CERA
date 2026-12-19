@@ -29,8 +29,7 @@ Open http://localhost:3000.
 - **Frontend:** Next.js 15 + TypeScript + Tailwind CSS + Radix UI + PWA
 - **Auth & Routing:** `@supabase/ssr` cookie-synced sessions + server-side `src/middleware.ts` role guards
 - **Portal Database:** Supabase PostgreSQL (RLS enabled across all `public` tables)
-- **CERA AI Data Source:** Google Sheets (`gviz/tq` JSON API) for zero-egress reads on Supabase's free tier, with shared cache invalidation via `POST /api/cera/clear-cache` (admin/faculty)
-- **AI Model:** Google Gemini 2.5 Flash
+- **CERA Assistant:** Google Sheets (`gviz/tq` JSON API) for zero-egress reads + local typo-tolerant intent & entity detection (`src/lib/cera/intent-engine.ts`) — **no external AI API key required**, with shared cache invalidation via `POST /api/cera/clear-cache` (admin/faculty)
 - **PDF Generation:** Shared SSRF-safe Puppeteer helper (`src/lib/pdf-generator.ts`)
 
 ## User Roles
