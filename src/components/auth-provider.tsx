@@ -197,21 +197,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Prevent multiple initializations across page navigations
-    const authInitializedKey = 'auth_initialized';
-    const hasInitialized = sessionStorage.getItem(authInitializedKey);
-
-    if (hasInitialized) {
-      console.log('🔄 Auth already initialized for this session, skipping...');
-      setIsLoading(false); // Ensure loading is false for already initialized sessions
-      return;
-    }
-
     let mounted = true;
 
     // Safety timeout to prevent infinite loading (30 seconds max)
     const safetyTimeout = setTimeout(() => {
-      if (mounted && isLoading) {
+      if (mounted) {
         console.error('🚨 SAFETY TIMEOUT: Auth initialization took too long, forcing loading to false');
         setIsLoading(false);
       }
@@ -227,7 +217,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             console.log('🏁 Auth initialization complete');
             setIsLoading(false);
             clearTimeout(safetyTimeout); // Clear safety timeout
-            sessionStorage.setItem(authInitializedKey, 'true'); // Mark as initialized
           }
         };
 
@@ -324,7 +313,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         console.log('🚪 User signed out');
         setUser(null);
         clearCache();
-        sessionStorage.removeItem(authInitializedKey); // Clear initialization flag
         setIsLoading(false);
       }
     });

@@ -1,55 +1,61 @@
-# 🎓 APS Connect - Student Information Portal
+# APS Connect — Student Information Portal
 
-> **Complete Project Documentation**: See [PROJECT_COMPLETE_GUIDE.md](./PROJECT_COMPLETE_GUIDE.md)  
-> **Latest Update**: Database schema updated with actual Supabase export (23 tables) ✅
+Multi-role college portal built with **Next.js 15 (App Router)**, **Supabase** (Auth, PostgreSQL with RLS, Storage), **Tailwind CSS / Radix UI**, and **CERA** (AI assistant powered by Google Gemini 2.5 Flash).
 
-## 📖 Quick Start
+## Quick Start
 
 ```bash
 # Install dependencies
-npm install
+npm install --legacy-peer-deps
 
-# Create .env.local file (see PROJECT_COMPLETE_GUIDE.md for details)
-cp .env.example .env.local
+# Configure environment variables (see env.example.txt)
+cp env.example.txt .env.local
 
 # Run development server
 npm run dev
 ```
 
-Open http://localhost:3000
+Open http://localhost:3000.
 
-## 📚 Documentation
+### Scripts
 
-- **[📘 Complete Project Guide](./PROJECT_COMPLETE_GUIDE.md)** - Full setup, architecture, and usage (⭐ Schema Updated!)
-- **[🏗️ System Architecture](./SYSTEM_ARCHITECTURE.md)** - Technical architecture details
-- **[🗄️ Database Schema](./DATABASE_SCHEMA.md)** - Database tables and relationships
-- **[🧹 Cleanup Guide](./CLEANUP_GUIDE.md)** - Remove unnecessary files
-- **[📝 Changelog](./CHANGELOG.md)** - Documentation version history
+- `npm run dev` — Start dev server (Turbopack)
+- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
+- `npm run build` — Production build
+- `npm run start` — Start production server
 
-## 🚀 Tech Stack
+## Tech Stack
 
-- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS
-- **Backend**: Next.js API Routes + Supabase
-- **Database**: PostgreSQL (Supabase)
-- **AI**: Google Gemini 2.5 Flash
-- **Auth**: Supabase Auth
+- **Frontend:** Next.js 15 + TypeScript + Tailwind CSS + Radix UI + PWA
+- **Auth & Routing:** `@supabase/ssr` cookie-synced sessions + server-side `src/middleware.ts` role guards
+- **Portal Database:** Supabase PostgreSQL (RLS enabled across all `public` tables)
+- **CERA AI Data Source:** Google Sheets (`gviz/tq` JSON API) for zero-egress reads on Supabase's free tier, with shared cache invalidation via `POST /api/cera/clear-cache` (admin/faculty)
+- **AI Model:** Google Gemini 2.5 Flash
+- **PDF Generation:** Shared SSRF-safe Puppeteer helper (`src/lib/pdf-generator.ts`)
 
-## 👥 User Roles
+## User Roles
 
-- **Students** - View assignments, attendance, fees, timetable
-- **Faculty** - Mark attendance, create assignments, upload materials
-- **Admin** - User management, system configuration
-- **Alumni** - Alumni portal, job postings
+- **Students** — Dashboard, assignments, attendance, fees, timetable, study materials, fundraising, jobs, clubs, resume export
+- **Faculty** — Attendance marking, assignments, study materials, posts, timetables, fee management, fundraising, reports
+- **Admin** — User/faculty/branch/subject management, events, posts, fee management, system settings
+- **Alumni** — Alumni directory, mentorship, job postings
 
-## 🤖 CERA AI Assistant
+## Project Layout
 
-AI-powered chatbot that answers queries about:
-- Assignments and due dates
-- Fee payment status
-- Attendance records
-- Class timetables
-- Subject information
+- `src/app/` — App Router pages and API routes
+- `src/components/` — UI and feature components
+- `src/lib/` — Shared helpers (`server-auth.ts`, `pdf-generator.ts`, `sanitize-html.ts`, `cera-cache.ts`, `supabase.js`, `supabase-utils.ts`)
+- `supabase/migrations/` — Tracked database migrations
+- `archive/` — Archived legacy SQL scripts and one-off utility scripts
+- `docs/archive/` — Historical project guides and notes
 
-## 📄 License
+## Security Notes
 
-Proprietary - APS (Academy of Professional Studies)
+- Server API routes verify Supabase sessions & roles via `requireAuth()` (`src/lib/server-auth.ts`).
+- Passwords are managed exclusively by Supabase Auth (`public.user_profiles.password` has been dropped).
+- CERA HTML responses are sanitized with `sanitizeHtml()` (`src/lib/sanitize-html.ts`) before rendering.
+- All `/api/*` routes default to `Cache-Control: private, no-store, max-age=0`.
+
+## License
+
+Proprietary — APS (Academy of Professional Studies)

@@ -194,11 +194,13 @@ export const createFaculty = async (facultyData: {
   facultyTitle?: string;
 }): Promise<UserProfile | null> => {
   try {
-    // Use the API route to create faculty account server-side
+    // Use the authenticated admin API route to create faculty account server-side
+    const { data: { session } } = await supabase.auth.getSession();
     const response = await fetch('/api/admin/create-faculty', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
       },
       body: JSON.stringify(facultyData),
     });

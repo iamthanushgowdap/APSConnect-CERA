@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { Bot, User, Send, Loader, Mic, MicOff } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 import { supabase } from '@/lib/supabase';
@@ -346,7 +347,7 @@ const CERAChat = () => {
           )}
           <div className={`px-4 py-3 rounded-xl shadow-md ${bgClass} ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} ${isHtmlContent ? 'max-w-none' : ''}`}>
             {isHtmlContent ? (
-              <div dangerouslySetInnerHTML={{ __html: message.text }} />
+              <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(message.text) }} />
             ) : (
               <p className="whitespace-pre-wrap">{message.text}</p>
             )}

@@ -1,129 +1,46 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import puppeteer from "puppeteer";
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth } from '@/lib/server-auth';
+import { renderHtmlToPdf, sanitizeFileName } from '@/lib/pdf-generator';
 
-export const runtime = "nodejs"; // IMPORTANT: Disable Edge Runtime
-export const maxDuration = 30; // Increase timeout for PDF generation
+export const runtime = 'nodejs';
+export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   try {
-    console.log("🔥 FUNCTION ENTRY: PDF generation API called at", new Date().toISOString());
-    console.log("🔥 REQUEST METHOD:", req.method);
-    console.log("🔥 REQUEST URL:", req.url);
-    console.log("🔥 NODE_ENV:", process.env.NODE_ENV);
-    console.log("🔥 VERCEL:", process.env.VERCEL);
-    console.log("🔥 VERCEL_ENV:", process.env.VERCEL_ENV);
-    console.log("🔥 VERCEL_URL:", process.env.VERCEL_URL);
-
-    return await generatePDF(req);
-  } catch (error: any) {
-    console.error("💥 TOP LEVEL ERROR:", error);
-    console.error("Error name:", error.name);
-    console.error("Error message:", error.message);
-    console.error("Error stack:", error.stack);
-
-    return NextResponse.json(
-      { error: "PDF generation failed at module level", details: error.message },
-      { status: 500 }
-    );
-  }
-}
-
-async function generatePDF(req: NextRequest) {
-  let browser = null;
-
-  try {
-    console.log("🚀 Starting PDF generation...");
-
-    // ----------------------------
-    // ✅ AUTH VALIDATION
-    // ----------------------------
-    const authHeader = req.headers.get("authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth(req, ['student', 'alumni', 'faculty', 'admin']);
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const token = authHeader.replace("Bearer ", "");
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { global: { headers: { Authorization: `Bearer ${token}` } } }
-    );
-
-    await supabase.auth.setSession({
-      access_token: token,
-      refresh_token: "",
-    });
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // Check role
-    const { data: profile } = await supabase
-      .from("user_profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (profile?.role !== "student") {
+    const { html, fileName } = await req.json();
+    if (!html || typeof html !== 'string' || !fileName) {
       return NextResponse.json(
-        { error: "Resume generation allowed only for students" },
-        { status: 403 }
+        { error: 'Missing HTML or File Name' },
+        { status: 400 }
       );
     }
 
-    // ----------------------------
-    // 📥 Get HTML + File Name
-    // ----------------------------
-    const { html, fileName } = await req.json();
-    if (!html || !fileName) {
-      return NextResponse.json({ error: "Missing HTML or File Name" }, { status: 400 });
+    if (html.length > 500_000) {
+      return NextResponse.json(
+        { error: 'HTML payload too large' },
+        { status: 413 }
+      );
     }
 
-    console.log("📄 Launching browser...");
+    const safeName = sanitizeFileName(fileName, 'resume.pdf');
+    const pdfBuffer = await renderHtmlToPdf(html);
 
-    // ----------------------------
-    // 🌍 PUPPETEER PDF GENERATION
-    // ----------------------------
-    browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
-    });
-
-    console.log("✅ Browser launched");
-
-    const page = await browser.newPage();
-    console.log("✅ Page created");
-
-    await page.setContent(html, { waitUntil: "networkidle0" });
-    console.log("✅ Content set");
-
-    const pdf = await page.pdf({
-      format: "A4",
-      printBackground: true,
-    });
-
-    console.log("✅ PDF generated:", pdf.length, "bytes");
-
-    return new NextResponse(Buffer.from(pdf), {
+    return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${safeName}"`,
       },
     });
-
   } catch (err: any) {
-    console.error("❌ PDF Generation Error:", err);
+    console.error('PDF Generation Error:', err);
     return NextResponse.json(
-      { error: "PDF generation failed", details: err.message },
+      { error: 'PDF generation failed', details: err?.message || 'Unknown error' },
       { status: 500 }
     );
-  } finally {
-    if (browser) {
-      console.log("🧹 Closing browser...");
-      await browser.close().catch(() => {});
-    }
   }
 }

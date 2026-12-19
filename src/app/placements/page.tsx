@@ -13,6 +13,7 @@ import { Users, Search, ShieldCheck, Briefcase, ArrowLeft } from 'lucide-react';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { Input } from '@/components/ui/input';
 import { UserProfileCard } from '@/components/users/user-profile-card';
+import { getUserProfiles } from '@/lib/supabase-utils';
 
 export default function PlacementsPage() {
   const { user, isLoading: authLoading } = useAuth();
@@ -47,20 +48,21 @@ export default function PlacementsPage() {
         return;
       }
       
-      const profiles: UserProfile[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key?.startsWith('apsconnect_user_')) {
-          try {
-            const profile = JSON.parse(localStorage.getItem(key)!);
-            if (profile.role === 'alumni') {
-              profiles.push(profile);
-            }
-          } catch(e) { console.error(`Failed to parse profile ${key}`); }
+      const loadAlumni = async () => {
+        try {
+          const profiles = await getUserProfiles({ role: 'alumni' });
+          setAllAlumni(
+            (profiles || []).sort((a, b) => (a.full_name || '').localeCompare(b.full_name || ''))
+          );
+        } catch (error) {
+          console.error('Failed to load alumni profiles from Supabase:', error);
+          setAllAlumni([]);
+        } finally {
+          setPageLoading(false);
         }
-      }
-      setAllAlumni(profiles.sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "")));
-      setPageLoading(false);
+      };
+
+      loadAlumni();
     }
   }, [user, authLoading, router]);
 

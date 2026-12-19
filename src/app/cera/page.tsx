@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FileDown, Send, Mic, MicOff, Trash2, MessageSquare, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { useAuth } from '@/components/auth-provider';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -1532,7 +1533,7 @@ export default function CERAPage() {
                 {message.type === 'profile_card' ? (
                   <ProfileCard message={message} onGenerateResume={handleGenerateResume} isGeneratingResume={isGeneratingResume} />
                 ) : (
-                  <p className="text" dangerouslySetInnerHTML={{ __html: isHTMLCard ? message.text : formatMessage(message.text) }}></p>
+                  <p className="text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isHTMLCard ? message.text : formatMessage(message.text)) }}></p>
                 )}
 
                 {message.sender === 'cera' && ('speechSynthesis' in window) && canShowTtsButton(message) && (

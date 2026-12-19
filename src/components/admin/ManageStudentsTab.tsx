@@ -191,11 +191,13 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
     try {
       console.log('📡 Making API call to change password...');
 
-      // Update password in Supabase auth and database via API
+      // Update password in Supabase auth via authenticated admin API
+      const { data: { session } } = await supabase.auth.getSession();
       const response = await fetch('/api/admin/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({
           userId: selectedStudent.id,

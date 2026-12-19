@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/auth-provider';
 
@@ -191,7 +192,7 @@ export default function TimetablePage() {
 
         {/* Timetable */}
         <div className="bg-white rounded-xl shadow-xl p-6 overflow-x-auto">
-          <div dangerouslySetInnerHTML={{ __html: createTimetableTable(timetableData) }} />
+          <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(createTimetableTable(timetableData)) }} />
         </div>
 
         {/* Footer */}

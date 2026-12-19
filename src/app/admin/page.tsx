@@ -65,7 +65,10 @@ export default function AdminDashboardPage() {
                 const feeRecords = await getFeeRecords();
                 const dueAmount = feeRecords
                   .filter(record => record.payment_status !== 'paid')
-                  .reduce((sum, record) => sum + record.total_amount, 0);
+                  .reduce((sum, record) => {
+                    const balance = Number(record.total_amount || 0) - Number(record.paid_amount || 0);
+                    return sum + Math.max(0, balance);
+                  }, 0);
                 setTotalFeesDue(dueAmount);
               } catch (feeError) {
                 console.error('Error fetching fee records:', feeError);
@@ -75,7 +78,10 @@ export default function AdminDashboardPage() {
                   const feeRecords = JSON.parse(feeRecordsStr) as FeeRecord[];
                   const dueAmount = feeRecords
                     .filter(record => record.payment_status !== 'paid')
-                    .reduce((sum, record) => sum + record.total_amount, 0);
+                    .reduce((sum, record) => {
+                      const balance = Number(record.total_amount || 0) - Number(record.paid_amount || 0);
+                      return sum + Math.max(0, balance);
+                    }, 0);
                   setTotalFeesDue(dueAmount);
                 }
               }
