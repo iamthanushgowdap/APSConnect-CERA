@@ -481,6 +481,39 @@ export const createTimetable = async (timetable: {
     }
 
     console.log('✅ createTimetable: Successfully created:', data);
+
+    // Notify students in the branch/semester about the new timetable
+    try {
+      const { data: students } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .eq('role', 'student')
+        .eq('branch', data.branch)
+        .eq('semester', data.semester);
+
+      if (students && students.length > 0) {
+        const now = new Date().toISOString();
+        const notifications = students.map((student) => ({
+          id: `timetable-new-${data.id}-${student.id}-${Date.now()}`,
+          user_id: student.id,
+          type: 'timetable_update',
+          title: 'New Timetable Published',
+          message: `The timetable for ${data.branch} ${data.semester} is now available. Check your schedule.`,
+          href: '/student/timetable',
+          created_at: now,
+          read: false,
+        }));
+        const { error: notifError } = await supabase
+          .from('notifications')
+          .insert(notifications);
+        if (notifError) {
+          console.error('Error creating new timetable notifications:', notifError);
+        }
+      }
+    } catch (notifError) {
+      console.error('Error notifying students for new timetable:', notifError);
+    }
+
     return data;
   } catch (error) {
     console.error('❌ createTimetable: Exception:', error);
@@ -545,7 +578,7 @@ export const updateTimetable = async (id: string, timetable: {
       const notifications = students.map(student => ({
         id: `timetable-${data.id}-${student.id}-${Date.now()}`,
         userId: student.id,
-        type: 'fee_due', // Using fee_due type as it's generic enough, could add timetable_update type
+        type: 'timetable_update',
         title: 'Timetable Updated',
         message: `The timetable for ${data.branch} ${data.semester} has been updated. Please check the latest schedule.`,
         href: '/student/timetable',
@@ -787,7 +820,7 @@ export const createFundraisingCampaign = async (campaign: {
       const notifications = students.map(student => ({
         id: `fundraising-${data.id}-${student.id}-${Date.now()}`,
         userId: student.id,
-        type: 'low_attendance', // Using existing type, could add fundraising type
+        type: 'fundraising',
         title: 'New Fundraising Campaign',
         message: `New fundraising campaign "${campaign.title}" has been launched. Goal: ₹${campaign.goalAmount.toLocaleString()}. Help us reach our target!`,
         href: '/student/fundraising',

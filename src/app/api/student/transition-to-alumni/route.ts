@@ -141,6 +141,42 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 5. Notify the transitioned user and admins (best-effort)
+    try {
+      const now = new Date().toISOString();
+      const { data: admins } = await supabaseAdmin
+        .from('user_profiles')
+        .select('id')
+        .eq('role', 'admin');
+
+      const notifRows = [
+        {
+          id: `alumni-welcome-${user.id}-${Date.now()}`,
+          user_id: user.id,
+          type: 'alumni_transition',
+          title: 'Welcome to the Alumni Network!',
+          message: `Your account has been upgraded to Alumni status (${rawYear}).`,
+          href: '/alumni',
+          created_at: now,
+          read: false,
+        },
+        ...(admins || []).map((admin) => ({
+          id: `alumni-admin-${user.id}-${admin.id}-${Date.now()}`,
+          user_id: admin.id,
+          type: 'alumni_transition',
+          title: 'Student Transitioned to Alumni',
+          message: `${user.email || 'An 8th Sem student'} transitioned to Alumni (${rawYear}).`,
+          href: '/admin/users',
+          created_at: now,
+          read: false,
+        })),
+      ];
+
+      await supabaseAdmin.from('notifications').insert(notifRows);
+    } catch (notifErr) {
+      console.warn('Could not send alumni transition notifications:', notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       profile: updatedProfile,

@@ -25,7 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { BellRing, Trash2, BookCheck, AlertCircle, FileWarning } from 'lucide-react';
+import { BellRing, Trash2, BookCheck, AlertCircle, FileWarning, Calendar, CalendarClock, HandCoins, BookOpen, MessageSquareWarning, Briefcase, GraduationCap, MessageCircle, UserX } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useRouter } from 'next/navigation';
 
@@ -34,12 +34,21 @@ interface NotificationCenterProps {
   onClose: () => void;
 }
 
-const getNotificationIcon = (type: Notification['type']) => {
+const getNotificationIcon = (type: string) => {
     switch (type) {
         case 'approval': return <BookCheck className="h-5 w-5 text-green-500" />;
+        case 'rejection': return <UserX className="h-5 w-5 text-red-500" />;
         case 'assignment_deadline': return <FileWarning className="h-5 w-5 text-orange-500" />;
         case 'fee_due': return <AlertCircle className="h-5 w-5 text-red-500" />;
         case 'low_attendance': return <AlertCircle className="h-5 w-5 text-yellow-500" />;
+        case 'timetable_update': return <CalendarClock className="h-5 w-5 text-emerald-500" />;
+        case 'fundraising': return <HandCoins className="h-5 w-5 text-amber-500" />;
+        case 'study_material': return <BookOpen className="h-5 w-5 text-indigo-500" />;
+        case 'event': return <Calendar className="h-5 w-5 text-rose-500" />;
+        case 'report': return <MessageSquareWarning className="h-5 w-5 text-red-500" />;
+        case 'job_posted': return <Briefcase className="h-5 w-5 text-teal-500" />;
+        case 'alumni_transition': return <GraduationCap className="h-5 w-5 text-teal-500" />;
+        case 'group_message': return <MessageCircle className="h-5 w-5 text-purple-500" />;
         default: return <BellRing className="h-5 w-5 text-blue-500" />;
     }
 };
@@ -215,6 +224,14 @@ export function NotificationCenter({ user, onClose }: NotificationCenterProps) {
       if (error) {
         logError('Error clearing notifications', error);
       } else {
+        // Also clear this user's legacy localStorage notifications so they don't reappear
+        try {
+          const localNotifications = JSON.parse(localStorage.getItem('apsconnect_notifications') || '[]');
+          const remaining = localNotifications.filter((n: any) => n.user_id !== user.uid);
+          localStorage.setItem('apsconnect_notifications', JSON.stringify(remaining));
+        } catch {
+          // Ignore localStorage parse errors
+        }
         // Clear the local state
         setNotifications([]);
         // Dispatch event to update navbar badge count

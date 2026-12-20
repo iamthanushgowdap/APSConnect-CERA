@@ -192,33 +192,52 @@ export default function AdminEventsPage() {
         .from('user_profiles')
         .select('id');
 
-      // Filter by target audience roles
-      query = query.in('role', event.target_audience);
-
-      // Filter by branches if specified
-      if (event.target_branches && event.target_branches.length > 0) {
-        query = query.in('branch', event.target_branches);
-      }
-
-      // Filter by semesters if specified (only for students)
-      if (event.target_semesters && event.target_semesters.length > 0) {
-        query = query.in('semester', event.target_semesters);
-      }
-
-      const { data: users, error } = await query;
+      // Query users matching target_audience roles
+      const { data: users, error } = await supabase
+        .from('user_profiles')
+        .select('id, role, branch, semester, assigned_branches')
+        .in('role', event.target_audience);
 
       if (error) throw error;
 
-      if (users && users.length > 0) {
-        const notifications = users.map(user => ({
-          id: `event-${event.id}-${user.id}-${Date.now()}`,
-          user_id: user.id,
+      // Apply branch/semester filters to students (and branch filter to faculty if applicable),
+      // while keeping admin/alumni/unfiltered roles included
+      const targetUsers = (users || []).filter((u) => {
+        const hasBranchFilter = event.target_branches && event.target_branches.length > 0;
+        const hasSemFilter = event.target_semesters && event.target_semesters.length > 0;
+
+        if (u.role === 'student') {
+          if (hasBranchFilter && (!u.branch || !event.target_branches!.includes(u.branch))) {
+            return false;
+          }
+          if (hasSemFilter && (!u.semester || !event.target_semesters!.includes(u.semester))) {
+            return false;
+          }
+          return true;
+        }
+
+        if (u.role === 'faculty' && hasBranchFilter) {
+          const facultyBranches: string[] = Array.isArray(u.assigned_branches)
+            ? u.assigned_branches
+            : [];
+          if (facultyBranches.length > 0) {
+            return facultyBranches.some((b) => event.target_branches!.includes(b));
+          }
+        }
+
+        return true;
+      });
+
+      if (targetUsers.length > 0) {
+        const notifications = targetUsers.map((u) => ({
+          id: `event-${event.id}-${u.id}-${Date.now()}`,
+          user_id: u.id,
           type: 'event',
           title: `New Event: ${event.title}`,
           message: `${event.event_type.charAt(0).toUpperCase() + event.event_type.slice(1)} event on ${new Date(event.event_date).toLocaleDateString()}`,
           href: '/events',
           created_at: new Date().toISOString(),
-          read: false
+          read: false,
         }));
 
         const { error: notifError } = await supabase

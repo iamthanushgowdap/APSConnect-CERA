@@ -181,6 +181,47 @@ export default function ReportConcernPage() {
 
       if (error) throw error;
 
+      // Notify recipient (faculty/admin) about the submitted concern (best-effort)
+      try {
+        const now = new Date().toISOString();
+        if (newReport.recipient_uid) {
+          const href = newReport.recipientType === 'admin' ? '/admin/reports' : '/faculty/reports';
+          await supabase.from('notifications').insert({
+            id: `report-${newReport.id}-${newReport.recipient_uid}`,
+            user_id: newReport.recipient_uid,
+            type: 'report',
+            title: 'New Concern Submitted',
+            message: `${newReport.submittedByName || 'A student'} submitted a concern${newReport.contextBranch ? ` (${newReport.contextBranch})` : ''}.`,
+            href,
+            created_at: now,
+            read: false,
+          });
+        } else {
+          const targetRole = newReport.recipientType === 'admin' ? 'admin' : 'faculty';
+          const { data: targets } = await supabase
+            .from('user_profiles')
+            .select('id')
+            .eq('role', targetRole);
+          if (targets && targets.length > 0) {
+            const href = targetRole === 'admin' ? '/admin/reports' : '/faculty/reports';
+            await supabase.from('notifications').insert(
+              targets.map((t) => ({
+                id: `report-${newReport.id}-${t.id}`,
+                user_id: t.id,
+                type: 'report',
+                title: 'New Concern Submitted',
+                message: `${newReport.submittedByName || 'A student'} submitted a concern${newReport.contextBranch ? ` (${newReport.contextBranch})` : ''}.`,
+                href,
+                created_at: now,
+                read: false,
+              }))
+            );
+          }
+        }
+      } catch (notifErr) {
+        console.warn('Could not send report notification:', notifErr);
+      }
+
       toast({
         title: 'Report Submitted',
         description: 'Your concern has been submitted. Thank you.',

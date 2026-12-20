@@ -191,10 +191,33 @@ export function NewNavbar() {
     // Listen for notification updates from other components
     window.addEventListener('notificationsUpdated', handleNotificationsUpdate);
 
+    // Subscribe to Realtime changes on notifications for live badge updates
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    if (user?.uid) {
+      channel = supabase
+        .channel(`navbar_notifications_${user.uid}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.uid}`,
+          },
+          () => {
+            calculateUnreadNotifications();
+          }
+        )
+        .subscribe();
+    }
+
     return () => {
       window.removeEventListener('notificationsUpdated', handleNotificationsUpdate);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
-  }, [calculateUnreadNotifications]);
+  }, [calculateUnreadNotifications, user?.uid]);
 
   const getDashboardLink = () => {
     if (!user) return "/";

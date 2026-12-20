@@ -20,7 +20,7 @@ export const getNotificationPrefs = async (userId: string) => {
     .from('user_preferences')
     .select('notification_settings')
     .eq('user_id', userId)
-    .single();
+    .maybeSingle();
     
   if (data?.notification_settings) {
     return data.notification_settings;
@@ -189,10 +189,6 @@ export async function checkAndGenerateNotifications(user: User) {
     // Run all checks
     const approvalNotif = await checkApprovalStatus(user, profile, allNotifications);
     if (approvalNotif) newNotifications.push(approvalNotif);
-
-    // Add a test notification for all users to verify the system works
-    const testNotif = createNotification(user, allNotifications, 'approval', 'system-welcome', 'Welcome to APSConnect!', 'Your notification system is working correctly. This is a test notification.', '/student');
-    if (testNotif) newNotifications.push(testNotif);
 
     const deadlineNotifs = await checkAssignmentDeadlines(user, allNotifications);
     newNotifications.push(...deadlineNotifs);
