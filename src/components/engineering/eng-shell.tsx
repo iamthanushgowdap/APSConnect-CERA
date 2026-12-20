@@ -116,11 +116,8 @@ export function EngShell({ children }: { children: React.ReactNode }) {
               alt="APS College of Engineering logo"
               className="h-8 w-auto sm:h-9 object-contain shrink-0 brightness-0 dark:brightness-0 dark:invert"
             />
-            <span className="inline-flex items-start gap-1 font-display text-lg sm:text-[21px] font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] leading-none whitespace-nowrap py-1">
-              <span>APS Engineering</span>
-              <span className="font-sans text-[10px] font-semibold text-[#6F6E6A] dark:text-[#A3A19B] leading-none mt-0.5">
-                &apos;97
-              </span>
+            <span className="font-display text-[15px] sm:text-lg lg:text-[20px] font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-none whitespace-nowrap">
+              {SITE_INFO.collegeName}
             </span>
           </Link>
 
