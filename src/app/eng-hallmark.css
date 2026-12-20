@@ -1,0 +1,240 @@
+/* Hallmark · v2.0.0 · redesign: polish · genre: editorial · scope: public-engineering-pages-only
+ * Critique: Removing inline hex literals, italic single-word heading gimmicks, transition-all, tracked uppercase eyebrows, middle-dot meta chains, and unmounted useScroll target refs.
+ * Preserved: Orbit 3D emblem hero (college_logo.png), curved 3D campus gallery, and APSConnect portal isolation.
+ */
+
+:root {
+  --eng-paper: #fbfaf7;
+  --eng-surface: #fdfcfa;
+  --eng-surface-alt: #f4f2ed;
+  --eng-surface-muted: #efece6;
+  --eng-ink: #121212;
+  --eng-ink-strong: #141414;
+  --eng-ink-secondary: #4a4945;
+  --eng-ink-muted: #5c5b57;
+  --eng-ink-subtle: #6e6c66;
+  --eng-rule: #e4e0d8;
+  --eng-rule-strong: #141414;
+  --eng-rule-soft: #efede7;
+  --eng-band: #141413;
+  --eng-band-ink: #f5f3ee;
+  --eng-band-muted: #b8b5ad;
+  --eng-band-rule: rgba(245, 243, 238, 0.16);
+  --eng-band-surface: rgba(245, 243, 238, 0.06);
+  --eng-overlay: rgba(18, 18, 17, 0.82);
+  --eng-overlay-ink: #fbfaf7;
+  --eng-overlay-muted: #d6d3cb;
+  --eng-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 10px 24px -18px rgba(20, 18, 15, 0.18);
+  --eng-shadow-md: 0 22px 44px -24px rgba(20, 18, 15, 0.24);
+  --eng-shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --eng-focus: #141414;
+  --eng-font-display: var(--font-newsreader), Georgia, serif;
+  --eng-font-sans: var(--font-inter), var(--font-geist-sans), system-ui, sans-serif;
+  --eng-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.dark {
+  --eng-paper: #10100f;
+  --eng-surface: #171614;
+  --eng-surface-alt: #141413;
+  --eng-surface-muted: #22211e;
+  --eng-ink: #f5f3ee;
+  --eng-ink-strong: #f5f3ee;
+  --eng-ink-secondary: #cfccc4;
+  --eng-ink-muted: #b5b2ab;
+  --eng-ink-subtle: #9e9b94;
+  --eng-rule: #2a2926;
+  --eng-rule-strong: #f5f3ee;
+  --eng-rule-soft: #22211e;
+  --eng-band: #181715;
+  --eng-band-ink: #f5f3ee;
+  --eng-band-muted: #b8b5ad;
+  --eng-band-rule: rgba(245, 243, 238, 0.16);
+  --eng-band-surface: rgba(245, 243, 238, 0.05);
+  --eng-overlay: rgba(16, 16, 15, 0.86);
+  --eng-overlay-ink: #f5f3ee;
+  --eng-overlay-muted: #cfccc4;
+  --eng-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -20px rgba(0, 0, 0, 0.65);
+  --eng-shadow-md: 0 28px 56px -26px rgba(0, 0, 0, 0.72);
+  --eng-focus: #f5f3ee;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.eng-scope {
+  background-color: var(--eng-paper);
+  color: var(--eng-ink);
+  font-family: var(--eng-font-sans);
+  overflow-x: clip;
+}
+
+.eng-scope h1,
+.eng-scope h2,
+.eng-scope h3 {
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.eng-scope :is(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--eng-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.eng-display {
+  font-family: var(--eng-font-display);
+}
+
+.eng-surface {
+  background-color: var(--eng-surface);
+  border-color: var(--eng-rule);
+}
+
+.eng-surface-alt {
+  background-color: var(--eng-surface-alt);
+  border-color: var(--eng-rule);
+}
+
+.eng-surface-muted {
+  background-color: var(--eng-surface-muted);
+  border-color: var(--eng-rule);
+}
+
+.eng-band {
+  background-color: var(--eng-band);
+  color: var(--eng-band-ink);
+  border-color: var(--eng-band-rule);
+}
+
+.eng-band-surface {
+  background-color: var(--eng-band-surface);
+  border-color: var(--eng-band-rule);
+}
+
+.eng-ink {
+  color: var(--eng-ink);
+}
+
+.eng-ink-secondary {
+  color: var(--eng-ink-secondary);
+}
+
+.eng-ink-muted {
+  color: var(--eng-ink-muted);
+}
+
+.eng-ink-subtle {
+  color: var(--eng-ink-subtle);
+}
+
+.eng-band-muted {
+  color: var(--eng-band-muted);
+}
+
+.eng-rule {
+  border-color: var(--eng-rule);
+}
+
+.eng-rule-strong {
+  border-color: var(--eng-rule-strong);
+}
+
+.eng-rule-soft {
+  border-color: var(--eng-rule-soft);
+}
+
+.eng-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--eng-rule);
+}
+
+.eng-btn-primary {
+  background-color: var(--eng-ink-strong);
+  color: var(--eng-paper);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.eng-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.eng-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.eng-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.eng-btn-secondary {
+  background-color: var(--eng-surface);
+  color: var(--eng-ink);
+  border: 1px solid var(--eng-rule);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.eng-btn-secondary:hover {
+  background-color: var(--eng-surface-alt);
+  border-color: var(--eng-ink-subtle);
+}
+
+.eng-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.eng-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.eng-card {
+  background-color: var(--eng-surface);
+  border: 1px solid var(--eng-rule);
+  box-shadow: var(--eng-shadow-sm);
+}
+
+.eng-nav-pill-active {
+  background-color: var(--eng-surface);
+  border: 1px solid var(--eng-rule);
+  box-shadow: var(--eng-shadow-pill);
+}
+
+.eng-overlay-bar {
+  background-color: var(--eng-overlay);
+  color: var(--eng-overlay-ink);
+}
+
+.eng-overlay-muted {
+  color: var(--eng-overlay-muted);
+}
+
+.eng-underline-bar {
+  background-color: var(--eng-ink-strong);
+}
+
+.eng-logo-ink {
+  filter: brightness(0);
+}
+
+.dark .eng-logo-ink {
+  filter: brightness(0) invert(1);
+}
+
+.eng-map-frame {
+  background-color: var(--eng-surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eng-scope *,
+  .eng-scope *::before,
+  .eng-scope *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

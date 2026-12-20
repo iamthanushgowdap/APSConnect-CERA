@@ -193,7 +193,7 @@ export function TiltedGridHero({
                 <div
                   key={k}
                   className={cn(
-                    "absolute top-0 overflow-hidden bg-[#EFECE6] dark:bg-[#1E1E1B]",
+                    "absolute top-0 overflow-hidden eng-surface-muted",
                     k === 0 && "rounded-l-[10px]",
                     k === SLICES - 1 && "rounded-r-[10px]"
                   )}

@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Inter, Newsreader } from 'next/font/google';
 import './globals.css';
+import './eng-hallmark.css';
 import { Toaster } from '@/components/ui/toaster';
 import { NewNavbar } from '@/components/layout/new-navbar';
 import { Footer } from '@/components/layout/footer';

@@ -467,7 +467,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
   return (
     <section
       id="top"
-      className="relative w-full overflow-hidden bg-[#FBFAF7] dark:bg-[#10100F] border-b border-[#E8E5DF] dark:border-[#242320]"
+      className="relative w-full overflow-hidden eng-paper border-b eng-rule"
     >
       <style>{HERO_CSS}</style>
 
@@ -485,11 +485,11 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
               />
             </defs>
             <text
-              className="fill-[#232321] dark:fill-[#E5E3DD]"
+              className="fill-current eng-ink"
               style={{ fontSize: "8.2px", fontWeight: 600, letterSpacing: "0.19em" }}
             >
               <textPath href="#oeh-stamp-circ" startOffset="0" textLength="226">
-                VTU · AICTE · NAAC · EST. 1997 ·
+                VTU AICTE NAAC EST 1997
               </textPath>
             </text>
           </svg>
@@ -499,48 +499,37 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
           >
             <path
               d="M0-15C1-4 3-1.6 13 0C3 1.6 1 4 0 15C-1 4-3 1.6-13 0C-3-1.6-1-4 0-15Z"
-              className="fill-[#141414] dark:fill-[#F5F3EE]"
+              className="fill-current eng-ink"
             />
           </svg>
         </div>
 
-        {/* Center Editorial Headline & CTAs */}
+        {/* Center Editorial Headline & CTAs (Roman display head, no eyebrow) */}
         <div className="relative z-20 max-w-4xl mx-auto text-center">
-          <p className="oeh-rise-1 inline-flex items-center gap-2 text-[11px] sm:text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] uppercase tracking-[0.18em]">
-            {SITE_INFO.heroEyebrow}
-          </p>
-
-          <h1 className="oeh-rise-2 mt-2.5 sm:mt-3 font-display text-[#121212] dark:text-[#F5F3EE] tracking-[-0.045em] leading-[0.94]">
-            <span className="block font-medium text-[clamp(2.35rem,5.6vw,4.75rem)]">
-              Engineering for
-            </span>
-            <em className="block italic font-normal text-[clamp(2.25rem,5.4vw,4.55rem)] mt-0.5">
-              the next generation.
-            </em>
+          <h1 className="oeh-rise-2 eng-display eng-ink tracking-[-0.04em] leading-[0.96] font-medium text-[clamp(2.45rem,5.8vw,4.9rem)]">
+            Engineering for the next generation
           </h1>
 
-          <p className="oeh-rise-3 mt-3 sm:mt-3.5 mx-auto max-w-[54ch] text-sm sm:text-[15px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
-            B.E. programmes across five branches on the Anantha Gnana Gangothri campus: Computer Science, AI/ML, Cyber Security, Information Science and Electronics &amp; Communication.
+          <p className="oeh-rise-3 mt-4 sm:mt-5 mx-auto max-w-[54ch] text-sm sm:text-base leading-relaxed eng-ink-muted">
+            Five B.E. branches under Visvesvaraya Technological University at the Somanahalli campus, Bengaluru.
           </p>
 
-          <div className="oeh-rise-4 mt-4 sm:mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+          <div className="oeh-rise-4 mt-5 sm:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <a
               href="#programmes"
-              className="inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-sm sm:text-[15px] font-medium tracking-[-0.015em] shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] hover:opacity-90 active:scale-[0.98] transition group"
+              className="inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-[8px] eng-btn-primary text-sm sm:text-[15px] font-medium group"
             >
               <span>Explore programmes</span>
               <ArrowRight
-                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                className="h-4 w-4 transition-transform duration-200 motion-reduce:transition-none group-hover:translate-x-1"
                 strokeWidth={1.75}
               />
             </a>
             <a
               href="#contact"
-              className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-[8px] bg-[#FDFCFA] dark:bg-[#181816] border border-[#E6E3DD] dark:border-[#2C2B27] text-[#121212] dark:text-[#F5F3EE] text-sm sm:text-[15px] font-medium tracking-[-0.015em] shadow-[0_6px_18px_-12px_rgba(0,0,0,0.16)] hover:bg-white dark:hover:bg-[#22211E] active:scale-[0.98] transition"
+              className="inline-flex items-center justify-center gap-2.5 h-12 px-6 rounded-[8px] eng-btn-secondary text-sm sm:text-[15px] font-medium"
             >
-              <span className="h-5 w-5 rounded-[5px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] grid place-items-center">
-                <Compass className="h-3 w-3" strokeWidth={2} />
-              </span>
+              <Compass className="h-4 w-4" strokeWidth={1.75} />
               <span>Admission enquiry</span>
             </a>
           </div>
@@ -559,26 +548,26 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
             preserveAspectRatio="xMidYMid meet"
           >
             <path
-              className="stroke-[#CFCDC8] dark:stroke-[#383631]"
+              className="stroke-current eng-ink-subtle opacity-30"
               fill="none"
               strokeWidth="1.1"
               d="M210 150 C 210 240, 270 280, 410 290"
             />
             <path
-              className="stroke-[#CFCDC8] dark:stroke-[#383631]"
+              className="stroke-current eng-ink-subtle opacity-30"
               fill="none"
               strokeWidth="1.1"
               d="M1150 220 C 1150 290, 1080 325, 950 330"
             />
             <path
-              className="oeh-pulse-line stroke-[#5C5B57] dark:stroke-[#E5E3DD]"
+              className="oeh-pulse-line stroke-current eng-ink-muted"
               fill="none"
               strokeWidth="1.6"
               strokeLinecap="round"
               d="M210 150 C 210 240, 270 280, 410 290"
             />
             <path
-              className="oeh-pulse-line r stroke-[#5C5B57] dark:stroke-[#E5E3DD]"
+              className="oeh-pulse-line r stroke-current eng-ink-muted"
               fill="none"
               strokeWidth="1.6"
               strokeLinecap="round"
@@ -589,21 +578,21 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
           {/* Left Floating Tilted Card (Desktop lg+) */}
           <Link
             href="/#programmes"
-            className="oeh-float-left hidden lg:flex flex-col justify-between absolute left-4 xl:left-10 top-2 z-20 w-[200px] h-[184px] p-5 rounded-[18px] bg-[#FDFDFC] dark:bg-[#191917] border border-[#E6E3DD] dark:border-[#2C2B27] shadow-[0_22px_40px_-22px_rgba(30,25,20,0.28)] hover:border-[#141414]/35 dark:hover:border-[#F5F3EE]/35 transition-colors"
+            className="oeh-float-left hidden lg:flex flex-col justify-between absolute left-4 xl:left-10 top-2 z-20 w-[200px] h-[184px] p-5 rounded-[18px] eng-card transition-colors"
           >
-            <span className="oeh-eq w-9 h-9 rounded-[8px] bg-[#F1EFEA] dark:bg-[#262522] flex items-center justify-center gap-[2.5px]">
-              <b className="w-[2px] rounded-sm bg-[#141414] dark:bg-[#F5F3EE]" />
-              <b className="w-[2px] rounded-sm bg-[#141414] dark:bg-[#F5F3EE]" />
-              <b className="w-[2px] rounded-sm bg-[#141414] dark:bg-[#F5F3EE]" />
-              <b className="w-[2px] rounded-sm bg-[#141414] dark:bg-[#F5F3EE]" />
-              <b className="w-[2px] rounded-sm bg-[#141414] dark:bg-[#F5F3EE]" />
+            <span className="oeh-eq w-9 h-9 rounded-[8px] eng-surface-alt flex items-center justify-center gap-[2.5px]">
+              <b className="w-[2px] rounded-sm eng-underline-bar" />
+              <b className="w-[2px] rounded-sm eng-underline-bar" />
+              <b className="w-[2px] rounded-sm eng-underline-bar" />
+              <b className="w-[2px] rounded-sm eng-underline-bar" />
+              <b className="w-[2px] rounded-sm eng-underline-bar" />
             </span>
             <div className="space-y-1.5">
-              <p className="font-display text-[22px] leading-[1.08] font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
-                5 B.E. <em className="italic font-normal">branches.</em>
+              <p className="eng-display text-[22px] leading-[1.08] font-medium tracking-[-0.025em] eng-ink">
+                5 B.E. branches
               </p>
-              <p className="text-[12.5px] leading-snug text-[#6F6E6A] dark:text-[#A3A19B]">
-                CSE, AI/ML, Cyber, ISE &amp; ECE under VTU.
+              <p className="text-[12.5px] leading-snug eng-ink-muted">
+                CSE, AI/ML, Cyber, ISE and ECE under VTU.
               </p>
             </div>
           </Link>
@@ -611,7 +600,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
           {/* Right Floating Tilted Card (Desktop lg+) */}
           <Link
             href="/departments"
-            className="oeh-float-right hidden lg:flex flex-col justify-between absolute right-4 xl:right-10 top-8 z-20 w-[200px] h-[184px] p-5 rounded-[18px] bg-[#FDFDFC] dark:bg-[#191917] border border-[#E6E3DD] dark:border-[#2C2B27] shadow-[0_22px_40px_-22px_rgba(30,25,20,0.28)] hover:border-[#141414]/35 dark:hover:border-[#F5F3EE]/35 transition-colors"
+            className="oeh-float-right hidden lg:flex flex-col justify-between absolute right-4 xl:right-10 top-8 z-20 w-[200px] h-[184px] p-5 rounded-[18px] eng-card transition-colors"
           >
             <div className="flex items-center">
               {CAMPUS_STACK.map((src, i) => (
@@ -619,26 +608,26 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
                   key={src}
                   src={src}
                   alt=""
-                  className={`w-8 h-8 rounded-[8px] object-cover border-2 border-[#FDFDFC] dark:border-[#191917] ${
+                  className={`w-8 h-8 rounded-[8px] object-cover border-2 eng-rule ${
                     i > 0 ? "-ml-2" : ""
                   }`}
                 />
               ))}
-              <span className="-ml-2 w-8 h-8 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] border-2 border-[#FDFDFC] dark:border-[#191917] grid place-items-center text-xs font-medium">
+              <span className="-ml-2 w-8 h-8 rounded-[8px] eng-btn-primary border-2 eng-rule grid place-items-center text-xs font-medium">
                 +
               </span>
             </div>
             <div className="space-y-1.5">
-              <p className="font-display text-[22px] leading-[1.08] font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
-                11 <em className="italic font-normal">departments.</em>
+              <p className="eng-display text-[22px] leading-[1.08] font-medium tracking-[-0.025em] eng-ink">
+                11 departments
               </p>
-              <p className="text-[12.5px] leading-snug text-[#6F6E6A] dark:text-[#A3A19B]">
-                UG, PG, Sciences &amp; Centres of Excellence.
+              <p className="text-[12.5px] leading-snug eng-ink-muted">
+                UG, PG, Sciences and Centres of Excellence.
               </p>
             </div>
           </Link>
 
-          {/* 3D Orbit Scene: Central real campus frame + rotating curved cylinder panels */}
+          {/* 3D Orbit Scene: Central real campus emblem + rotating curved cylinder panels */}
           <div className="oeh-scene relative w-full h-full flex items-center justify-center pointer-events-none">
             <div className="oeh-world relative w-full h-full flex items-center justify-center">
               {/* Central APS College of Engineering Emblem (black in light theme, white in dark theme) */}
@@ -648,7 +637,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
                   alt="APS College of Engineering Emblem"
                   loading="eager"
                   draggable={false}
-                  className="h-[245px] md:h-[285px] lg:h-[315px] w-auto max-w-[90%] object-contain select-none brightness-0 opacity-90 dark:brightness-0 dark:invert dark:opacity-95 drop-shadow-[0_14px_24px_rgba(0,0,0,0.08)] dark:drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)]"
+                  className="h-[245px] md:h-[285px] lg:h-[315px] w-auto max-w-[90%] object-contain select-none eng-logo-ink opacity-90"
                 />
               </div>
 
@@ -667,8 +656,8 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
 
           {/* Bottom-Left Editorial Anchor (Desktop lg+) */}
           <div className="hidden lg:flex flex-col gap-3 absolute left-4 xl:left-10 bottom-2 z-20">
-            <span className="h-[2px] w-7 bg-[#D4D1C9] dark:bg-[#3A3832]" />
-            <p className="text-[13.5px] leading-snug text-[#6F6E6A] dark:text-[#A3A19B]">
+            <span className="h-[2px] w-7 eng-underline-bar opacity-25" />
+            <p className="text-[13.5px] leading-snug eng-ink-muted">
               Established 1997.
               <br />
               Anantha Gnana Gangothri.
@@ -683,12 +672,12 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
                   key={src}
                   src={src}
                   alt=""
-                  className={`w-8 h-8 rounded-[8px] object-cover object-top border-2 border-[#FBFAF7] dark:border-[#10100F] bg-[#E5E3DD] grayscale-[25%] group-hover:grayscale-0 transition ${
+                  className={`w-8 h-8 rounded-[8px] object-cover object-top border-2 eng-rule eng-surface-muted grayscale-[25%] group-hover:grayscale-0 transition ${
                     i > 0 ? "-ml-2" : ""
                   }`}
                 />
               ))}
-              <span className="-ml-2 w-8 h-8 rounded-[8px] bg-white dark:bg-[#1E1E1B] border border-[#E6E3DD] dark:border-[#2C2B27] grid place-items-center text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
+              <span className="-ml-2 w-8 h-8 rounded-[8px] eng-surface border eng-rule grid place-items-center text-xs font-medium eng-ink">
                 +
               </span>
             </Link>
@@ -699,14 +688,14 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
             href="/naac"
             className="hidden lg:flex flex-col items-end text-right gap-2.5 absolute right-4 xl:right-10 bottom-2 z-20 group"
           >
-            <svg className="oeh-star-twinkle w-5 h-5" viewBox="-11 -12 22 24">
+            <svg aria-hidden="true" className="oeh-star-twinkle w-5 h-5" viewBox="-11 -12 22 24">
               <path
                 d="M0-12C.8-3.2 2.4-1.2 10 0C2.4 1.2.8 3.2 0 12C-.8 3.2-2.4 1.2-10 0C-2.4-1.2-.8-3.2 0-12Z"
-                className="fill-[#141414] dark:fill-[#F5F3EE]"
+                className="fill-current eng-ink"
               />
             </svg>
-            <span className="h-[2px] w-7 bg-[#D4D1C9] dark:bg-[#3A3832]" />
-            <p className="text-[13.5px] leading-snug text-[#6F6E6A] dark:text-[#A3A19B] group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE] transition-colors">
+            <span className="h-[2px] w-7 eng-underline-bar opacity-25" />
+            <p className="text-[13.5px] leading-snug eng-ink-muted transition-opacity group-hover:opacity-100">
               NAAC Grade B.
               <br />
               CGPA 2.42, Cycle 1.
@@ -722,7 +711,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
               alt="APS College of Engineering Emblem"
               loading="eager"
               draggable={false}
-              className="h-[220px] w-auto max-w-[82%] object-contain select-none brightness-0 opacity-90 dark:brightness-0 dark:invert dark:opacity-95"
+              className="h-[220px] w-auto max-w-[82%] object-contain select-none eng-logo-ink opacity-90"
             />
           </div>
 
@@ -730,14 +719,14 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
             {CAMPUS_GALLERY.slice(1, 5).map((photo) => (
               <figure
                 key={photo.src}
-                className="w-[62vw] shrink-0 snap-center rounded-[10px] overflow-hidden border border-[#E6E3DD] dark:border-[#2C2B27] bg-white dark:bg-[#181816]"
+                className="w-[62vw] shrink-0 snap-center rounded-[10px] overflow-hidden eng-card"
               >
                 <img
                   src={photo.src}
                   alt={photo.alt}
                   className="w-full aspect-[16/10] object-cover"
                 />
-                <figcaption className="px-3 py-2 text-[11.5px] font-medium text-[#121212] dark:text-[#F5F3EE] truncate">
+                <figcaption className="px-3 py-2 text-[11.5px] font-medium eng-ink truncate">
                   {photo.caption}
                 </figcaption>
               </figure>
@@ -749,32 +738,32 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
         <div className="lg:hidden mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <Link
             href="/#programmes"
-            className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-[12px] bg-[#FDFDFC] dark:bg-[#181816] border border-[#E6E3DD] dark:border-[#2A2926]"
+            className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-[12px] eng-card"
           >
             <div className="space-y-1">
-              <p className="font-display text-xl font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE]">
-                5 B.E. <em className="italic font-normal">branches.</em>
+              <p className="eng-display text-xl font-medium tracking-[-0.02em] eng-ink">
+                5 B.E. branches
               </p>
-              <p className="text-xs text-[#6F6E6A] dark:text-[#A3A19B]">
-                CSE, AI/ML, Cyber, ISE &amp; ECE under VTU.
+              <p className="text-xs eng-ink-muted">
+                CSE, AI/ML, Cyber, ISE and ECE under VTU.
               </p>
             </div>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6F6E6A]" strokeWidth={1.5} />
+            <ArrowUpRight className="h-4 w-4 shrink-0 eng-ink-muted" strokeWidth={1.5} />
           </Link>
 
           <Link
             href="/departments"
-            className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-[12px] bg-[#FDFDFC] dark:bg-[#181816] border border-[#E6E3DD] dark:border-[#2A2926]"
+            className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-[12px] eng-card"
           >
             <div className="space-y-1">
-              <p className="font-display text-xl font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE]">
-                11 <em className="italic font-normal">departments.</em>
+              <p className="eng-display text-xl font-medium tracking-[-0.02em] eng-ink">
+                11 departments
               </p>
-              <p className="text-xs text-[#6F6E6A] dark:text-[#A3A19B]">
-                UG, PG, Sciences &amp; NAAC Grade B (2.42).
+              <p className="text-xs eng-ink-muted">
+                UG, PG, Sciences and NAAC Grade B (2.42).
               </p>
             </div>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6F6E6A]" strokeWidth={1.5} />
+            <ArrowUpRight className="h-4 w-4 shrink-0 eng-ink-muted" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
