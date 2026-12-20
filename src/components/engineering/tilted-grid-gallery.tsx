@@ -193,9 +193,9 @@ export function TiltedGridHero({
                 <div
                   key={k}
                   className={cn(
-                    "absolute top-0 overflow-hidden eng-surface-muted",
-                    k === 0 && "rounded-l-[10px]",
-                    k === SLICES - 1 && "rounded-r-[10px]"
+                    "absolute top-0 overflow-hidden eng-paper-2",
+                    k === 0 && "rounded-none",
+                    k === SLICES - 1 && "rounded-none"
                   )}
                   style={{
                     left: u((aspectRatio - share) / 2),

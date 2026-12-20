@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { EngFacultyMember } from "@/data/aps-engineering";
 
@@ -20,21 +19,21 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
 
   return (
     <motion.article
-      whileHover={reduce ? undefined : { y: -4 }}
-      transition={{ type: "spring", stiffness: 360, damping: 28 }}
-      className="group relative flex flex-col rounded-[14px] eng-card overflow-hidden transition-colors duration-300"
+      whileHover={reduce ? undefined : { y: -3 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      className="group flex flex-col eng-faculty-card overflow-hidden"
     >
-      <div className="aspect-[4/5] w-full eng-surface-muted overflow-hidden flex items-center justify-center relative">
+      <div className="aspect-[4/5] w-full eng-paper-3 overflow-hidden flex items-center justify-center">
         {showImage ? (
           <img
             src={member.photoUrl}
             alt={member.name}
             loading="lazy"
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover object-top grayscale-[18%] transition-transform duration-500 ease-out motion-reduce:transition-none group-hover:grayscale-0 group-hover:scale-[1.04]"
+            className="h-full w-full object-cover object-top"
           />
         ) : (
-          <span className="eng-display text-3xl eng-ink-muted transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105">
+          <span className="eng-display text-3xl font-bold eng-muted">
             {getInitials(member.name)}
           </span>
         )}
@@ -42,11 +41,11 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
-          <h3 className="eng-display text-[17px] font-medium tracking-[-0.02em] eng-ink leading-snug">
+          <h3 className="eng-display text-[17px] font-bold tracking-[-0.015em] eng-ink leading-snug">
             {member.name}
           </h3>
           {member.designation && (
-            <p className="mt-1 text-xs eng-ink-muted leading-snug">
+            <p className="mt-1 text-xs eng-muted leading-snug">
               {member.designation}
             </p>
           )}
@@ -57,21 +56,12 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
             href={member.profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-between gap-2 pt-2.5 border-t eng-rule-soft text-xs font-medium eng-ink opacity-85 group-hover:opacity-100 transition-opacity"
+            className="pt-2.5 border-t eng-rule text-xs font-medium eng-ink eng-link self-start"
           >
-            <span>Profile PDF</span>
-            <ArrowUpRight
-              className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              strokeWidth={1.6}
-            />
+            Profile PDF
           </a>
         )}
       </div>
-
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] origin-left scale-x-0 eng-underline-bar transition-transform duration-500 motion-reduce:transition-none group-hover:scale-x-100"
-      />
     </motion.article>
   );
 }

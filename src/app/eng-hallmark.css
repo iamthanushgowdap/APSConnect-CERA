@@ -1,62 +1,47 @@
-/* Hallmark · v2.0.0 · redesign: polish · genre: editorial · scope: public-engineering-pages-only
- * Critique: Removing inline hex literals, italic single-word heading gimmicks, transition-all, tracked uppercase eyebrows, middle-dot meta chains, and unmounted useScroll target refs.
- * Preserved: Orbit 3D emblem hero (college_logo.png), curved 3D campus gallery, and APSConnect portal isolation.
+/* Hallmark · v2.0.0 · redesign: full · theme: grid (dealt 3/3) · genre: editorial · scope: public-engineering-pages-only
+ * Taste Skill 2.6 + Hallmark Grid system: Swiss international poster stock, blue-black ink, flat ultramarine field, single Swiss red mark, zero strokes on sections, zero radius.
+ * Kept: every APS College of Engineering fact, link, route, college_logo.png emblem, and TiltedGridHero campus gallery.
  */
 
 :root {
-  --eng-paper: #fbfaf7;
-  --eng-surface: #fdfcfa;
-  --eng-surface-alt: #f4f2ed;
-  --eng-surface-muted: #efece6;
-  --eng-ink: #121212;
-  --eng-ink-strong: #141414;
-  --eng-ink-secondary: #4a4945;
-  --eng-ink-muted: #5c5b57;
-  --eng-ink-subtle: #6e6c66;
-  --eng-rule: #e4e0d8;
-  --eng-rule-strong: #141414;
-  --eng-rule-soft: #efede7;
-  --eng-band: #141413;
-  --eng-band-ink: #f5f3ee;
-  --eng-band-muted: #b8b5ad;
-  --eng-band-rule: rgba(245, 243, 238, 0.16);
-  --eng-band-surface: rgba(245, 243, 238, 0.06);
-  --eng-overlay: rgba(18, 18, 17, 0.82);
-  --eng-overlay-ink: #fbfaf7;
-  --eng-overlay-muted: #d6d3cb;
-  --eng-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 10px 24px -18px rgba(20, 18, 15, 0.18);
-  --eng-shadow-md: 0 22px 44px -24px rgba(20, 18, 15, 0.24);
-  --eng-shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --eng-focus: #141414;
-  --eng-font-display: var(--font-newsreader), Georgia, serif;
-  --eng-font-sans: var(--font-inter), var(--font-geist-sans), system-ui, sans-serif;
-  --eng-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --eng-paper: oklch(97.5% 0.005 90);
+  --eng-paper-2: oklch(94.2% 0.006 90);
+  --eng-paper-3: oklch(90.5% 0.008 90);
+  --eng-ink: oklch(19% 0.022 266);
+  --eng-ink-2: oklch(31% 0.02 266);
+  --eng-muted: oklch(46% 0.016 266);
+  --eng-rule: oklch(86% 0.009 90);
+  --eng-field: oklch(42% 0.2 266);
+  --eng-field-ink: oklch(98% 0.004 90);
+  --eng-field-muted: oklch(86% 0.03 266);
+  --eng-mark: oklch(56% 0.215 29);
+  --eng-mark-ink: oklch(98% 0.004 90);
+  --eng-mark-muted: oklch(92% 0.025 29);
+  --eng-overlay: oklch(19% 0.022 266 / 0.86);
+  --eng-overlay-ink: oklch(98% 0.004 90);
+  --eng-focus: oklch(42% 0.2 266);
+  --eng-font-display: var(--font-radio-canada-big), var(--font-geist-sans), system-ui, sans-serif;
+  --eng-font-sans: var(--font-radio-canada), var(--font-geist-sans), system-ui, sans-serif;
+  --eng-shadow-none: none;
 }
 
 .dark {
-  --eng-paper: #10100f;
-  --eng-surface: #171614;
-  --eng-surface-alt: #141413;
-  --eng-surface-muted: #22211e;
-  --eng-ink: #f5f3ee;
-  --eng-ink-strong: #f5f3ee;
-  --eng-ink-secondary: #cfccc4;
-  --eng-ink-muted: #b5b2ab;
-  --eng-ink-subtle: #9e9b94;
-  --eng-rule: #2a2926;
-  --eng-rule-strong: #f5f3ee;
-  --eng-rule-soft: #22211e;
-  --eng-band: #181715;
-  --eng-band-ink: #f5f3ee;
-  --eng-band-muted: #b8b5ad;
-  --eng-band-rule: rgba(245, 243, 238, 0.16);
-  --eng-band-surface: rgba(245, 243, 238, 0.05);
-  --eng-overlay: rgba(16, 16, 15, 0.86);
-  --eng-overlay-ink: #f5f3ee;
-  --eng-overlay-muted: #cfccc4;
-  --eng-shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -20px rgba(0, 0, 0, 0.65);
-  --eng-shadow-md: 0 28px 56px -26px rgba(0, 0, 0, 0.72);
-  --eng-focus: #f5f3ee;
+  --eng-paper: oklch(16% 0.018 266);
+  --eng-paper-2: oklch(21% 0.02 266);
+  --eng-paper-3: oklch(26% 0.02 266);
+  --eng-ink: oklch(96% 0.005 90);
+  --eng-ink-2: oklch(85% 0.008 90);
+  --eng-muted: oklch(71% 0.012 266);
+  --eng-rule: oklch(30% 0.018 266);
+  --eng-field: oklch(36% 0.17 266);
+  --eng-field-ink: oklch(98% 0.004 90);
+  --eng-field-muted: oklch(84% 0.03 266);
+  --eng-mark: oklch(58% 0.21 29);
+  --eng-mark-ink: oklch(98% 0.004 90);
+  --eng-mark-muted: oklch(92% 0.025 29);
+  --eng-overlay: oklch(12% 0.015 266 / 0.88);
+  --eng-overlay-ink: oklch(98% 0.004 90);
+  --eng-focus: oklch(78% 0.12 266);
 }
 
 html,
@@ -71,9 +56,15 @@ body {
   overflow-x: clip;
 }
 
+.eng-scope ::selection {
+  background-color: var(--eng-mark);
+  color: var(--eng-mark-ink);
+}
+
 .eng-scope h1,
 .eng-scope h2,
 .eng-scope h3 {
+  font-family: var(--eng-font-display);
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
@@ -82,87 +73,103 @@ body {
 .eng-scope :is(a, button, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--eng-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .eng-display {
   font-family: var(--eng-font-display);
 }
 
-.eng-surface {
-  background-color: var(--eng-surface);
-  border-color: var(--eng-rule);
+.eng-paper {
+  background-color: var(--eng-paper);
+  color: var(--eng-ink);
 }
 
-.eng-surface-alt {
-  background-color: var(--eng-surface-alt);
-  border-color: var(--eng-rule);
+.eng-paper-2 {
+  background-color: var(--eng-paper-2);
+  color: var(--eng-ink);
 }
 
-.eng-surface-muted {
-  background-color: var(--eng-surface-muted);
-  border-color: var(--eng-rule);
+.eng-paper-3 {
+  background-color: var(--eng-paper-3);
+  color: var(--eng-ink);
 }
 
-.eng-band {
-  background-color: var(--eng-band);
-  color: var(--eng-band-ink);
-  border-color: var(--eng-band-rule);
+.eng-field {
+  background-color: var(--eng-field);
+  color: var(--eng-field-ink);
+  --eng-focus: var(--eng-field-ink);
 }
 
-.eng-band-surface {
-  background-color: var(--eng-band-surface);
-  border-color: var(--eng-band-rule);
+.eng-field-muted {
+  color: var(--eng-field-muted);
+}
+
+.eng-mark-field {
+  background-color: var(--eng-mark);
+  color: var(--eng-mark-ink);
+  --eng-focus: var(--eng-ink);
+}
+
+.eng-mark-muted {
+  color: var(--eng-mark-muted);
+}
+
+.eng-mark-text {
+  color: var(--eng-mark);
+}
+
+.eng-mark-bg {
+  background-color: var(--eng-mark);
+  color: var(--eng-mark-ink);
 }
 
 .eng-ink {
   color: var(--eng-ink);
 }
 
-.eng-ink-secondary {
-  color: var(--eng-ink-secondary);
+.eng-ink-2 {
+  color: var(--eng-ink-2);
 }
 
-.eng-ink-muted {
-  color: var(--eng-ink-muted);
-}
-
-.eng-ink-subtle {
-  color: var(--eng-ink-subtle);
-}
-
-.eng-band-muted {
-  color: var(--eng-band-muted);
+.eng-muted {
+  color: var(--eng-muted);
 }
 
 .eng-rule {
   border-color: var(--eng-rule);
 }
 
-.eng-rule-strong {
-  border-color: var(--eng-rule-strong);
-}
-
-.eng-rule-soft {
-  border-color: var(--eng-rule-soft);
-}
-
 .eng-divide > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--eng-rule);
 }
 
+.eng-overlay-bar {
+  background-color: var(--eng-overlay);
+  color: var(--eng-overlay-ink);
+}
+
 .eng-btn-primary {
-  background-color: var(--eng-ink-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding-inline: 1.5rem;
+  border-radius: 0;
+  background-color: var(--eng-ink);
   color: var(--eng-paper);
-  transition: opacity 180ms ease, transform 180ms ease;
+  font-weight: 500;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .eng-btn-primary:hover {
-  opacity: 0.9;
+  background-color: var(--eng-ink-2);
 }
 
 .eng-btn-primary:active {
-  transform: scale(0.98);
+  background-color: var(--eng-mark);
+  color: var(--eng-mark-ink);
 }
 
 .eng-btn-primary:disabled {
@@ -171,49 +178,44 @@ body {
 }
 
 .eng-btn-secondary {
-  background-color: var(--eng-surface);
-  color: var(--eng-ink);
-  border: 1px solid var(--eng-rule);
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding-inline: 0.25rem;
+  border-radius: 0;
+  background: transparent;
+  color: currentColor;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
 }
 
 .eng-btn-secondary:hover {
-  background-color: var(--eng-surface-alt);
-  border-color: var(--eng-ink-subtle);
+  color: var(--eng-mark);
 }
 
-.eng-btn-secondary:active {
-  transform: scale(0.98);
+.eng-field .eng-btn-secondary:hover {
+  color: var(--eng-field-ink);
+  text-decoration-thickness: 2px;
 }
 
-.eng-btn-secondary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.eng-mark-field .eng-btn-secondary:hover {
+  color: var(--eng-ink);
 }
 
-.eng-card {
-  background-color: var(--eng-surface);
-  border: 1px solid var(--eng-rule);
-  box-shadow: var(--eng-shadow-sm);
+.eng-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  transition: color 160ms ease;
 }
 
-.eng-nav-pill-active {
-  background-color: var(--eng-surface);
-  border: 1px solid var(--eng-rule);
-  box-shadow: var(--eng-shadow-pill);
-}
-
-.eng-overlay-bar {
-  background-color: var(--eng-overlay);
-  color: var(--eng-overlay-ink);
-}
-
-.eng-overlay-muted {
-  color: var(--eng-overlay-muted);
-}
-
-.eng-underline-bar {
-  background-color: var(--eng-ink-strong);
+.eng-link:hover {
+  color: var(--eng-mark);
 }
 
 .eng-logo-ink {
@@ -224,8 +226,21 @@ body {
   filter: brightness(0) invert(1);
 }
 
-.eng-map-frame {
-  background-color: var(--eng-surface-muted);
+.eng-logo-white {
+  filter: brightness(0) invert(1);
+}
+
+.eng-progress {
+  background-color: var(--eng-mark);
+}
+
+.eng-underline-active {
+  background-color: var(--eng-mark);
+}
+
+.eng-faculty-card {
+  background-color: var(--eng-paper-2);
+  border-radius: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

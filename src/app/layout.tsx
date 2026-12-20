@@ -1,5 +1,5 @@
 ﻿import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Inter, Newsreader } from 'next/font/google';
+import { Geist, Geist_Mono, Radio_Canada, Radio_Canada_Big } from 'next/font/google';
 import './globals.css';
 import './eng-hallmark.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -23,17 +23,16 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-const inter = Inter({
-  variable: '--font-inter',
+const radioCanada = Radio_Canada({
+  variable: '--font-radio-canada',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600'],
 });
 
-const newsreader = Newsreader({
-  variable: '--font-newsreader',
+const radioCanadaBig = Radio_Canada_Big({
+  variable: '--font-radio-canada-big',
   subsets: ['latin'],
-  style: ['normal', 'italic'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
 });
 
 // Simplified metadata to address potential SSR issues
@@ -75,7 +74,7 @@ export default function RootLayout({
           suppressHydrationWarning={true}
         />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${newsreader.variable} antialiased flex flex-col min-h-screen bg-background text-foreground`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${radioCanada.variable} ${radioCanadaBig.variable} antialiased flex flex-col min-h-screen bg-background text-foreground`}>
         <AppErrorBoundary>
           <AuthProvider>
             <StorageInitializer />

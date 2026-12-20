@@ -3,16 +3,9 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  FileText,
-  FlaskConical,
-  Handshake,
-} from "lucide-react";
+import { ArrowLeft, FileText, FlaskConical, Handshake } from "lucide-react";
 import { EngShell } from "@/components/engineering/eng-shell";
 import { RevealBlock } from "@/components/engineering/eng-motion";
-import { EditorialCard } from "@/components/engineering/editorial-card";
 import { FacultyCard } from "@/components/engineering/faculty-card";
 import { getDepartmentBySlug } from "@/data/aps-engineering";
 
@@ -26,9 +19,9 @@ function LinkLedger({
   icon: React.ElementType;
 }) {
   return (
-    <div className="space-y-3.5">
-      <h3 className="text-sm font-medium eng-ink-muted flex items-center gap-2">
-        <Icon className="h-4 w-4 eng-ink" strokeWidth={1.5} />
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold eng-ink flex items-center gap-2">
+        <Icon className="h-4 w-4 eng-ink" strokeWidth={1.6} />
         <span>{title}</span>
       </h3>
       <div className="border-t eng-rule divide-y eng-divide">
@@ -38,13 +31,10 @@ function LinkLedger({
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between gap-4 py-3.5 text-sm eng-ink hover:opacity-75 transition-opacity"
+            className="flex items-center justify-between gap-4 py-3.5 text-sm eng-ink-2 eng-link"
           >
             <span className="leading-snug">{link.label}</span>
-            <ArrowUpRight
-              className="h-4 w-4 shrink-0 eng-ink-muted transition-transform duration-200 motion-reduce:transition-none group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              strokeWidth={1.5}
-            />
+            <span className="text-xs font-medium eng-muted shrink-0">Open</span>
           </a>
         ))}
       </div>
@@ -94,18 +84,14 @@ export default function DepartmentDetailPage() {
     return (
       <EngShell>
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-24 text-center space-y-5">
-          <h1 className="eng-display text-3xl sm:text-4xl font-medium eng-ink">
+          <h1 className="eng-display text-3xl sm:text-4xl font-bold eng-ink">
             Department not found
           </h1>
-          <p className="text-sm sm:text-base eng-ink-muted">
+          <p className="text-sm sm:text-base eng-muted">
             The requested department page does not exist.
           </p>
-          <Link
-            href="/departments"
-            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-[8px] eng-btn-primary text-sm font-medium"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-            <span>Back to Departments</span>
+          <Link href="/departments" className="eng-btn-primary text-sm">
+            Back to departments
           </Link>
         </section>
       </EngShell>
@@ -114,35 +100,36 @@ export default function DepartmentDetailPage() {
 
   return (
     <EngShell>
-      <section className="border-b eng-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12 sm:pb-16 space-y-8">
+      {/* Flat Ultramarine Department Header */}
+      <section className="eng-field">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14 pb-14 sm:pb-18 space-y-8">
           <Link
             href="/departments"
-            className="inline-flex items-center gap-1.5 text-sm eng-ink-muted hover:opacity-100 transition-opacity"
+            className="inline-flex items-center gap-2 text-sm eng-field-muted hover:opacity-100 transition-opacity"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
             <span>All departments</span>
           </Link>
 
           <div className="space-y-4 max-w-4xl">
-            <h1 className="eng-display text-3xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-[-0.035em] leading-[1.04] eng-ink">
+            <h1 className="eng-display text-3xl sm:text-5xl lg:text-[4rem] font-bold tracking-[-0.04em] leading-[1.0]">
               {dept.name}
             </h1>
             {dept.description && (
-              <p className="text-sm sm:text-base lg:text-lg leading-relaxed eng-ink-secondary max-w-[68ch]">
+              <p className="text-base sm:text-lg leading-relaxed eng-field-muted max-w-[66ch]">
                 {dept.description}
               </p>
             )}
           </div>
 
           {dept.stats.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-7 border-t eng-rule max-w-2xl">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 pt-6 border-t border-white/25 max-w-2xl">
               {dept.stats.map((stat) => (
                 <div key={stat.label}>
-                  <p className="eng-display text-3xl sm:text-4xl eng-ink tabular-nums leading-none">
+                  <p className="eng-display text-3xl sm:text-4xl font-bold tabular-nums leading-none">
                     {stat.value}
                   </p>
-                  <p className="mt-1.5 text-xs sm:text-sm eng-ink-muted">
+                  <p className="mt-1.5 text-xs sm:text-sm eng-field-muted">
                     {stat.label}
                   </p>
                 </div>
@@ -153,13 +140,13 @@ export default function DepartmentDetailPage() {
       </section>
 
       {sectionNav.length > 1 && (
-        <div className="lg:hidden sticky top-16 sm:top-[72px] z-40 border-b eng-surface backdrop-blur-sm">
-          <div className="px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="lg:hidden sticky top-16 sm:top-[72px] z-40 eng-paper border-b eng-rule">
+          <div className="px-4 sm:px-6 py-3 flex items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {sectionNav.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className="text-xs font-medium eng-ink-muted hover:opacity-100 whitespace-nowrap"
+                className="text-xs font-medium eng-muted whitespace-nowrap"
               >
                 {item.label}
               </a>
@@ -168,22 +155,19 @@ export default function DepartmentDetailPage() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {sectionNav.length > 1 && (
-            <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-28 space-y-5">
-              <p className="text-xs font-medium eng-ink-muted">On this page</p>
-              <nav aria-label="Department sections" className="space-y-1 border-l eng-rule">
-                {sectionNav.map((item, idx) => (
+            <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-28 space-y-4">
+              <p className="text-xs font-semibold eng-ink">On this page</p>
+              <nav aria-label="Department sections" className="space-y-1">
+                {sectionNav.map((item) => (
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className="flex items-center gap-2.5 pl-4 py-2 text-sm eng-ink-muted hover:opacity-100 transition-opacity"
+                    className="block py-1.5 text-sm eng-muted eng-link"
                   >
-                    <span className="text-xs eng-ink-subtle tabular-nums">
-                      0{idx + 1}
-                    </span>
-                    <span>{item.label}</span>
+                    {item.label}
                   </a>
                 ))}
               </nav>
@@ -196,33 +180,30 @@ export default function DepartmentDetailPage() {
             } space-y-16 sm:space-y-20`}
           >
             {(dept.vision || (dept.mission && dept.mission.length > 0)) && (
-              <RevealBlock id="vision" className="scroll-mt-28 space-y-8">
+              <RevealBlock id="vision" className="scroll-mt-28 space-y-10">
                 {dept.vision && (
                   <div className="space-y-3">
-                    <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink">
+                    <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink">
                       Vision
                     </h2>
-                    <blockquote className="eng-display text-xl sm:text-2xl leading-relaxed eng-ink border-l-2 eng-rule-strong pl-6">
+                    <p className="eng-display text-xl sm:text-2xl leading-snug eng-ink max-w-[44ch]">
                       {dept.vision}
-                    </blockquote>
+                    </p>
                   </div>
                 )}
 
                 {dept.mission && dept.mission.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink">
+                    <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink">
                       Mission
                     </h2>
-                    <ul className="divide-y eng-divide border-y eng-rule">
+                    <ul className="divide-y eng-divide border-t eng-rule">
                       {dept.mission.map((item, idx) => (
                         <li
                           key={idx}
-                          className="py-4 flex items-start gap-4 text-sm sm:text-base leading-relaxed eng-ink-secondary"
+                          className="py-4 text-sm sm:text-base leading-relaxed eng-ink-2"
                         >
-                          <span className="eng-display text-xl eng-ink-subtle shrink-0 leading-none mt-0.5 tabular-nums">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <span>{item}</span>
+                          {item}
                         </li>
                       ))}
                     </ul>
@@ -234,16 +215,16 @@ export default function DepartmentDetailPage() {
             {((dept.peos && dept.peos.length > 0) || (dept.psos && dept.psos.length > 0)) && (
               <RevealBlock
                 id="outcomes"
-                className="scroll-mt-28 grid grid-cols-1 md:grid-cols-2 gap-8 border-t eng-rule pt-14"
+                className="scroll-mt-28 grid grid-cols-1 md:grid-cols-2 gap-10"
               >
                 {dept.peos && dept.peos.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="eng-display text-2xl sm:text-3xl font-medium tracking-[-0.025em] eng-ink">
+                    <h2 className="eng-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] eng-ink">
                       Program Educational Objectives
                     </h2>
-                    <ul className="space-y-3 text-sm leading-relaxed eng-ink-secondary">
+                    <ul className="space-y-3 text-sm leading-relaxed eng-ink-2">
                       {dept.peos.map((item, idx) => (
-                        <li key={idx} className="p-4 rounded-[10px] eng-card">
+                        <li key={idx} className="p-5 eng-paper-2">
                           {item}
                         </li>
                       ))}
@@ -252,12 +233,12 @@ export default function DepartmentDetailPage() {
                 )}
                 {dept.psos && dept.psos.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="eng-display text-2xl sm:text-3xl font-medium tracking-[-0.025em] eng-ink">
+                    <h2 className="eng-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] eng-ink">
                       Program Specific Outcomes
                     </h2>
-                    <ul className="space-y-3 text-sm leading-relaxed eng-ink-secondary">
+                    <ul className="space-y-3 text-sm leading-relaxed eng-ink-2">
                       {dept.psos.map((item, idx) => (
-                        <li key={idx} className="p-4 rounded-[10px] eng-card">
+                        <li key={idx} className="p-5 eng-paper-2">
                           {item}
                         </li>
                       ))}
@@ -268,16 +249,13 @@ export default function DepartmentDetailPage() {
             )}
 
             {dept.faculty.length > 0 && (
-              <RevealBlock
-                id="faculty"
-                className="scroll-mt-28 space-y-6 border-t eng-rule pt-14"
-              >
+              <RevealBlock id="faculty" className="scroll-mt-28 space-y-6">
                 <div className="space-y-1.5">
-                  <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink">
+                  <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink">
                     Faculty
                   </h2>
                   {dept.facultyNote && (
-                    <p className="text-sm eng-ink-muted">{dept.facultyNote}</p>
+                    <p className="text-sm eng-muted">{dept.facultyNote}</p>
                   )}
                 </div>
 
@@ -290,34 +268,24 @@ export default function DepartmentDetailPage() {
             )}
 
             {((dept.laboratories && dept.laboratories.length > 0) || dept.facilitiesText) && (
-              <RevealBlock
-                id="labs"
-                className="scroll-mt-28 space-y-5 border-t eng-rule pt-14"
-              >
-                <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink flex items-center gap-3">
-                  <FlaskConical className="h-6 w-6" strokeWidth={1.5} />
+              <RevealBlock id="labs" className="scroll-mt-28 space-y-5">
+                <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink flex items-center gap-3">
+                  <FlaskConical className="h-6 w-6" strokeWidth={1.6} />
                   <span>Laboratories and Facilities</span>
                 </h2>
 
                 {dept.facilitiesText && (
-                  <p className="text-sm sm:text-base leading-relaxed eng-ink-secondary max-w-[70ch]">
+                  <p className="text-sm sm:text-base leading-relaxed eng-ink-2 max-w-[70ch]">
                     {dept.facilitiesText}
                   </p>
                 )}
 
                 {dept.laboratories && dept.laboratories.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {dept.laboratories.map((lab, idx) => (
-                      <EditorialCard key={lab} lift={-3} className="rounded-[12px]">
-                        <div className="flex items-baseline gap-3.5 p-4 sm:p-5">
-                          <span className="eng-display text-xl eng-ink-subtle shrink-0 tabular-nums">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <span className="text-sm font-medium eng-ink">
-                            {lab}
-                          </span>
-                        </div>
-                      </EditorialCard>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {dept.laboratories.map((lab) => (
+                      <div key={lab} className="p-4 sm:p-5 eng-paper-2 text-sm font-medium eng-ink">
+                        {lab}
+                      </div>
                     ))}
                   </div>
                 )}
@@ -325,11 +293,8 @@ export default function DepartmentDetailPage() {
             )}
 
             {sectionNav.some((s) => s.id === "curriculum") && (
-              <RevealBlock
-                id="curriculum"
-                className="scroll-mt-28 space-y-10 border-t eng-rule pt-14"
-              >
-                <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink">
+              <RevealBlock id="curriculum" className="scroll-mt-28 space-y-10">
+                <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink">
                   Curriculum, Materials and MOUs
                 </h2>
 
@@ -373,11 +338,8 @@ export default function DepartmentDetailPage() {
 
             {((dept.researchText && dept.researchText.length > 0) ||
               (dept.researchLinks && dept.researchLinks.length > 0)) && (
-              <RevealBlock
-                id="research"
-                className="scroll-mt-28 space-y-6 border-t eng-rule pt-14"
-              >
-                <h2 className="eng-display text-3xl sm:text-4xl font-medium tracking-[-0.025em] eng-ink">
+              <RevealBlock id="research" className="scroll-mt-28 space-y-6">
+                <h2 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink">
                   Research, Projects and Publications
                 </h2>
 
@@ -386,7 +348,7 @@ export default function DepartmentDetailPage() {
                     {dept.researchText.map((paragraph, idx) => (
                       <p
                         key={idx}
-                        className="text-sm sm:text-base leading-relaxed eng-ink-secondary"
+                        className="text-sm sm:text-base leading-relaxed eng-ink-2"
                       >
                         {paragraph}
                       </p>

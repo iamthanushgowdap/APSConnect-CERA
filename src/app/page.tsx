@@ -3,20 +3,12 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChevronDown,
-  Mail,
-  MapPin,
-  Phone,
-} from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { EngShell } from "@/components/engineering/eng-shell";
 import { OrbitEngineeringHero } from "@/components/engineering/orbit-eng-hero";
 import {
   OutcomesInkChapter,
   RevealBlock,
-  ScrollDrawRule,
   ScrollParallax,
   ScrollScaleFrame,
 } from "@/components/engineering/eng-motion";
@@ -38,39 +30,93 @@ const DEPT_TABS = [
   "Centres",
 ] as const;
 
-const PROGRAMME_IMAGES: Record<string, { src: string; alt: string; meta: string }> = {
+const PROGRAMME_IMAGES: Record<string, { src: string; alt: string }> = {
   "/departments/cse": {
     src: "https://apset.co.in/assets/eng/cse-lab-2.jpg",
     alt: "Computer Science and Engineering lab session",
-    meta: "Intake 120, Computing labs",
   },
   "/departments/aiml": {
     src: "https://apset.co.in/assets/eng/lab-cloud.jpg",
     alt: "Cloud and AI/ML computing session",
-    meta: "AI and ML, Intelligent systems",
   },
   "/departments/cyber": {
     src: "https://apset.co.in/assets/eng/lab-programming.jpg",
     alt: "Cyber Security programming lab",
-    meta: "Security and Cryptography",
   },
   "/departments/ise": {
     src: "https://apset.co.in/assets/eng/lab-computer.jpg",
     alt: "Information Science computer laboratory",
-    meta: "Software and Data systems",
   },
   "/departments/ece": {
     src: "https://apset.co.in/assets/eng/classroom.jpg",
     alt: "Electronics and Communication classroom lecture",
-    meta: "Running since 1997",
   },
 };
+
+// Real verified milestones from eng.apset.co.in
+const TIMELINE_MILESTONES = [
+  {
+    year: "1935",
+    heading: "Acharya Patashala founded",
+    detail:
+      "Prof. N. Ananthachar opened a school in Bengaluru with three students, beginning the trust that anchors APS College of Engineering.",
+    href: SITE_INFO.founderUrl,
+    action: "The founder's story",
+    external: true,
+  },
+  {
+    year: "1997",
+    heading: "APS College of Engineering opens",
+    detail:
+      "Established under Visvesvaraya Technological University with core programmes including Computer Science and Electronics and Communication.",
+    href: "/departments/cse",
+    action: "View CSE department",
+    external: false,
+  },
+  {
+    year: "2000",
+    heading: "Information Science launched",
+    detail:
+      "The Department of Information Science and Engineering started with an intake of 60 students, affiliated to VTU.",
+    href: "/departments/ise",
+    action: "View ISE department",
+    external: false,
+  },
+  {
+    year: "2010",
+    heading: "Mechanical Engineering begins",
+    detail:
+      "Started with an intake of 60 and expanded with a VTU-recognized Research Center.",
+    href: "/departments/mech",
+    action: "View Mechanical department",
+    external: false,
+  },
+  {
+    year: "2012",
+    heading: "Civil Engineering established",
+    detail:
+      "Started with an intake of 60 and a VTU-recognized Research Center on the Somanahalli campus.",
+    href: "/departments/civil",
+    action: "View Civil department",
+    external: false,
+  },
+  {
+    year: "2027",
+    heading: "NAAC Cycle 1 validity",
+    detail:
+      "First-cycle NAAC accreditation (Grade B, CGPA 2.42) remains valid through April 2027.",
+    href: "/naac",
+    action: "Open NAAC records",
+    external: false,
+  },
+];
 
 export default function EngineeringHomePage() {
   const reduce = useReducedMotion();
   const [activeProgIdx, setActiveProgIdx] = useState(0);
   const [activeDeptTab, setActiveDeptTab] =
     useState<(typeof DEPT_TABS)[number]>("Undergraduate Engineering");
+  const [activeYearIdx, setActiveYearIdx] = useState(1);
 
   const filteredDepts = useMemo(
     () => DEPARTMENTS.filter((d) => d.category === activeDeptTab),
@@ -80,230 +126,214 @@ export default function EngineeringHomePage() {
   const activeProg = HOME_PROGRAMMES[activeProgIdx] ?? HOME_PROGRAMMES[0];
   const activeMedia =
     PROGRAMME_IMAGES[activeProg.href] ?? PROGRAMME_IMAGES["/departments/cse"];
+  const activeMilestone = TIMELINE_MILESTONES[activeYearIdx] ?? TIMELINE_MILESTONES[1];
 
   return (
     <EngShell>
-      {/* 1. Responsive 3D Orbit Emblem Hero */}
+      {/* 1. Split Swiss Poster Hero with white emblem + rotating 3D department orbit */}
       <OrbitEngineeringHero />
 
-      {/* 2. At a Glance Strip */}
-      <section aria-label="At a glance" className="border-b eng-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4">
+      {/* 2. Asymmetric Fact Statement (Grid: space + scale, zero strokes) */}
+      <section aria-label="At a glance" className="eng-paper">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          <RevealBlock className="lg:col-span-6">
+            <p className="eng-display text-2xl sm:text-3xl lg:text-[2.15rem] font-normal leading-[1.22] tracking-[-0.025em] eng-ink max-w-[30ch]">
+              Part of Acharya Patashala, educating Bengaluru since 1935 on the Anantha Gnana Gangothri campus.
+            </p>
+          </RevealBlock>
+
+          <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-8">
             {AT_A_GLANCE.map((stat, idx) => (
-              <RevealBlock
-                key={stat.label}
-                delay={idx * 0.04}
-                className={`py-7 sm:py-9 eng-rule ${
-                  idx % 2 === 1 ? "border-l pl-5 sm:pl-7" : "pr-5 sm:pr-7"
-                } ${idx >= 2 ? "border-t lg:border-t-0" : ""} ${
-                  idx > 0 ? "lg:border-l lg:pl-8" : "lg:pl-0"
-                } ${idx < 3 ? "lg:pr-8" : "lg:pr-0"}`}
-              >
-                <p className="eng-display text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.03em] eng-ink tabular-nums leading-none">
+              <RevealBlock key={stat.label} delay={idx * 0.04}>
+                <p className="eng-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.03em] eng-ink tabular-nums leading-none">
                   {stat.value}
                 </p>
-                <p className="mt-2 text-xs sm:text-sm eng-ink-muted">
-                  {stat.label}
-                </p>
+                <p className="mt-2 text-xs sm:text-sm eng-muted">{stat.label}</p>
               </RevealBlock>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 3. Interactive Undergraduate Engineering Ledger */}
-      <section
-        id="programmes"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10">
-          <RevealBlock className="space-y-3 max-w-2xl">
-            <h2 className="eng-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.035em] leading-[1.02] eng-ink">
-              Five branches. One campus.
-            </h2>
-            <p className="text-sm sm:text-base eng-ink-muted max-w-[56ch]">
-              Undergraduate engineering programmes under Visvesvaraya Technological University.
-            </p>
-          </RevealBlock>
+      {/* 3. Interactive Branch Specimen (Grid index: giant display names, chosen turns Swiss red) */}
+      <section id="programmes" className="eng-paper-2">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 sm:py-24 lg:py-28 space-y-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <RevealBlock className="space-y-3">
+              <h2 className="eng-display text-4xl sm:text-5xl lg:text-[3.75rem] font-bold tracking-[-0.035em] leading-[1.0] eng-ink">
+                Five B.E. branches
+              </h2>
+              <p className="text-base eng-ink-2 max-w-[48ch]">
+                Select a branch to inspect its focus and jump straight to its faculty, laboratories, and syllabus.
+              </p>
+            </RevealBlock>
 
-          <RevealBlock delay={0.06}>
-            <Link
-              href="/departments"
-              className="inline-flex items-center gap-2 text-sm font-medium eng-ink underline underline-offset-4 decoration-current/30 hover:decoration-current transition-colors whitespace-nowrap"
-            >
-              <span>View all 11 departments</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.6} />
+            <Link href="/departments" className="eng-btn-secondary text-sm self-start lg:self-auto whitespace-nowrap">
+              View all 11 departments
             </Link>
-          </RevealBlock>
-        </div>
+          </div>
 
-        <ScrollDrawRule className="mb-8" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left: Interactive Hairline Ledger */}
-          <div className="lg:col-span-7 border-t eng-rule divide-y eng-divide">
+          {/* Specimen button strip: giant ragged row, active branch turns Swiss red */}
+          <div
+            role="tablist"
+            aria-label="Undergraduate engineering branches"
+            className="flex flex-wrap items-baseline gap-x-6 sm:gap-x-10 gap-y-2"
+          >
             {HOME_PROGRAMMES.map((prog, idx) => {
-              const isOpen = activeProgIdx === idx;
-              const media =
-                PROGRAMME_IMAGES[prog.href] ?? PROGRAMME_IMAGES["/departments/cse"];
-
+              const active = idx === activeProgIdx;
               return (
-                <div key={prog.href} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setActiveProgIdx(idx)}
-                    onMouseEnter={() => {
-                      if (window.matchMedia("(min-width: 1024px)").matches) {
-                        setActiveProgIdx(idx);
-                      }
-                    }}
-                    aria-expanded={isOpen}
-                    className="group w-full text-left py-6 sm:py-7 flex items-start sm:items-center gap-4 sm:gap-6 active:opacity-75 transition-opacity"
-                  >
-                    <span
-                      className={`eng-display text-2xl sm:text-3xl leading-none shrink-0 tabular-nums transition-colors duration-300 ${
-                        isOpen ? "eng-ink" : "eng-ink-subtle opacity-55"
-                      }`}
-                    >
-                      0{idx + 1}
-                    </span>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h3
-                          className={`eng-display text-2xl sm:text-[1.75rem] font-medium tracking-[-0.025em] leading-[1.14] transition-colors duration-300 ${
-                            isOpen ? "eng-ink" : "eng-ink-muted group-hover:opacity-100"
-                          }`}
-                        >
-                          {prog.name}
-                        </h3>
-                        <span className="text-xs eng-ink-subtle">
-                          {prog.tag}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`mt-1 sm:mt-0 h-8 w-8 rounded-[6px] border grid place-items-center shrink-0 transition-colors duration-200 ${
-                        isOpen ? "eng-btn-primary border-transparent" : "eng-btn-secondary"
-                      }`}
-                    >
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform duration-300 motion-reduce:transition-none lg:hidden ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
-                        strokeWidth={1.6}
-                      />
-                      <ArrowRight
-                        className={`h-4 w-4 hidden lg:block transition-transform duration-300 motion-reduce:transition-none ${
-                          isOpen ? "translate-x-0.5" : ""
-                        }`}
-                        strokeWidth={1.6}
-                      />
-                    </span>
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={reduce ? undefined : { opacity: 0, height: 0 }}
-                        animate={reduce ? undefined : { opacity: 1, height: "auto" }}
-                        exit={reduce ? undefined : { opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <div className="pl-10 sm:pl-14 pb-7 space-y-5">
-                          <p className="text-sm sm:text-base leading-relaxed eng-ink-secondary max-w-[54ch]">
-                            {prog.description}
-                          </p>
-
-                          <div className="lg:hidden relative aspect-[16/10] w-full overflow-hidden rounded-[12px] eng-surface-muted">
-                            <img
-                              src={media.src}
-                              alt={media.alt}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                            <span className="absolute left-3 bottom-3 text-xs px-2.5 py-1 rounded-[5px] eng-overlay-bar backdrop-blur-sm">
-                              {media.meta}
-                            </span>
-                          </div>
-
-                          <Link
-                            href={prog.href as any}
-                            className="inline-flex items-center justify-center sm:justify-start gap-2 h-11 px-5 rounded-[8px] eng-btn-primary text-sm font-medium w-full sm:w-auto"
-                          >
-                            <span>Explore {prog.tag} department</span>
-                            <ArrowUpRight className="h-4 w-4" strokeWidth={1.7} />
-                          </Link>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <button
+                  key={prog.href}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => setActiveProgIdx(idx)}
+                  className={`eng-display text-[clamp(2rem,5vw,4.25rem)] font-bold tracking-[-0.04em] leading-[0.98] transition-colors ${
+                    active ? "eng-mark-text" : "eng-ink opacity-35 hover:opacity-80"
+                  }`}
+                >
+                  {prog.tag}
+                </button>
               );
             })}
           </div>
 
-          {/* Right: Sticky Crossfading Campus Preview Stage (Desktop lg+) */}
-          <div className="hidden lg:block lg:col-span-5 lg:sticky lg:top-28">
-            <Link href={activeProg.href as any} className="group block space-y-4">
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[16px] eng-card">
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={activeMedia.src}
-                    src={activeMedia.src}
-                    alt={activeMedia.alt}
-                    initial={reduce ? undefined : { opacity: 0, scale: 1.04 }}
-                    animate={reduce ? undefined : { opacity: 1, scale: 1 }}
-                    exit={reduce ? undefined : { opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full w-full object-cover"
-                  />
-                </AnimatePresence>
+          {/* Live Specimen Output: Square campus photo left + details right */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeProg.href}
+              initial={reduce ? undefined : { opacity: 0, y: 12 }}
+              animate={reduce ? undefined : { opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-4"
+            >
+              <div className="lg:col-span-6 overflow-hidden eng-paper-3 aspect-[16/10]">
+                <img
+                  src={activeMedia.src}
+                  alt={activeMedia.alt}
+                  className="h-full w-full object-cover"
+                />
+              </div>
 
-                <div className="absolute inset-x-0 bottom-0 p-6 eng-overlay-bar backdrop-blur-[4px] flex items-end justify-between gap-4">
-                  <div className="space-y-1">
-                    <p className="text-xs eng-overlay-muted">{activeMedia.meta}</p>
-                    <p className="eng-display text-2xl font-medium tracking-[-0.02em] leading-tight">
-                      {activeProg.tag}
-                    </p>
-                  </div>
-                  <span className="h-9 w-9 rounded-[8px] eng-surface eng-ink grid place-items-center shrink-0 transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105">
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                  </span>
+              <div className="lg:col-span-6 space-y-6">
+                <h3 className="eng-display text-3xl sm:text-4xl font-bold tracking-[-0.03em] eng-ink leading-[1.05]">
+                  {activeProg.name}
+                </h3>
+                <p className="text-base sm:text-lg leading-relaxed eng-ink-2 max-w-[46ch]">
+                  {activeProg.description}
+                </p>
+                <div className="flex flex-wrap items-center gap-6 pt-2">
+                  <Link href={activeProg.href as any} className="eng-btn-primary text-sm">
+                    Open {activeProg.tag} department
+                  </Link>
+                  <Link href="/departments" className="eng-btn-secondary text-sm">
+                    Compare all 11
+                  </Link>
                 </div>
               </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </section>
 
-              <div className="flex items-center justify-between text-xs eng-ink-muted px-1 tabular-nums">
-                <span>
-                  Branch 0{activeProgIdx + 1} of 0{HOME_PROGRAMMES.length}
-                </span>
-                <span>Hover or select a row</span>
-              </div>
-            </Link>
+      {/* 4. Swiss Red Interactive Heritage Timeline (inspired directly by Grid poster red band) */}
+      <section id="heritage" className="eng-mark-field">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 sm:py-24 lg:py-28 space-y-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+            <div className="lg:col-span-5 space-y-5">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeMilestone.year}
+                  initial={reduce ? undefined : { opacity: 0, y: 10 }}
+                  animate={reduce ? undefined : { opacity: 1, y: 0 }}
+                  exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-4"
+                >
+                  <h2 className="eng-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-[-0.035em] leading-[1.04]">
+                    {activeMilestone.heading}
+                  </h2>
+                  <p className="text-base leading-relaxed eng-mark-muted max-w-[42ch]">
+                    {activeMilestone.detail}
+                  </p>
+                  <div className="pt-2">
+                    {activeMilestone.external ? (
+                      <a
+                        href={activeMilestone.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="eng-btn-primary text-sm"
+                      >
+                        {activeMilestone.action}
+                      </a>
+                    ) : (
+                      <Link href={activeMilestone.href as any} className="eng-btn-primary text-sm">
+                        {activeMilestone.action}
+                      </Link>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="lg:col-span-7 lg:text-right">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={activeMilestone.year}
+                  initial={reduce ? undefined : { opacity: 0, scale: 0.96 }}
+                  animate={reduce ? undefined : { opacity: 1, scale: 1 }}
+                  exit={reduce ? undefined : { opacity: 0, scale: 1.02 }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  className="eng-display font-bold leading-[0.88] tracking-[-0.05em] tabular-nums text-[clamp(4.5rem,14vw,11.5rem)]"
+                >
+                  {activeMilestone.year}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Interactive Timeline Selector */}
+          <div className="pt-6 border-t border-white/35">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
+              {TIMELINE_MILESTONES.map((item, idx) => {
+                const active = idx === activeYearIdx;
+                return (
+                  <button
+                    key={item.year}
+                    type="button"
+                    onClick={() => setActiveYearIdx(idx)}
+                    aria-pressed={active}
+                    className={`text-left pt-3 border-t-2 transition-colors tabular-nums ${
+                      active
+                        ? "border-current font-bold"
+                        : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <span className="eng-display text-lg sm:text-xl">{item.year}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4. Clean Single-Column Directory Index for All 11 Departments */}
-      <section className="border-t eng-surface-alt py-20 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      {/* 5. Open Single-Column Directory Index (All 11 departments) */}
+      <section className="eng-paper">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 sm:py-24 lg:py-28 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <h2 className="eng-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.035em] eng-ink">
+              <h2 className="eng-display text-4xl sm:text-5xl font-bold tracking-[-0.035em] eng-ink">
                 All 11 departments
               </h2>
-              <p className="mt-2 text-sm eng-ink-muted">
-                Browse by academic group.
-              </p>
+              <p className="mt-2 text-base eng-muted">Browse by academic group.</p>
             </div>
 
             <div
               role="tablist"
               aria-label="Filter departments"
-              className="flex items-center gap-5 overflow-x-auto pb-1 border-b eng-rule [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex items-center gap-6 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {DEPT_TABS.map((tab) => {
                 const active = activeDeptTab === tab;
@@ -320,8 +350,8 @@ export default function EngineeringHomePage() {
                     type="button"
                     aria-selected={active}
                     onClick={() => setActiveDeptTab(tab)}
-                    className={`relative pb-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                      active ? "eng-ink" : "eng-ink-muted hover:opacity-100"
+                    className={`relative pb-2 text-sm sm:text-[15px] font-medium whitespace-nowrap transition-colors ${
+                      active ? "eng-mark-text" : "eng-muted hover:opacity-100"
                     }`}
                   >
                     {shortLabel}
@@ -329,7 +359,7 @@ export default function EngineeringHomePage() {
                       <motion.span
                         layoutId="home-dept-underline"
                         transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                        className="absolute left-0 right-0 -bottom-px h-[2px] eng-underline-bar"
+                        className="absolute left-0 right-0 bottom-0 h-[2px] eng-underline-active"
                       />
                     )}
                   </button>
@@ -341,83 +371,51 @@ export default function EngineeringHomePage() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeDeptTab}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="border-t eng-rule divide-y eng-divide"
             >
-              {filteredDepts.map((dept, idx) => (
-                <motion.div
+              {filteredDepts.map((dept) => (
+                <Link
                   key={dept.slug}
-                  initial={reduce ? undefined : { opacity: 0, y: 14 }}
-                  whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.1 }}
-                  transition={{
-                    duration: 0.45,
-                    delay: Math.min(idx * 0.04, 0.24),
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
+                  href={`/departments/${dept.slug}` as any}
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-8 py-5 sm:py-6 transition-colors hover:opacity-75"
                 >
-                  <Link
-                    href={`/departments/${dept.slug}` as any}
-                    className="group flex items-center justify-between gap-4 sm:gap-8 py-5 sm:py-6 px-2 -mx-2 rounded-[10px] transition-colors duration-200 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
-                  >
-                    <div className="flex items-baseline gap-4 sm:gap-7 min-w-0">
-                      <span className="eng-display text-lg sm:text-2xl eng-ink-subtle opacity-60 leading-none shrink-0 tabular-nums transition-opacity duration-200 group-hover:opacity-100">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
+                  <h3 className="eng-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold tracking-[-0.025em] eng-ink leading-snug">
+                    {dept.name}
+                  </h3>
 
-                      <div className="min-w-0">
-                        <h3 className="eng-display text-xl sm:text-2xl lg:text-[1.7rem] font-medium tracking-[-0.02em] eng-ink leading-snug truncate sm:whitespace-normal">
-                          {dept.name}
-                        </h3>
-                        <p className="sm:hidden mt-1 text-xs eng-ink-muted tabular-nums">
-                          {dept.stats[0]
-                            ? dept.stats[0].label === "Established"
-                              ? `Est. ${dept.stats[0].value}`
-                              : `${dept.stats[0].value} ${dept.stats[0].label}`
-                            : dept.shortName}
-                          {dept.faculty.length > 0 ? `, ${dept.faculty.length} faculty` : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-6 lg:gap-10 shrink-0">
-                      <span className="hidden sm:inline-block text-xs eng-ink-muted tabular-nums">
-                        {dept.stats[0]
-                          ? dept.stats[0].label === "Established"
-                            ? `Est. ${dept.stats[0].value}`
-                            : `${dept.stats[0].value} ${dept.stats[0].label}`
-                          : dept.shortName}
-                      </span>
-
-                      {dept.faculty.length > 0 && (
-                        <span className="hidden md:inline-block w-24 text-right text-xs eng-ink-subtle tabular-nums">
-                          {dept.faculty.length} faculty
-                        </span>
-                      )}
-
-                      <ArrowUpRight
-                        className="h-5 w-5 eng-ink-muted transition-transform duration-200 motion-reduce:transition-none group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                        strokeWidth={1.5}
-                      />
-                    </div>
-                  </Link>
-                </motion.div>
+                  <div className="flex items-center gap-6 shrink-0 text-sm eng-muted tabular-nums">
+                    <span>
+                      {dept.stats[0]
+                        ? dept.stats[0].label === "Established"
+                          ? `Est. ${dept.stats[0].value}`
+                          : `${dept.stats[0].value} ${dept.stats[0].label}`
+                        : dept.shortName}
+                    </span>
+                    {dept.faculty.length > 0 && (
+                      <span className="w-24 sm:text-right">{dept.faculty.length} faculty</span>
+                    )}
+                    <span className="hidden sm:inline-block eng-link font-medium eng-ink">
+                      Open
+                    </span>
+                  </div>
+                </Link>
               ))}
             </motion.div>
           </AnimatePresence>
         </div>
       </section>
 
-      {/* 5. High-Contrast Outcomes Chapter */}
+      {/* 6. Outcomes Band (flat paper-2, zero strokes) */}
       <section id="why">
-        <OutcomesInkChapter items={WHY_APS} naacStats={NAAC_DATA.stats} />
+        <OutcomesInkChapter items={WHY_APS} />
       </section>
 
-      {/* 6. Curved 3D Campus Gallery */}
-      <section id="gallery" className="border-b eng-rule py-16 sm:py-20 lg:py-24">
+      {/* 7. Curved 3D Campus Gallery */}
+      <section id="gallery" className="eng-paper py-16 sm:py-20 lg:py-24">
         <ScrollScaleFrame>
           <TiltedGridHero
             images={CAMPUS_GALLERY.map((photo) => ({
@@ -434,135 +432,116 @@ export default function EngineeringHomePage() {
             className="h-[440px] sm:h-[520px] lg:h-[580px] w-full"
           >
             <div className="relative z-10 flex h-full flex-col items-center justify-between py-6 sm:py-8 text-center px-4">
-              <div className="space-y-2.5 max-w-2xl">
-                <h2 className="eng-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.035em] leading-[1.02] eng-ink">
-                  Inside the campus
-                </h2>
-              </div>
-
-              <p className="max-w-xl text-xs sm:text-sm leading-relaxed eng-ink-muted">
-                Classrooms, computing laboratories, cloud sessions, and faculty at the Somanahalli campus along Kanakapura Main Road.
+              <h2 className="eng-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.035em] leading-[1.0] eng-ink">
+                Inside the campus
+              </h2>
+              <p className="max-w-xl text-sm eng-muted">
+                Classrooms, computing laboratories, cloud sessions, and faculty at the Somanahalli campus.
               </p>
             </div>
           </TiltedGridHero>
         </ScrollScaleFrame>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs eng-ink-muted">
-            {CAMPUS_GALLERY.map((photo, idx) => (
-              <span key={photo.src} className="whitespace-nowrap tabular-nums">
-                {String(idx + 1).padStart(2, "0")} {photo.caption}
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs eng-muted">
+            {CAMPUS_GALLERY.map((photo) => (
+              <span key={photo.src} className="whitespace-nowrap">
+                {photo.caption}
               </span>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 7. Founder Heritage Spread */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-        <ScrollDrawRule />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start py-12 sm:py-16">
-          <ScrollParallax distance={22} className="lg:col-span-3 flex flex-row lg:flex-col items-center lg:items-start gap-5">
-            <img
-              src={SITE_INFO.logoUrl}
-              alt="APS College of Engineering logo"
-              className="h-16 w-auto sm:h-20 object-contain eng-logo-ink"
-            />
-            <div>
-              <p className="eng-display text-3xl eng-ink leading-none">
-                Since 1935
-              </p>
-              <p className="mt-1.5 text-xs eng-ink-muted">
-                Acharya Patashala
-              </p>
+      {/* 8. Flat Ultramarine NAAC Accreditation Field */}
+      <section className="eng-field">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 sm:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+          <ScrollParallax distance={16} className="lg:col-span-5 space-y-5">
+            <h2 className="eng-display text-4xl sm:text-5xl font-bold tracking-[-0.035em] leading-[1.0]">
+              NAAC accreditation
+            </h2>
+            <p className="text-base eng-field-muted leading-relaxed max-w-[44ch]">
+              {NAAC_DATA.intro}
+            </p>
+            <div className="pt-2">
+              <Link href="/naac" className="eng-btn-primary text-sm">
+                View NAAC and IQAC documents
+              </Link>
             </div>
           </ScrollParallax>
 
-          <RevealBlock className="lg:col-span-9 space-y-6 lg:border-l lg:eng-rule lg:pl-12">
-            <blockquote className="eng-display text-2xl sm:text-3xl lg:text-[2.25rem] leading-[1.28] tracking-[-0.02em] eng-ink">
-              {SITE_INFO.heritageText}
-            </blockquote>
-            <a
-              href={SITE_INFO.founderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-medium eng-ink underline underline-offset-4 decoration-current/30 hover:decoration-current transition-colors"
-            >
-              <span>The founder&apos;s story</span>
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.6} />
-            </a>
-          </RevealBlock>
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8">
+            {NAAC_DATA.stats.map((stat) => (
+              <div key={stat.label}>
+                <p className="eng-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.04em] tabular-nums leading-none">
+                  {stat.value}
+                </p>
+                <p className="mt-2 text-sm eng-field-muted">{stat.label}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <ScrollDrawRule />
       </section>
 
-      {/* 8. Campus Visit & Map */}
-      <section id="contact" className="border-t eng-surface py-20 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <RevealBlock className="lg:col-span-5 space-y-7">
-              <div className="space-y-3">
-                <h2 className="eng-display text-4xl sm:text-5xl font-medium tracking-[-0.035em] leading-[1.04] eng-ink">
-                  Join APS College of Engineering
-                </h2>
-                <p className="text-sm eng-ink-muted">
-                  Visit the Somanahalli campus or reach the admissions office directly.
-                </p>
-              </div>
+      {/* 9. Campus Visit & Map */}
+      <section id="contact" className="eng-paper py-20 sm:py-24 lg:py-28">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <RevealBlock className="lg:col-span-5 space-y-7">
+            <div className="space-y-3">
+              <h2 className="eng-display text-4xl sm:text-5xl font-bold tracking-[-0.035em] leading-[1.02] eng-ink">
+                Visit the campus
+              </h2>
+              <p className="text-base eng-muted">
+                Reach the admissions office or find directions to Somanahalli.
+              </p>
+            </div>
 
-              <div className="divide-y eng-divide border-y eng-rule text-sm sm:text-[15px]">
-                <div className="py-4 flex items-start gap-3">
-                  <MapPin className="h-4 w-4 shrink-0 mt-1 eng-ink" strokeWidth={1.5} />
-                  <p className="leading-relaxed eng-ink-secondary">
-                    {SITE_INFO.address}
-                  </p>
-                </div>
-                <div className="py-4 flex items-center gap-3">
-                  <Phone className="h-4 w-4 shrink-0 eng-ink" strokeWidth={1.5} />
-                  <a href={SITE_INFO.phoneHref} className="eng-ink hover:underline">
-                    {SITE_INFO.phone}
-                  </a>
-                </div>
-                <div className="py-4 flex items-center gap-3">
-                  <Mail className="h-4 w-4 shrink-0 eng-ink" strokeWidth={1.5} />
-                  <a href={SITE_INFO.emailHref} className="eng-ink hover:underline break-all">
-                    {SITE_INFO.email}
-                  </a>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3">
-                <a
-                  href={SITE_INFO.emailHref}
-                  className="inline-flex items-center justify-center h-11 px-6 rounded-[8px] eng-btn-primary text-sm font-medium whitespace-nowrap"
-                >
-                  Email us
+            <div className="space-y-4 text-sm sm:text-base eng-ink-2">
+              <p className="flex items-start gap-3 leading-relaxed">
+                <MapPin className="h-5 w-5 shrink-0 mt-1 eng-ink" strokeWidth={1.6} />
+                <span>{SITE_INFO.address}</span>
+              </p>
+              <p className="flex items-center gap-3">
+                <Phone className="h-5 w-5 shrink-0 eng-ink" strokeWidth={1.6} />
+                <a href={SITE_INFO.phoneHref} className="eng-link eng-ink">
+                  {SITE_INFO.phone}
                 </a>
-                <a
-                  href={SITE_INFO.directionsHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 h-11 px-6 rounded-[8px] eng-btn-secondary text-sm font-medium whitespace-nowrap"
-                >
-                  <span>Get directions</span>
-                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+              </p>
+              <p className="flex items-center gap-3">
+                <Mail className="h-5 w-5 shrink-0 eng-ink" strokeWidth={1.6} />
+                <a href={SITE_INFO.emailHref} className="eng-link eng-ink break-all">
+                  {SITE_INFO.email}
                 </a>
-              </div>
-            </RevealBlock>
+              </p>
+            </div>
 
-            <ScrollScaleFrame className="lg:col-span-7">
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-[14px] border eng-rule eng-map-frame">
-                <iframe
-                  title="APS College of Engineering Campus Map"
-                  src={SITE_INFO.mapEmbedUrl}
-                  loading="lazy"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="h-full w-full border-0"
-                />
-              </div>
-            </ScrollScaleFrame>
-          </div>
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <a href={SITE_INFO.emailHref} className="eng-btn-primary text-sm">
+                Email us
+              </a>
+              <a
+                href={SITE_INFO.directionsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="eng-btn-secondary text-sm"
+              >
+                Get directions
+              </a>
+            </div>
+          </RevealBlock>
+
+          <ScrollScaleFrame className="lg:col-span-7">
+            <div className="aspect-[16/10] w-full overflow-hidden eng-paper-2">
+              <iframe
+                title="APS College of Engineering Campus Map"
+                src={SITE_INFO.mapEmbedUrl}
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full border-0"
+              />
+            </div>
+          </ScrollScaleFrame>
         </div>
       </section>
     </EngShell>
