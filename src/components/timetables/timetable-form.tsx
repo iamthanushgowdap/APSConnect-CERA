@@ -48,7 +48,7 @@ export type TimetableFormValues = z.infer<typeof timetableFormSchema>;
 interface TimetableFormProps {
   role: 'admin' | 'faculty';
   facultyAssignedBranches?: Branch[];
-  onTimetableUpdate?: () => void;
+  onTimetableUpdate?: (branch: Branch, semester: Semester) => void;
 }
 
 const createEmptySchedule = (): TimeTableDaySchedule[] => {
@@ -97,9 +97,18 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
       .select('data')
       .eq('user_id', user.uid)
       .eq('form_id', `timetable_${branch}_${semester}`)
-      .single();
+      .maybeSingle();
 
     return data?.data || null;
+  };
+
+  const deleteTimetableDraft = async (branch: string, semester: string) => {
+    if (!user?.uid) return;
+    await supabase
+      .from('drafts')
+      .delete()
+      .eq('user_id', user.uid)
+      .eq('form_id', `timetable_${branch}_${semester}`);
   };
 
   const saveManagedBranches = async (branches: Branch[]) => {
@@ -189,168 +198,92 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
 
   const loadScheduleFor = useCallback(async (branch: string, semester: string) => {
     if (typeof window !== 'undefined') {
-        console.log('🔍 Loading timetable for', branch, semester);
+        const normalizeSchedule = (rawSchedule: any[]): TimeTableDaySchedule[] =>
+          daysOfWeek.map(dayString => {
+            const existingDaySchedule = rawSchedule.find((ds: any) => ds.day === dayString);
+            return {
+              day: dayString,
+              entries: timeSlotDescriptors.map((descriptor, periodIdx) => {
+                const existingEntry = existingDaySchedule?.entries?.find((e: any) => e.period === periodIdx);
 
-        // 1. First try to load from drafts (Supabase)
-        try {
-          const draftData = await loadTimetableDraft(branch, semester);
-          if (draftData?.schedule) {
-            console.log('✅ Loaded timetable from drafts');
-            form.setValue('schedule', draftData.schedule);
-            return;
-          }
-        } catch (error) {
-          console.error('❌ Failed to load from drafts:', error);
-        }
+                if (existingEntry) {
+                  const isBreak = descriptor.isBreak;
+                  const subjectVal = isBreak ? descriptor.label : (existingEntry.subject || "");
+                  const isLab = !isBreak && (
+                    existingEntry.type === 'lab' ||
+                    Boolean(existingEntry.is_lab_period) ||
+                    (typeof subjectVal === 'string' && subjectVal.toLowerCase().includes('lab'))
+                  );
+                  return {
+                    period: periodIdx,
+                    type: (isBreak ? 'break' : (isLab ? 'lab' : 'class')) as 'class' | 'lab' | 'break',
+                    subject: subjectVal === "no-class" ? "" : subjectVal,
+                    subject_code: isBreak ? "" : (existingEntry.subject_code || ""),
+                    room_number: isBreak ? "" : (existingEntry.room_number || ""),
+                    batch: isBreak ? "" : (existingEntry.batch || ""),
+                    faculty_name: isBreak ? "" : (existingEntry.faculty_name || ""),
+                    is_lab_period: isLab,
+                  };
+                }
 
-        // 2. Try to load from database
+                return {
+                  period: periodIdx,
+                  type: (descriptor.isBreak ? 'break' : 'class') as 'class' | 'lab' | 'break',
+                  subject: descriptor.isBreak ? descriptor.label : "",
+                  subject_code: "",
+                  room_number: "",
+                  batch: "",
+                  faculty_name: "",
+                  is_lab_period: false,
+                };
+              }),
+            };
+          });
+
+        // 1. Always load the authoritative timetable from the database FIRST
         try {
           const timetables = await getTimetables({ branch, semester });
           const dbTimetable = timetables.find(t => t.branch === branch && t.semester === semester);
 
-          if (dbTimetable && dbTimetable.schedule) {
-            console.log('✅ Loaded timetable from database');
-            const scheduleFromDb = daysOfWeek.map(dayString => {
-              const existingDaySchedule = dbTimetable.schedule.find((ds: any) => ds.day === dayString);
-              return {
-                day: dayString,
-                entries: timeSlotDescriptors.map((descriptor, periodIdx) => {
-                  const existingEntry = existingDaySchedule?.entries?.find((e: any) => e.period === periodIdx);
-
-                  if (existingEntry) {
-                    return {
-                      period: periodIdx,
-                      type: existingEntry.type || (descriptor.isBreak ? 'break' : 'class'),
-                      subject: existingEntry.subject || (descriptor.isBreak ? descriptor.label : "no-class"),
-                      subject_code: existingEntry.subject_code || "",
-                      room_number: existingEntry.room_number || "",
-                      batch: existingEntry.batch || "",
-                      faculty_name: existingEntry.faculty_name || "",
-                      is_lab_period: existingEntry.is_lab_period || false,
-                    };
-                  }
-
-                  return {
-                    period: periodIdx,
-                    type: descriptor.isBreak ? 'break' : 'class',
-                    subject: descriptor.isBreak ? descriptor.label : "no-class",
-                    subject_code: "",
-                    room_number: "",
-                    batch: "",
-                    faculty_name: "",
-                    is_lab_period: false,
-                  };
-                }),
-              };
-            });
-            form.setValue('schedule', scheduleFromDb);
+          if (dbTimetable && Array.isArray(dbTimetable.schedule) && dbTimetable.schedule.length > 0) {
+            form.setValue('schedule', normalizeSchedule(dbTimetable.schedule));
             return;
           }
         } catch (error) {
-          console.error('❌ Failed to load from database:', error);
+          console.error('❌ Failed to load timetable from database:', error);
         }
 
-        // 3. Fall back to localStorage during transition
-        const key = `${TIMETABLE_STORAGE_KEY_PREFIX}${branch}_${semester}`;
-        const storedData = localStorage.getItem(key);
-        let newSchedule = createEmptySchedule();
-
-        if (storedData) {
-            try {
-                const timetable = JSON.parse(storedData) as Partial<TimeTable>;
-                if (timetable && Array.isArray(timetable.schedule)) {
-                    newSchedule = daysOfWeek.map(dayString => {
-                        const existingDaySchedule = timetable.schedule!.find(ds => ds.day === dayString);
-                        return {
-                            day: dayString,
-                            entries: timeSlotDescriptors.map((descriptor, periodIdx) => {
-                                const existingEntry = existingDaySchedule?.entries.find(e => e.period === periodIdx);
-
-                                if (existingEntry && !existingEntry.type) {
-                                    return {
-                                        period: periodIdx,
-                                        type: descriptor.isBreak ? 'break' : 'class',
-                                        subject: existingEntry.subject || (descriptor.isBreak ? descriptor.label : "no-class"),
-                                        subject_code: "",
-                                        room_number: "",
-                                        batch: "",
-                                        faculty_name: "",
-                                        is_lab_period: false,
-                                    };
-                                }
-
-                                return existingEntry || {
-                                    period: periodIdx,
-                                    type: descriptor.isBreak ? 'break' : 'class',
-                                    subject: descriptor.isBreak ? descriptor.label : "no-class",
-                                    subject_code: "",
-                                    room_number: "",
-                                    batch: "",
-                                    faculty_name: "",
-                                    is_lab_period: false,
-                                };
-                            }),
-                        };
-                    });
-                }
-            } catch (error) {
-                console.error("Failed to parse schedule from localStorage", error);
-            }
+        // 2. If no DB record exists yet, check for an unsaved Supabase draft
+        try {
+          const draftData = await loadTimetableDraft(branch, semester);
+          if (draftData?.schedule && Array.isArray(draftData.schedule)) {
+            form.setValue('schedule', normalizeSchedule(draftData.schedule));
+            return;
+          }
+        } catch (error) {
+          console.error('❌ Failed to load timetable draft:', error);
         }
-        console.log('📱 Loaded timetable from localStorage');
-        form.setValue('schedule', newSchedule);
+
+        // 3. Otherwise start with a clean empty schedule
+        form.setValue('schedule', createEmptySchedule());
     }
-  }, []);
+  }, [form]);
 
   useEffect(() => {
     setPageIsLoading(true);
 
-    // Load managed branches from Supabase
-    const loadManagedBranchesFromSupabase = async () => {
-      if (!user?.uid) {
-        setManagedBranches(defaultBranches);
-        return defaultBranches;
-      }
-
+    const initializeForm = async () => {
+      let branchesToSet: Branch[] = defaultBranches;
       try {
-        const { data } = await supabase
-          .from('user_preferences')
-          .select('managed_branches')
-          .eq('user_id', user.uid)
-          .single();
-
-        if (data?.managed_branches && Array.isArray(data.managed_branches)) {
-          setManagedBranches(data.managed_branches);
-          return data.managed_branches;
+        const dbBranches = await getBranches();
+        if (dbBranches && dbBranches.length > 0) {
+          branchesToSet = dbBranches;
         }
       } catch (error) {
-        console.error('Error loading branches from Supabase:', error);
+        console.error('Error loading branches from database:', error);
       }
+      setManagedBranches(branchesToSet);
 
-      // Fallback to localStorage during migration
-      const storedBranchesStr = localStorage.getItem(BRANCH_STORAGE_KEY);
-      if (storedBranchesStr) {
-        try {
-          const parsed = JSON.parse(storedBranchesStr);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setManagedBranches(parsed);
-            // Migrate to Supabase
-            await supabase
-              .from('user_preferences')
-              .upsert({ user_id: user.uid, managed_branches: parsed }, { onConflict: 'user_id' });
-            return parsed;
-          }
-        } catch (e) {
-          console.error("Error parsing managed branches:", e);
-        }
-      }
-
-      setManagedBranches(defaultBranches);
-      return defaultBranches;
-    };
-
-    const initializeForm = async () => {
-      const branchesToSet = await loadManagedBranchesFromSupabase();
       const branchesForRole = role === 'admin' ? branchesToSet : (facultyAssignedBranches || []);
       const initialBranch = branchesForRole[0];
       const initialSemester = semesters[0];
@@ -361,23 +294,19 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
         schedule: createEmptySchedule()
       });
 
-      const loadData = async () => {
-        await Promise.all([
-          fetchFaculty(),
-          fetchManagedBranches()
-        ]);
+      await fetchFaculty();
 
-        if (initialBranch && initialSemester) {
-          await loadScheduleFor(initialBranch, initialSemester);
-          await loadSubjectsForBranchSemester(initialBranch, initialSemester);
-        }
-        setPageIsLoading(false);
-      };
-      loadData();
+      if (initialBranch && initialSemester) {
+        await Promise.all([
+          loadScheduleFor(initialBranch, initialSemester),
+          loadSubjectsForBranchSemester(initialBranch, initialSemester),
+        ]);
+      }
+      setPageIsLoading(false);
     };
 
     initializeForm();
-  }, [role, facultyAssignedBranches, loadScheduleFor, user]);
+  }, [role, facultyAssignedBranches, loadScheduleFor, fetchFaculty, loadSubjectsForBranchSemester, form]);
 
   const onSubmit = async (data: TimetableFormValues) => {
     if (!user) {
@@ -434,7 +363,12 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
       }
 
       if (result) {
-        console.log('✅ Timetable saved to database successfully');
+        // Clear any stale draft so future loads show the saved DB timetable
+        try {
+          await deleteTimetableDraft(data.branch, data.semester);
+        } catch (draftError) {
+          console.warn('Could not delete timetable draft:', draftError);
+        }
 
         // Also save to localStorage as backup
         localStorage.setItem(`${TIMETABLE_STORAGE_KEY_PREFIX}${data.branch}_${data.semester}`, JSON.stringify(timetableData));
@@ -443,7 +377,7 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
           title: "Timetable Saved",
           description: `Timetable for ${data.branch} - ${data.semester} has been saved to database.`,
         });
-        if (onTimetableUpdate) onTimetableUpdate();
+        if (onTimetableUpdate) onTimetableUpdate(data.branch as Branch, data.semester as Semester);
       } else {
         throw new Error('Failed to save timetable');
       }
@@ -461,32 +395,68 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
   };
 
   const handleSubjectSelection = (dayIndex: number, periodIndex: number, subjectId: string) => {
-    const currentSchedule = form.getValues('schedule');
-    if (currentSchedule[dayIndex]) {
-      if (subjectId === "no-class") {
-        // Clear the subject data
-        currentSchedule[dayIndex].entries[periodIndex].subject = "";
-        currentSchedule[dayIndex].entries[periodIndex].subject_code = "";
-        currentSchedule[dayIndex].entries[periodIndex].room_number = "";
-        currentSchedule[dayIndex].entries[periodIndex].faculty_name = "";
-      } else {
-        const subject = availableSubjects.find(s => s.id === subjectId);
-        if (!subject) return;
+    const existingEntry = form.getValues(`schedule.${dayIndex}.entries.${periodIndex}`);
+    if (!existingEntry) return;
 
-        currentSchedule[dayIndex].entries[periodIndex].subject = subject.name;
-        currentSchedule[dayIndex].entries[periodIndex].subject_code = subject.code;
-        currentSchedule[dayIndex].entries[periodIndex].room_number = subject.room_number || "";
-
-        // Look up real faculty names instead of using IDs
-        const facultyNames = (subject.assignedFacultyUids || []).map((uid: string) => {
-          const faculty = facultyProfiles.find(f => f.id === uid);
-          return faculty ? (faculty.full_name || faculty.email.split('@')[0]) : `Unknown Faculty`;
-        }).join(', ');
-
-        currentSchedule[dayIndex].entries[periodIndex].faculty_name = facultyNames;
-      }
-      form.setValue('schedule', currentSchedule);
+    if (subjectId === "no-class") {
+      form.setValue(
+        `schedule.${dayIndex}.entries.${periodIndex}`,
+        {
+          ...existingEntry,
+          period: periodIndex,
+          type: 'class',
+          subject: "",
+          subject_code: "",
+          room_number: "",
+          batch: "",
+          faculty_name: "",
+          is_lab_period: false,
+        },
+        { shouldDirty: true, shouldTouch: true }
+      );
+      return;
     }
+
+    const subject = availableSubjects.find(s => s.id === subjectId);
+    if (!subject) return;
+
+    const isLab = subject.type === 'lab';
+    const facultyNames = (subject.assignedFacultyUids || [])
+      .map((uid: string) => {
+        const faculty = facultyProfiles.find(f => f.id === uid);
+        return faculty ? (faculty.full_name || faculty.email.split('@')[0]) : 'Unknown Faculty';
+      })
+      .join(', ');
+
+    form.setValue(
+      `schedule.${dayIndex}.entries.${periodIndex}`,
+      {
+        ...existingEntry,
+        period: periodIndex,
+        type: isLab ? 'lab' : 'class',
+        subject: subject.name,
+        subject_code: subject.code || "",
+        room_number: subject.room_number || "",
+        faculty_name: facultyNames,
+        is_lab_period: isLab,
+      },
+      { shouldDirty: true, shouldTouch: true }
+    );
+  };
+
+  const getSelectedSubjectId = (entry?: { subject?: string; subject_code?: string }): string => {
+    if (!entry?.subject || entry.subject === "no-class" || entry.subject === "-") {
+      return "no-class";
+    }
+    const matchByCode = entry.subject_code
+      ? availableSubjects.find(s => s.code === entry.subject_code)
+      : undefined;
+    if (matchByCode) return matchByCode.id;
+
+    const matchByName = availableSubjects.find(s => s.name === entry.subject);
+    if (matchByName) return matchByName.id;
+
+    return "__saved_custom__";
   };
 
   return (
@@ -643,14 +613,32 @@ export function TimetableForm({ role, facultyAssignedBranches, onTimetableUpdate
                             ) : (
                               <div className="space-y-3">
                                 <Select
-                                  onValueChange={(subjectId) => handleSubjectSelection(dayIndex, periodIndex, subjectId)}
-                                  value={currentEntry?.subject || "no-class"}
+                                  onValueChange={(subjectId) => {
+                                    if (subjectId !== "__saved_custom__") {
+                                      handleSubjectSelection(dayIndex, periodIndex, subjectId);
+                                    }
+                                  }}
+                                  value={getSelectedSubjectId(currentEntry)}
                                 >
                                   <SelectTrigger className="w-full h-9 text-sm">
                                     <SelectValue placeholder="Select subject" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="no-class">❌ No class</SelectItem>
+                                    {getSelectedSubjectId(currentEntry) === "__saved_custom__" && currentEntry?.subject && (
+                                      <SelectItem value="__saved_custom__">
+                                        <div className="flex flex-col">
+                                          <span className="font-medium">
+                                            {currentEntry.type === 'lab' ? '🔬' : '📚'} {currentEntry.subject}
+                                          </span>
+                                          {currentEntry.subject_code && (
+                                            <span className="text-xs text-muted-foreground">
+                                              {currentEntry.subject_code} (saved)
+                                            </span>
+                                          )}
+                                        </div>
+                                      </SelectItem>
+                                    )}
                                     {availableSubjects.map(subject => (
                                       <SelectItem key={subject.id} value={subject.id}>
                                         <div className="flex flex-col">

@@ -1418,73 +1418,32 @@ export const deleteSubject = async (id: string) => {
 
 // Timetable operations (using timetables table)
 export const getTimetable = async (branch: Branch, semester: Semester): Promise<TimeTable | null> => {
-  console.log('🔍 Fetching timetable for:', { branch, semester });
-
   try {
-    // First try the original query
-    let { data, error } = await supabase
+    const { data, error } = await supabase
       .from('timetables')
       .select('*')
       .eq('branch', branch)
       .eq('semester', semester)
-      .single();
+      .maybeSingle();
 
-    // If we get a 406 error (RLS issue), try without .single() to see if we can access the table at all
-    if (error && error.code === '406') {
-      console.log('⚠️ 406 error detected, trying alternative query approach...');
-
-      // Try with a more permissive query
-      const { data: altData, error: altError } = await supabase
-        .from('timetables')
-        .select('*')
-        .eq('branch', branch)
-        .eq('semester', semester);
-
-      if (!altError && altData && altData.length > 0) {
-        console.log('✅ Alternative query successful, found data');
-        data = altData[0];
-        error = null;
-      } else {
-        console.log('❌ Alternative query also failed:', altError);
-        // Try even more permissive - get all timetables to test RLS
-        const { data: allData, error: allError } = await supabase
-          .from('timetables')
-          .select('*')
-          .limit(1);
-
-        if (!allError && allData && allData.length > 0) {
-          console.log('✅ Can access timetables table, but specific query fails');
-          console.log('🔍 Available data sample:', allData[0]);
-        } else {
-          console.log('❌ Cannot access timetables table at all - RLS policy issue');
-        }
-      }
-    }
-
-    // Handle Supabase-specific errors
-    if (error && error.code !== 'PGRST116') { // PGRST116 is "not found" error
+    if (error) {
       console.error('❌ Error fetching timetable:', {
         code: error.code,
         message: error.message,
         details: error.details,
         hint: error.hint,
-        fullError: error
       });
       throw new Error(`Database error: ${error.message || 'Unknown error'} (Code: ${error.code})`);
     }
 
     if (data) {
-      console.log('✅ Timetable found:', {
-        id: data.id,
-        branch: data.branch,
-        semester: data.semester,
-        lastUpdatedBy: data.lastUpdatedBy,
-        lastUpdatedAt: data.lastUpdatedAt
-      });
-      return data as TimeTable;
+      return {
+        ...data,
+        lastUpdatedBy: data.last_updated_by || data.lastUpdatedBy || '',
+        lastUpdatedAt: data.last_updated_at || data.updated_at || data.lastUpdatedAt || '',
+      } as TimeTable;
     }
 
-    console.log('⚠️ No timetable found for:', { branch, semester });
     return null;
   } catch (error: any) {
     // Handle network errors and other unexpected errors

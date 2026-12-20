@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Branch, Semester, TimeTable } from '@/types';
 import { defaultBranches, semesters } from '@/types';
-import { getTimetable } from '@/lib/supabase-utils';
+import { getTimetable, getBranches } from '@/lib/supabase-utils';
 
 const TIMETABLE_STORAGE_KEY_PREFIX = 'apsconnect_timetable_';
 const BRANCH_STORAGE_KEY = 'apsconnect_managed_branches';
@@ -34,25 +34,24 @@ export default function AdminTimetablePage() {
   const [activeTab, setActiveTab] = useState("view");
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const storedBranches = localStorage.getItem(BRANCH_STORAGE_KEY);
-      let branchesToSet = defaultBranches;
-      if (storedBranches) {
-        try {
-          const parsed = JSON.parse(storedBranches);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            branchesToSet = parsed;
-          }
-        } catch (e) { 
-          console.error("Error parsing managed branches:", e);
-        }
+    let active = true;
+    const loadBranches = async () => {
+      try {
+        const dbBranches = await getBranches();
+        const branchesToSet = dbBranches.length > 0 ? dbBranches : defaultBranches;
+        if (!active) return;
+        setAvailableBranchesForView(branchesToSet);
+        setViewBranch((prev) => prev || branchesToSet[0]);
+      } catch (e) {
+        console.error("Error loading branches from database:", e);
+        if (!active) return;
+        setAvailableBranchesForView(defaultBranches);
+        setViewBranch((prev) => prev || defaultBranches[0]);
       }
-      setAvailableBranchesForView(branchesToSet);
-      if (!viewBranch && branchesToSet.length > 0) {
-        setViewBranch(branchesToSet[0]);
-      }
-    }
-  }, [viewBranch]); 
+    };
+    loadBranches();
+    return () => { active = false; };
+  }, []); 
 
   useEffect(() => {
     if (!authLoading) {
@@ -88,10 +87,10 @@ export default function AdminTimetablePage() {
     }
   }, [loadTimetableForView, pageLoading, user, activeTab, viewBranch, viewSemester]);
   
-  const handleTimetableUpdate = () => {
-    if (activeTab === "view") { 
-        loadTimetableForView();
-    }
+  const handleTimetableUpdate = (savedBranch: Branch, savedSemester: Semester) => {
+    setViewBranch(savedBranch);
+    setViewSemester(savedSemester);
+    setActiveTab("view");
   };
 
 
