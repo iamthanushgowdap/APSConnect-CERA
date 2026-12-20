@@ -26,17 +26,6 @@ export default function PublicProfilePage() {
 
   const userId = params?.userId as string;
 
-  if (!userId) {
-    return (
-      <div className="container mx-auto max-w-4xl py-8">
-        <div className="text-center py-10">
-          <h2 className="text-2xl font-semibold text-muted-foreground mb-2">Invalid Profile URL</h2>
-          <p className="text-muted-foreground">The profile URL is missing required information.</p>
-        </div>
-      </div>
-    );
-  }
-
   useEffect(() => {
     if (!authLoading) {
       if (!authUser) {
@@ -46,14 +35,12 @@ export default function PublicProfilePage() {
 
       const loadProfile = async () => {
         try {
-          // First try to get profile from Supabase
           const profiles = await getUserProfiles();
           const foundProfile = profiles.find((p: UserProfile) => p.id === userId);
-          
+
           if (foundProfile) {
             setProfile(foundProfile);
           } else {
-            // Fallback to localStorage if not found in Supabase
             const profileKey = `apsconnect_user_${userId}`;
             const profileStr = localStorage.getItem(profileKey);
             if (profileStr) {
@@ -62,14 +49,13 @@ export default function PublicProfilePage() {
           }
         } catch (error) {
           console.error('Failed to load profile from Supabase:', error);
-          // Fallback to localStorage if Supabase fails
           const profileKey = `apsconnect_user_${userId}`;
           const profileStr = localStorage.getItem(profileKey);
           if (profileStr) {
             setProfile(JSON.parse(profileStr));
           }
         }
-        
+
         setPageLoading(false);
       };
 
@@ -80,6 +66,17 @@ export default function PublicProfilePage() {
       }
     }
   }, [userId, authUser, authLoading, router]);
+
+  if (!userId) {
+    return (
+      <div className="container mx-auto max-w-4xl px-3 sm:px-6 pt-20 sm:pt-24 pb-8">
+        <div className="text-center py-10">
+          <h2 className="text-xl sm:text-2xl font-semibold text-muted-foreground mb-2">Invalid Profile URL</h2>
+          <p className="text-sm text-muted-foreground">The profile URL is missing required information.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (pageLoading || authLoading) {
     return (
@@ -106,26 +103,27 @@ export default function PublicProfilePage() {
   const isAlumni = profile.role === 'alumni';
 
   return (
-    <div className="container mx-auto max-w-4xl py-8">
-      <Button variant="outline" size="icon" onClick={() => router.back()} className="mb-6" aria-label="Go back">
-        <ArrowLeft className="h-4 w-4" />
+    <div className="container mx-auto max-w-5xl px-3 sm:px-6 pt-20 sm:pt-24 pb-10">
+      <Button variant="outline" size="sm" onClick={() => router.back()} className="mb-4 sm:mb-6 gap-1.5 h-8" aria-label="Go back">
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back
       </Button>
-      <Card className="w-full shadow-xl">
-        <CardHeader className="bg-muted/30 p-6 text-center">
-            <Avatar className="h-32 w-32 mx-auto ring-4 ring-primary/20 shadow-lg">
+      <Card className="w-full shadow-xl border-border/70 overflow-hidden">
+        <CardHeader className="bg-muted/30 p-5 sm:p-8 text-center">
+            <Avatar className="h-24 w-24 sm:h-32 sm:w-32 mx-auto ring-4 ring-primary/20 shadow-lg">
                 <AvatarImage src={profile.avatar_url} />
-                <AvatarFallback className="text-4xl">{getInitials(profile.full_name)}</AvatarFallback>
+                <AvatarFallback className="text-3xl sm:text-4xl">{getInitials(profile.full_name)}</AvatarFallback>
             </Avatar>
-            <CardTitle className="mt-4 text-3xl font-bold flex items-center justify-center gap-3">
+            <CardTitle className="mt-4 text-2xl sm:text-3xl font-bold flex flex-wrap items-center justify-center gap-2 sm:gap-3 break-words">
               {profile.full_name}
               <RoleBadge role={profile.role} size="md" />
             </CardTitle>
-            <CardDescription className="text-lg text-muted-foreground">
+            <CardDescription className="text-sm sm:text-base text-muted-foreground break-words">
               {isStudent ? `${profile.branch} - ${profile.semester}${profile.graduation_year ? ` (Expected Graduation: ${profile.graduation_year})` : ''}` : (isAlumni ? profile.placement_job_title || 'Alumni' : profile.faculty_title || 'Faculty Member')}
             </CardDescription>
-             {profile.pronouns && <p className="text-sm text-muted-foreground">({profile.pronouns})</p>}
+             {profile.pronouns && <p className="text-xs sm:text-sm text-muted-foreground">({profile.pronouns})</p>}
         </CardHeader>
-        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <CardContent className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Left Column - Contact & Placement Info */}
           <div className="md:col-span-1 md:border-r md:pr-6 space-y-4">
             <h3 className="font-semibold text-lg border-b pb-2">Contact Information</h3>

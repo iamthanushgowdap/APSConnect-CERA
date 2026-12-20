@@ -55,7 +55,7 @@ export default function AlumniBrowsePage() {
         .from('user_profiles')
         .select('role')
         .eq('id', authUser.uid)
-        .single();
+        .maybeSingle();
 
       if (profile?.role !== 'alumni') {
         router.push('/dashboard');
@@ -108,75 +108,77 @@ export default function AlumniBrowsePage() {
     .sort((a, b) => (b || 0) - (a || 0));
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
-      {/* Back Button */}
-      <div className="mb-6">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden space-y-5">
+      <div>
         <Button
-          variant="ghost"
+          variant="outline"
+          size="sm"
           onClick={() => router.push('/alumni')}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          className="gap-1.5 h-8"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5" />
           Back to Alumni Portal
         </Button>
       </div>
 
       {/* Alumni Directory */}
-      <Card className="relative z-10">
-        <CardHeader>
-          <CardTitle className="text-2xl font-semibold flex items-center gap-2">
-            <Users className="h-6 w-6" />
+      <Card className="relative z-10 border-border/70">
+        <CardHeader className="px-4 sm:px-6">
+          <CardTitle className="text-xl sm:text-2xl font-semibold flex items-center gap-2">
+            <Users className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             Alumni Directory
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-xs sm:text-sm">
             Browse and view profiles of {filteredAlumni.length} alumni members
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4 sm:px-6">
           {/* Search and Filters */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex flex-col md:flex-row gap-3 mb-6">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by name, company, or position..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-9 h-10 text-sm"
               />
             </div>
 
-            <Select value={selectedBranch} onValueChange={setSelectedBranch}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All Branches" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Branches</SelectItem>
-                {branches.map(branch => (
-                  <SelectItem key={branch} value={branch!}>{branch}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:w-auto">
+              <Select value={selectedBranch} onValueChange={setSelectedBranch}>
+                <SelectTrigger className="w-full md:w-44 h-10 text-sm">
+                  <SelectValue placeholder="All Branches" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Branches</SelectItem>
+                  {branches.map(branch => (
+                    <SelectItem key={branch} value={branch!}>{branch}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-            <Select value={selectedGraduationYear} onValueChange={setSelectedGraduationYear}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All Years" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Years</SelectItem>
-                {graduationYears.map(year => (
-                  <SelectItem key={year} value={year!.toString()}>{year}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <Select value={selectedGraduationYear} onValueChange={setSelectedGraduationYear}>
+                <SelectTrigger className="w-full md:w-44 h-10 text-sm">
+                  <SelectValue placeholder="All Years" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Years</SelectItem>
+                  {graduationYears.map(year => (
+                    <SelectItem key={year} value={year!.toString()}>{year}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Alumni Grid */}
           {loading ? (
             <div className="flex justify-center items-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {filteredAlumni.map((person, index) => (
                 <div key={person.id} className="flex justify-center">
                   <div className="w-full max-w-sm">

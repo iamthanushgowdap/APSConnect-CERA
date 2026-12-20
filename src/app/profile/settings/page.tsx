@@ -310,22 +310,37 @@ export default function ProfileSettingsPage() {
   
   async function onPasswordSubmit(data: PasswordFormValues) {
     setIsSaving(true);
-    if (!userProfile || !userProfile.password) {
-        toast({ title: "Error", description: "Cannot verify current password.", variant: "destructive" });
-        setIsSaving(false);
+    try {
+      const email = authUser?.email || userProfile?.email;
+      if (!email) {
+        toast({ title: "Error", description: "User email not found.", variant: "destructive" });
         return;
-    }
-    if (data.oldPassword !== userProfile.password) {
-        passwordForm.setError("oldPassword", { type: "manual", message: "Current password does not match." });
-        setIsSaving(false);
-        return;
-    }
+      }
 
-    const updatedProfileData = { ...userProfile, password: data.newPassword };
-    localStorage.setItem(`apsconnect_user_${userProfile.id}`, JSON.stringify(updatedProfileData));
-    toast({ title: "Password Updated", description: "Your password has been changed successfully.", duration: 3000 });
-    passwordForm.reset();
-    setIsSaving(false);
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email,
+        password: data.oldPassword,
+      });
+      if (verifyError) {
+        passwordForm.setError("oldPassword", { type: "manual", message: "Current password does not match." });
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: data.newPassword,
+      });
+      if (updateError) {
+        toast({ title: "Password Update Failed", description: updateError.message, variant: "destructive" });
+        return;
+      }
+
+      toast({ title: "Password Updated", description: "Your password has been changed successfully.", duration: 3000 });
+      passwordForm.reset();
+    } catch (err: any) {
+      toast({ title: "Error", description: err?.message || "Failed to update password.", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
   }
   
   async function onEmailSubmit(data: EmailFormValues) {
@@ -782,40 +797,48 @@ export default function ProfileSettingsPage() {
   const isAlumni = userProfile.role === 'alumni';
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-6"><Button variant="outline" size="icon" onClick={goToDashboard} aria-label="Go back"><ArrowLeft className="h-4 w-4" /></Button></div>
-      <Card className="w-full max-w-4xl mx-auto shadow-xl">
-        <CardHeader><CardTitle className="text-2xl font-bold tracking-tight text-primary">Profile & Resume Settings</CardTitle><CardDescription>Manage your public profile and account security.</CardDescription></CardHeader>
-        <CardContent>
+    <div className="container mx-auto px-3 sm:px-6 pt-20 sm:pt-24 pb-10 max-w-5xl">
+      <div className="mb-4 sm:mb-6">
+        <Button variant="outline" size="sm" onClick={goToDashboard} className="gap-1.5 h-8">
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Dashboard
+        </Button>
+      </div>
+      <Card className="w-full mx-auto shadow-xl border-border/70">
+        <CardHeader className="px-4 sm:px-6">
+          <CardTitle className="text-xl sm:text-2xl font-bold tracking-tight text-primary">Profile &amp; Resume Settings</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">Manage your public profile, resume sections, and account security.</CardDescription>
+        </CardHeader>
+        <CardContent className="px-4 sm:px-6">
             <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
                 <AccordionItem value="item-1">
-                    <AccordionTrigger className="text-xl font-semibold">General Profile</AccordionTrigger>
+                    <AccordionTrigger className="text-lg sm:text-xl font-semibold">General Profile</AccordionTrigger>
                     <AccordionContent>
                         <Form {...profileForm}>
-                            <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-8 pt-4">
+                            <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6 pt-4">
                                 <div className="flex flex-col items-center space-y-4">
-                                    <Avatar className="h-32 w-32 ring-4 ring-primary/20 shadow-lg"><AvatarImage src={avatarPreview} alt={userProfile.full_name || "User Avatar"} /><AvatarFallback className="text-4xl bg-muted text-muted-foreground">{getInitials(userProfile.full_name)}</AvatarFallback></Avatar>
-                                    <div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}><Camera className="mr-2 h-4 w-4"/> Change Photo</Button><input type="file" ref={fileInputRef} onChange={handleAvatarChange} accept="image/png, image/jpeg, image/gif" className="hidden" />{avatarPreview && <Button type="button" variant="destructive" size="sm" onClick={removeAvatar}><Trash2 className="mr-2 h-4 w-4"/> Remove</Button>}</div>
+                                    <Avatar className="h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-primary/20 shadow-lg"><AvatarImage src={avatarPreview} alt={userProfile.full_name || "User Avatar"} /><AvatarFallback className="text-3xl sm:text-4xl bg-muted text-muted-foreground">{getInitials(userProfile.full_name)}</AvatarFallback></Avatar>
+                                    <div className="flex flex-wrap justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}><Camera className="mr-2 h-4 w-4"/> Change Photo</Button><input type="file" ref={fileInputRef} onChange={handleAvatarChange} accept="image/png, image/jpeg, image/gif" className="hidden" />{avatarPreview && <Button type="button" variant="destructive" size="sm" onClick={removeAvatar}><Trash2 className="mr-2 h-4 w-4"/> Remove</Button>}</div>
                                 </div>
                                 
                                 {isAlumni && (
-                                    <Card className="p-6 bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                                    <Card className="p-4 sm:p-6 bg-blue-50/70 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
                                         <CardHeader className="p-0 pb-4">
-                                            <CardTitle className="text-lg flex items-center gap-2"><Briefcase/> Placement Information</CardTitle>
-                                            <CardDescription>Share your career journey with current students.</CardDescription>
+                                            <CardTitle className="text-base sm:text-lg flex items-center gap-2"><Briefcase className="h-4 w-4 sm:h-5 sm:w-5"/> Placement Information</CardTitle>
+                                            <CardDescription className="text-xs sm:text-sm">Share your career journey with current students.</CardDescription>
                                         </CardHeader>
-                                        <div className="space-y-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <FormField control={profileForm.control} name="placementCompany" render={({ field }) => (<FormItem><FormLabel>Company</FormLabel><FormControl><Input {...field} placeholder="e.g., Google, Microsoft" /></FormControl><FormMessage /></FormItem>)} />
                                             <FormField control={profileForm.control} name="placementJobTitle" render={({ field }) => (<FormItem><FormLabel>Job Title</FormLabel><FormControl><Input {...field} placeholder="e.g., Software Engineer, Product Manager" /></FormControl><FormMessage /></FormItem>)} />
-                                            <FormField control={profileForm.control} name="referralInfo" render={({ field }) => (<FormItem><FormLabel>Referral Information</FormLabel><FormControl><Textarea {...field} rows={3} placeholder="How can students reach out for referrals? e.g., 'Connect with me on LinkedIn and send a message with your resume.'"/></FormControl><FormMessage /></FormItem>)} />
+                                            <FormField control={profileForm.control} name="referralInfo" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Referral Information</FormLabel><FormControl><Textarea {...field} rows={3} placeholder="How can students reach out for referrals? e.g., 'Connect with me on LinkedIn and send a message with your resume.'"/></FormControl><FormMessage /></FormItem>)} />
                                         </div>
                                     </Card>
                                 )}
 
-                                <Card className="p-6"><CardHeader className="p-0 pb-4"><CardTitle className="text-lg">Personal & Contact Information</CardTitle></CardHeader>
-                                    <div className="space-y-4">
+                                <Card className="p-4 sm:p-6"><CardHeader className="p-0 pb-4"><CardTitle className="text-base sm:text-lg">Personal &amp; Contact Information</CardTitle></CardHeader>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {(userProfile.usn || userProfile.student_id) && (
-                                          <FormItem>
+                                          <FormItem className="sm:col-span-2">
                                             <FormLabel>USN</FormLabel>
                                             <FormControl>
                                               <Input value={userProfile.usn || userProfile.student_id || ''} disabled readOnly placeholder="Assigned by administration" />
@@ -830,7 +853,7 @@ export default function ProfileSettingsPage() {
                                             <FormItem>
                                               <FormLabel>Assigned Branches</FormLabel>
                                               <FormControl>
-                                                <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-muted">
+                                                <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-muted min-h-[40px]">
                                                   {(userProfile.assigned_branches || []).map((branch: string, index: number) => (
                                                     <Badge key={index} variant="secondary">{branch}</Badge>
                                                   ))}
@@ -841,7 +864,7 @@ export default function ProfileSettingsPage() {
                                             <FormItem>
                                               <FormLabel>Assigned Semesters</FormLabel>
                                               <FormControl>
-                                                <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-muted">
+                                                <div className="flex flex-wrap gap-2 p-2 border rounded-md bg-muted min-h-[40px]">
                                                   {(userProfile.assigned_semesters || []).map((semester: string, index: number) => (
                                                     <Badge key={index} variant="secondary">{semester}</Badge>
                                                   ))}
@@ -852,16 +875,16 @@ export default function ProfileSettingsPage() {
                                           </>
                                         ) : (
                                           <>
-                                            <FormItem><FormLabel>Branch</FormLabel><FormControl><Input value={userProfile?.branch || ''} disabled readOnly placeholder="Assigned by administration" /></FormControl><FormDescription>Branch assignment managed by administration</FormDescription></FormItem>
-                                            <FormItem><FormLabel>Semester</FormLabel><FormControl><Input value={userProfile?.semester || ''} disabled readOnly placeholder="Assigned by administration" /></FormControl><FormDescription>Semester assignment managed by administration</FormDescription></FormItem>
+                                            <FormItem><FormLabel>Branch</FormLabel><FormControl><Input value={userProfile?.branch || ''} disabled readOnly placeholder="Assigned by administration" /></FormControl><FormDescription>Managed by administration</FormDescription></FormItem>
+                                            <FormItem><FormLabel>Semester</FormLabel><FormControl><Input value={userProfile?.semester || ''} disabled readOnly placeholder="Assigned by administration" /></FormControl><FormDescription>Managed by administration</FormDescription></FormItem>
                                           </>
                                         )}
                                         <FormField control={profileForm.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input {...field} type="tel" /></FormControl><FormMessage /></FormItem>)} />
                                         <FormField control={profileForm.control} name="address" render={({ field }) => (<FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} placeholder="City, State/Country" /></FormControl><FormMessage /></FormItem>)} />
                                         <FormField control={profileForm.control} name="linkedinUrl" render={({ field }) => (<FormItem><FormLabel>LinkedIn URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                                         <FormField control={profileForm.control} name="githubUrl" render={({ field }) => (<FormItem><FormLabel>GitHub URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={profileForm.control} name="portfolioUrl" render={({ field }) => (<FormItem><FormLabel>Portfolio/Website URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                        <FormField control={profileForm.control} name="summary" render={({ field }) => (<FormItem><FormLabel>Professional Summary</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl><FormMessage /></FormItem>)} />
+                                        <FormField control={profileForm.control} name="portfolioUrl" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Portfolio/Website URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                                        <FormField control={profileForm.control} name="summary" render={({ field }) => (<FormItem className="sm:col-span-2"><FormLabel>Professional Summary</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl><FormMessage /></FormItem>)} />
                                     </div>
                                 </Card>
                                 
@@ -907,16 +930,21 @@ export default function ProfileSettingsPage() {
 // Reusable component for resume sections
 function ResumeSection({ title, fields, onRemove, onAdd, renderFields }: { title: string, fields: any[], onRemove: (index: number) => void, onAdd: () => void, renderFields: (field: any, index: number) => React.ReactNode }) {
     return (
-        <Card className="p-6">
-            <CardHeader className="p-0 pb-4 flex flex-row items-center justify-between">
-                <CardTitle className="text-lg">{title}</CardTitle>
-                <Button type="button" variant="outline" size="sm" onClick={onAdd}><PlusCircle className="mr-2 h-4 w-4"/> Add</Button>
+        <Card className="p-4 sm:p-6">
+            <CardHeader className="p-0 pb-4 flex flex-row items-center justify-between gap-2">
+                <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+                <Button type="button" variant="outline" size="sm" onClick={onAdd} className="shrink-0"><PlusCircle className="mr-1.5 h-4 w-4"/> Add</Button>
             </CardHeader>
-            <div className="space-y-6">
+            <div className="space-y-4">
                 {fields.map((field, index) => (
-                    <div key={field.id} className="p-4 border rounded-md relative space-y-4">
-                        {renderFields(field, index)}
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => onRemove(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <div key={field.id} className="p-3 sm:p-4 border rounded-lg space-y-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-muted-foreground">Entry #{index + 1}</span>
+                            <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(index)} aria-label={`Remove ${title} entry ${index + 1}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                            {renderFields(field, index)}
+                        </div>
                     </div>
                 ))}
                 {fields.length === 0 && <p className="text-sm text-muted-foreground">No {title.toLowerCase()} added yet.</p>}

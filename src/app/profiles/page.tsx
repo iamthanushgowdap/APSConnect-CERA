@@ -294,24 +294,25 @@ export default function ProfilesPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-primary mb-2">User Profiles</h1>
-          <p className="text-muted-foreground">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <Button variant="outline" size="sm" onClick={goToDashboard} className="gap-1.5 h-8 mb-1">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back
+          </Button>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-primary">User Profiles</h1>
+          <p className="text-sm sm:text-base text-muted-foreground">
             {user?.role === 'student' && 'View faculty profiles from your branch and semester.'}
             {user?.role === 'faculty' && 'View student profiles from your assigned branches and semesters.'}
             {user?.role === 'admin' && 'Browse all faculty and student profiles.'}
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={goToDashboard} aria-label="Go back">
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
       </div>
       
-      <div className="mb-6 flex flex-col lg:flex-row gap-4 max-w-4xl">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+      <div className="space-y-3">
+        <div className="relative w-full max-w-xl">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input 
             type="search" 
             placeholder={
@@ -319,12 +320,12 @@ export default function ProfilesPage() {
               user?.role === 'faculty' ? 'Search students by name, USN...' :
               'Search by name, email, USN, branch...'
             }
-            className="pl-10"
+            className="pl-9 h-10 text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex flex-col sm:flex-row gap-4 lg:flex-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl">
           <Select value={roleFilter} onValueChange={setRoleFilter}>
             <SelectTrigger className="flex-1">
               <Users className="h-4 w-4 mr-2" />
@@ -401,7 +402,7 @@ export default function ProfilesPage() {
         {searchTerm && ` matching "${searchTerm}"`}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {filteredUsers.map(profile => {
           // Conditionally render the Link wrapper
           if (profile.role === 'student' || profile.role === 'admin') {
