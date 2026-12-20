@@ -402,16 +402,16 @@ export default function StudentJobsPage() {
       </div>
 
       {/* Profile Info */}
-      <Card className="mb-6">
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold">{studentProfile?.full_name}</h3>
-              <p className="text-sm text-muted-foreground">
+      <Card className="mb-6 border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl rounded-2xl">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="font-semibold truncate">{studentProfile?.full_name}</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 {studentProfile?.branch} • {studentProfile?.semester} • Graduating {studentProfile?.graduation_year}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline">{studentProfile?.branch}</Badge>
               <Badge variant="secondary">{studentProfile?.semester}</Badge>
             </div>
@@ -439,37 +439,37 @@ export default function StudentJobsPage() {
         <div className="grid grid-cols-1 gap-6">
           {filteredJobs.map((job) => (
             <Card key={job.id} className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <CardTitle className="text-xl">{job.title}</CardTitle>
+              <CardHeader className="p-4 sm:p-6 pb-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
+                      <CardTitle className="text-lg sm:text-xl leading-snug">{job.title}</CardTitle>
                       {isEligible(job) && (
                         <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
                           Eligible
                         </Badge>
                       )}
                     </div>
-                    <CardDescription className="flex items-center gap-4">
+                    <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm">
                       <span className="flex items-center gap-1">
-                        <Building2 className="h-4 w-4" />
+                        <Building2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                         {job.company}
                       </span>
                       <span className="flex items-center gap-1">
-                        <MapPin className="h-4 w-4" />
+                        <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                         {job.location}
                       </span>
                       <span className="flex items-center gap-1">
-                        <DollarSign className="h-4 w-4" />
+                        <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                         {formatSalary(job.salary_min, job.salary_max, job.salary_currency)}
                       </span>
                     </CardDescription>
                   </div>
 
-                  <div className="text-right">
+                  <div className="w-full sm:w-auto shrink-0">
                     <Button
                       onClick={() => openApplyDialog(job)}
-                      className="w-full"
+                      className="w-full sm:w-auto"
                       size="sm"
                     >
                       <Send className="h-4 w-4 mr-2" />

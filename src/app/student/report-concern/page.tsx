@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { useAuth, User } from '@/components/auth-provider';
+import { useAuth } from '@/components/auth-provider';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,17 +20,24 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Report, REPORT_STORAGE_KEY, ReportRecipientType, Branch, Semester, UserProfile } from '@/types';
+import { Report, ReportRecipientType, Branch, Semester, UserProfile } from '@/types';
 import { ShieldCheck, AlertTriangle, ArrowLeft, Send, MessageSquareWarning } from 'lucide-react';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import ParticleBackground from "@/components/ui/particle-background";
+import ParticleBackground from '@/components/ui/particle-background';
+
+const MAX_REPORT_LENGTH = 2000;
 
 const reportSchema = z.object({
-  recipientType: z.enum(['faculty', 'admin'], { required_error: "Please select a recipient." }) as z.ZodSchema<ReportRecipientType>,
+  recipientType: z.enum(['faculty', 'admin'], {
+    required_error: 'Please select a recipient.',
+  }) as z.ZodSchema<ReportRecipientType>,
   recipient_uid: z.string().optional(),
-  reportContent: z.string().min(20, "Report must be at least 20 characters.").max(2000, "Report cannot exceed 2000 characters."),
+  reportContent: z
+    .string()
+    .min(20, 'Report must be at least 20 characters.')
+    .max(MAX_REPORT_LENGTH, `Report cannot exceed ${MAX_REPORT_LENGTH} characters.`),
 });
 
 type ReportFormValues = z.infer<typeof reportSchema>;
@@ -41,7 +48,7 @@ export default function ReportConcernPage() {
   const { toast } = useToast();
   const [pageLoading, setPageLoading] = useState(true);
   const [formSubmitting, setFormSubmitting] = useState(false);
-  const [studentContext, setStudentContext] = useState<{branch?: Branch, semester?: Semester}>({});
+  const [studentContext, setStudentContext] = useState<{ branch?: Branch; semester?: Semester }>({});
   const [recipientOptions, setRecipientOptions] = useState<UserProfile[]>([]);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
 
@@ -49,114 +56,105 @@ export default function ReportConcernPage() {
     resolver: zodResolver(reportSchema),
     defaultValues: {
       recipientType: undefined,
-      reportContent: "",
+      reportContent: '',
     },
   });
 
-  const fetchRecipients = useCallback(async (type: ReportRecipientType) => {
-    if (!studentContext.branch || !studentContext.semester) return;
+  const reportContentValue = form.watch('reportContent') || '';
 
-    setLoadingRecipients(true);
-    try {
-      let query = supabase
-        .from('user_profiles')
-        .select('id, full_name, email, role, branch, semester, assigned_branches, assigned_semesters')
-        .eq('is_approved', true);
+  const fetchRecipients = useCallback(
+    async (type: ReportRecipientType) => {
+      setLoadingRecipients(true);
+      try {
+        const { data, error } = await supabase
+          .from('user_profiles')
+          .select('id, full_name, email, role, branch, semester, assigned_branches, assigned_semesters')
+          .eq('is_approved', true)
+          .eq('role', type);
 
-      if (type === 'faculty') {
-        // Get all faculty first, then filter in JavaScript to avoid complex array queries
-        query = query.eq('role', 'faculty');
-      } else if (type === 'admin') {
-        // Get all admins
-        query = query.eq('role', 'admin');
+        if (error) throw error;
+
+        let filteredData = data || [];
+        if (type === 'faculty' && studentContext.branch && studentContext.semester) {
+          filteredData = filteredData.filter((faculty) => {
+            const hasBranch =
+              !faculty.assigned_branches ||
+              faculty.assigned_branches.length === 0 ||
+              faculty.assigned_branches.includes(studentContext.branch);
+            const hasSemester =
+              !faculty.assigned_semesters ||
+              faculty.assigned_semesters.length === 0 ||
+              faculty.assigned_semesters.includes(studentContext.semester);
+            return hasBranch && hasSemester;
+          });
+        }
+
+        setRecipientOptions(
+          filteredData.map((profile) => ({
+            id: profile.id,
+            email: profile.email,
+            full_name: profile.full_name,
+            role: profile.role,
+            branch: profile.branch,
+            semester: profile.semester,
+            assigned_branches: profile.assigned_branches,
+            assigned_semesters: profile.assigned_semesters,
+            created_at: '',
+            updated_at: '',
+            is_approved: true,
+            display_name: profile.full_name,
+          }))
+        );
+      } catch (error) {
+        console.error('Error fetching recipients:', error);
+        setRecipientOptions([]);
+      } finally {
+        setLoadingRecipients(false);
       }
+    },
+    [studentContext.branch, studentContext.semester]
+  );
 
-      const { data, error } = await query;
-      if (error) throw error;
-
-      let filteredData = data || [];
-
-      // Filter faculty in JavaScript to avoid complex PostgreSQL array operations
-      if (type === 'faculty') {
-        filteredData = filteredData.filter(faculty => {
-          const hasBranch = !faculty.assigned_branches ||
-            faculty.assigned_branches.length === 0 ||
-            faculty.assigned_branches.includes(studentContext.branch);
-
-          const hasSemester = !faculty.assigned_semesters ||
-            faculty.assigned_semesters.length === 0 ||
-            faculty.assigned_semesters.includes(studentContext.semester);
-
-          return hasBranch && hasSemester;
-        });
-      }
-
-      setRecipientOptions(filteredData?.map(profile => ({
-        id: profile.id,
-        email: profile.email,
-        full_name: profile.full_name,
-        role: profile.role,
-        branch: profile.branch,
-        semester: profile.semester,
-        assigned_branches: profile.assigned_branches,
-        assigned_semesters: profile.assigned_semesters,
-        // Add required fields with defaults
-        created_at: '',
-        updated_at: '',
-        is_approved: true,
-        display_name: profile.full_name,
-      })) || []);
-    } catch (error) {
-      console.error('Error fetching recipients:', error);
-      setRecipientOptions([]);
-    } finally {
-      setLoadingRecipients(false);
-    }
-  }, [studentContext]);
-
-  const [recipientType, setRecipientType] = useState<ReportRecipientType | undefined>();
-
-  // Update local state when form changes
   const handleRecipientTypeChange = (value: ReportRecipientType) => {
-    setRecipientType(value);
-    form.setValue('recipientType', value);
-    form.setValue('recipient_uid', undefined); // Reset selection
+    form.setValue('recipientType', value, { shouldValidate: true });
+    form.setValue('recipient_uid', undefined);
     if (value) {
-      fetchRecipients(value);
+      void fetchRecipients(value);
     } else {
       setRecipientOptions([]);
     }
   };
 
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        router.push('/login');
-      } else if (user.role !== 'student' && user.role !== 'pending') {
-        router.push('/dashboard');
-      } else {
-        setStudentContext({branch: user.branch, semester: user.semester});
-        setPageLoading(false);
-      }
+    if (authLoading) return;
+    if (!user) {
+      router.push('/login');
+    } else if (user.role !== 'student' && user.role !== 'pending') {
+      router.push('/dashboard');
+    } else {
+      setStudentContext({ branch: user.branch, semester: user.semester });
+      setPageLoading(false);
     }
   }, [user, authLoading, router]);
 
   async function onSubmit(data: ReportFormValues) {
     if (!user) {
-      toast({ title: "Error", description: "You must be logged in to submit a report.", variant: "destructive" });
+      toast({
+        title: 'Error',
+        description: 'You must be logged in to submit a report.',
+        variant: 'destructive',
+      });
       return;
     }
     setFormSubmitting(true);
     try {
-      // Find recipient details
-      const recipient = recipientOptions.find(r => r.id === data.recipient_uid);
-
+      const recipient = recipientOptions.find((r) => r.id === data.recipient_uid);
       const newReport: Report = {
         id: crypto.randomUUID(),
         recipientType: data.recipientType,
         recipient_uid: data.recipient_uid,
         recipient_name: recipient?.full_name || recipient?.email,
-        reportContent: data.reportContent,
+        reportContent: data.reportContent.trim(),
         submittedAt: new Date().toISOString(),
         status: 'new',
         contextBranch: studentContext.branch,
@@ -166,39 +164,36 @@ export default function ReportConcernPage() {
         submittedByUsn: user.usn || undefined,
       };
 
-      // Insert into Supabase
-      const { error } = await supabase
-        .from('reports')
-        .insert({
-          id: newReport.id,
-          recipientType: newReport.recipientType,
-          recipient_uid: newReport.recipient_uid,
-          recipient_name: newReport.recipient_name,
-          reportContent: newReport.reportContent,
-          submittedAt: newReport.submittedAt,
-          status: newReport.status,
-          contextBranch: newReport.contextBranch,
-          contextSemester: newReport.contextSemester,
-          submittedByUid: newReport.submittedByUid,
-          submittedByName: newReport.submittedByName,
-          submittedByUsn: newReport.submittedByUsn,
-        });
+      const { error } = await supabase.from('reports').insert({
+        id: newReport.id,
+        recipientType: newReport.recipientType,
+        recipient_uid: newReport.recipient_uid,
+        recipient_name: newReport.recipient_name,
+        reportContent: newReport.reportContent,
+        submittedAt: newReport.submittedAt,
+        status: newReport.status,
+        contextBranch: newReport.contextBranch,
+        contextSemester: newReport.contextSemester,
+        submittedByUid: newReport.submittedByUid,
+        submittedByName: newReport.submittedByName,
+        submittedByUsn: newReport.submittedByUsn,
+      });
 
       if (error) throw error;
 
       toast({
-        title: "Report Submitted Successfully",
-        description: "Your concern has been submitted. Thank you.",
+        title: 'Report Submitted',
+        description: 'Your concern has been submitted. Thank you.',
         duration: 3000,
       });
       form.reset();
       router.push('/student');
     } catch (error) {
-      console.error("Error submitting report:", error);
+      console.error('Error submitting report:', error);
       toast({
-        title: "Submission Failed",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
+        title: 'Submission Failed',
+        description: 'An unexpected error occurred. Please try again.',
+        variant: 'destructive',
         duration: 3000,
       });
     } finally {
@@ -215,7 +210,7 @@ export default function ReportConcernPage() {
   }
 
   if (!user || (user.role !== 'student' && user.role !== 'pending')) {
-     return (
+    return (
       <div className="container mx-auto px-4 py-8 text-center">
         <Card className="max-w-md mx-auto shadow-lg">
           <CardHeader>
@@ -223,10 +218,14 @@ export default function ReportConcernPage() {
           </CardHeader>
           <CardContent>
             <ShieldCheck className="h-12 w-12 sm:h-16 sm:w-16 text-destructive mx-auto mb-4" />
-            <p className="text-md sm:text-lg text-muted-foreground">
-                You do not have permission to access this page.
+            <p className="text-sm sm:text-base text-muted-foreground">
+              You do not have permission to access this page.
             </p>
-            <Link href={user ? "/student" : "/login"}><Button variant="outline" className="mt-6">Go Back</Button></Link>
+            <Link href={user ? '/student' : '/login'}>
+              <Button variant="outline" className="mt-6">
+                Go Back
+              </Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -234,105 +233,152 @@ export default function ReportConcernPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
-      {/* Particle background animation */}
+    <div className="container mx-auto max-w-3xl px-3 sm:px-6 py-5 sm:py-8 relative overflow-hidden">
       <ParticleBackground />
 
-        <div className="mb-6 relative z-10">
-            <Button variant="outline" size="icon" onClick={() => router.back()} aria-label="Go back">
-                <ArrowLeft className="h-4 w-4" />
-            </Button>
+      {/* Header */}
+      <div className="flex items-start sm:items-center justify-between gap-3 mb-5 sm:mb-7 relative z-10">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-primary flex items-center gap-2 sm:gap-3">
+            <MessageSquareWarning className="h-6 w-6 sm:h-7 sm:w-7 shrink-0" />
+            <span className="truncate">Report a Concern</span>
+          </h1>
+          <p className="text-xs sm:text-base text-muted-foreground mt-1">
+            Share feedback or report issues directly to faculty or administration
+          </p>
         </div>
-      <Card className="w-full max-w-xl mx-auto shadow-xl relative z-10">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold tracking-tight text-primary flex items-center">
-            <MessageSquareWarning className="mr-2 h-7 w-7" /> Report a Concern
-          </CardTitle>
-          <CardDescription>
-            Submit your concerns. Your identity (Name &amp; USN) will be visible to the recipient (Faculty/Admin).
-            Reports are intended to help improve our college environment. Please be respectful and constructive.
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => router.push('/student')}
+          aria-label="Back to dashboard"
+          className="shrink-0"
+        >
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+        </Button>
+      </div>
+
+      <Card className="w-full shadow-xl border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl rounded-2xl relative z-10">
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-border/40">
+          <CardTitle className="text-base sm:text-lg">Submission Form</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Your identity (Name &amp; USN) will be visible to the selected recipient so they can
+            follow up constructively.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+
+        <CardContent className="p-4 sm:p-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="recipientType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Report To</FormLabel>
-                    <Select onValueChange={handleRecipientTypeChange} defaultValue={recipientType}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Select recipient (Faculty or Admin)" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="faculty">Faculty (General - for your branch concerns)</SelectItem>
-                        <SelectItem value="admin">Administration (General college-wide concerns)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormDescription>
-                      Faculty reports are generally for branch-specific issues. Admin reports are for broader college matters.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {recipientOptions.length > 0 && (
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="recipientType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Report To</FormLabel>
+                      <Select onValueChange={handleRecipientTypeChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Faculty or Admin" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="faculty">Faculty (Branch concerns)</SelectItem>
+                          <SelectItem value="admin">Administration (College-wide)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <FormField
                   control={form.control}
                   name="recipient_uid"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Select Specific Recipient</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loadingRecipients}>
+                      <FormLabel>Specific Recipient (Optional)</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={loadingRecipients || recipientOptions.length === 0}
+                      >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={loadingRecipients ? "Loading recipients..." : "Choose recipient"} />
+                            <SelectValue
+                              placeholder={
+                                loadingRecipients
+                                  ? 'Loading recipients...'
+                                  : recipientOptions.length === 0
+                                    ? 'Select recipient type first'
+                                    : 'Choose recipient'
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {recipientOptions.map(recipient => (
+                          {recipientOptions.map((recipient) => (
                             <SelectItem key={recipient.id} value={recipient.id}>
-                              {recipient.full_name || recipient.email} ({recipient.role})
+                              {recipient.full_name || recipient.email}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormDescription>
-                        Select the specific {form.watch('recipientType')} member you want to contact.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              )}
+              </div>
+
               <FormField
                 control={form.control}
                 name="reportContent"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Your Concern / Issue</FormLabel>
+                    <div className="flex items-center justify-between gap-2">
+                      <FormLabel>Your Concern / Issue</FormLabel>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          reportContentValue.length > MAX_REPORT_LENGTH * 0.9
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-muted-foreground'
+                        }`}
+                      >
+                        {reportContentValue.length}/{MAX_REPORT_LENGTH}
+                      </span>
+                    </div>
                     <FormControl>
                       <Textarea
-                        placeholder="Clearly describe your concern. Provide specific details where possible."
-                        rows={8}
+                        placeholder="Clearly describe your concern. Include specific details, dates, or context where possible."
+                        rows={7}
+                        maxLength={MAX_REPORT_LENGTH}
+                        className="resize-y"
                         {...field}
                       />
                     </FormControl>
-                     <FormDescription>
-                      Min 20 characters, Max 2000 characters.
+                    <FormDescription className="text-xs">
+                      Minimum 20 characters required.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <div className="p-3 bg-yellow-50 border border-yellow-300 rounded-md text-xs text-yellow-700 dark:bg-yellow-900/20 dark:border-yellow-700 dark:text-yellow-300">
-                <AlertTriangle className="inline h-4 w-4 mr-1 align-text-bottom"/>
-                <strong>Please Note:</strong> Your name and USN will be shared with the selected recipient. This system is for constructive feedback. Misuse may lead to disciplinary action.
+
+              <div className="flex items-start gap-2.5 p-3 sm:p-3.5 bg-amber-50/80 border border-amber-300/70 rounded-xl text-xs text-amber-800 dark:bg-amber-950/30 dark:border-amber-700/60 dark:text-amber-300">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <p>
+                  <strong>Please Note:</strong> Your name and USN will be shared with the selected
+                  recipient. Misuse of this system may lead to disciplinary action.
+                </p>
               </div>
-              <Button type="submit" className="w-full" disabled={formSubmitting}>
-                {formSubmitting ? <SimpleRotatingSpinner className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}
+
+              <Button type="submit" className="w-full h-11" disabled={formSubmitting}>
+                {formSubmitting ? (
+                  <SimpleRotatingSpinner className="mr-2 h-4 w-4" />
+                ) : (
+                  <Send className="mr-2 h-4 w-4" />
+                )}
                 {formSubmitting ? 'Submitting...' : 'Submit Report'}
               </Button>
             </form>
