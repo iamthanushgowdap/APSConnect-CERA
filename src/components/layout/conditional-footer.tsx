@@ -9,8 +9,12 @@ export function ConditionalFooter() {
   const { user } = useAuth();
   const pathname = usePathname();
 
-  // Keep /cera and /clubs full-viewport for their dedicated chat UIs
+  // Hide portal footer on public engineering showcase routes and dedicated full-viewport chat UIs
   if (
+    pathname === '/' ||
+    pathname === '/departments' ||
+    pathname?.startsWith('/departments/') ||
+    pathname === '/naac' ||
     pathname === '/cera' ||
     pathname?.startsWith('/cera/') ||
     pathname === '/clubs' ||

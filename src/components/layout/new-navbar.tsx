@@ -40,6 +40,11 @@ export function NewNavbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isLoading, signOut } = useAuth();
+  const isShowcaseRoute =
+    pathname === '/' ||
+    pathname === '/departments' ||
+    Boolean(pathname?.startsWith('/departments/')) ||
+    pathname === '/naac';
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | undefined>(undefined);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [notificationsDisabled, setNotificationsDisabled] = useState(false);
@@ -124,6 +129,7 @@ export function NewNavbar() {
   }, [user]);
 
   useEffect(() => {
+    if (isShowcaseRoute) return;
     const loadCollegeLogo = async () => {
       try {
         const result = await supabase
@@ -150,9 +156,10 @@ export function NewNavbar() {
     };
 
     loadCollegeLogo();
-  }, []);
+  }, [isShowcaseRoute]);
 
   useEffect(() => {
+    if (isShowcaseRoute) return;
     const loadAvatar = async () => {
       if (user && typeof window !== 'undefined') {
         const userProfile = await ProfileService.getProfile(user.uid);
@@ -178,9 +185,10 @@ export function NewNavbar() {
     };
 
     loadAvatar();
-  }, [user]);
+  }, [user, isShowcaseRoute]);
 
   useEffect(() => {
+    if (isShowcaseRoute) return;
     const handleNotificationsUpdate = () => {
       calculateUnreadNotifications();
     };
@@ -217,7 +225,7 @@ export function NewNavbar() {
         supabase.removeChannel(channel);
       }
     };
-  }, [calculateUnreadNotifications, user?.uid]);
+  }, [calculateUnreadNotifications, user?.uid, isShowcaseRoute]);
 
   const getDashboardLink = () => {
     if (!user) return "/";
@@ -246,6 +254,10 @@ export function NewNavbar() {
       console.error('Logout failed:', error);
     }
   };
+
+  if (isShowcaseRoute) {
+    return null;
+  }
 
   return (
     <header className="sticky top-3 sm:top-4 z-50 w-[94%] sm:w-[92%] mx-auto max-w-7xl rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-900/75 border border-black/10 dark:border-white/15 shadow-lg">
