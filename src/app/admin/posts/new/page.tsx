@@ -72,7 +72,7 @@ const createNotificationsForNewPost = async (post: Post) => {
       message: post.content.length > 100
         ? `${post.content.substring(0, 100)}...`
         : post.content,
-      href: '/feed',
+      href: '/events',
       read: false
       // created_at will be set by default
     }));
@@ -146,7 +146,7 @@ export default function AdminCreatePostPage() {
               type: 'event',
               title: 'Test: System Working',
               message: 'This confirms notifications are working for admin users.',
-              href: '/feed',
+              href: '/events',
               read: false
             };
 

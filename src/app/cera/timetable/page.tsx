@@ -96,30 +96,52 @@ export default function TimetablePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
-      const fetchTimetable = async () => {
-        try {
-          const { data, error } = await supabase
-            .from('timetable')
-            .select('*')
-            .eq('branch', user.branch || 'CSE')
-            .eq('semester', user.semester || '3rd Sem')
-            .order('day', { ascending: true });
-
-          if (error) throw error;
-
-          setTimetableData(data as TimetableDay[]);
-        } catch (err) {
-          console.error('Error fetching timetable:', err);
-          setError(err instanceof Error ? err.message : 'An error occurred while fetching timetable');
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      fetchTimetable();
+    if (authLoading) return;
+    if (!user) {
+      setLoading(false);
+      setError('Please sign in to view your timetable.');
+      return;
     }
-  }, [user]);
+
+    const fetchTimetable = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('timetables')
+          .select('*')
+          .eq('branch', user.branch || 'CSE')
+          .eq('semester', user.semester || '3rd Sem');
+
+        if (error) throw error;
+
+        const rows = (data || []) as any[];
+        // Handle both schedule-JSON rows and day/entries rows
+        const normalized: TimetableDay[] = rows.flatMap((row) => {
+          if (Array.isArray(row.schedule)) return row.schedule;
+          if (typeof row.schedule === 'string') {
+            try {
+              const parsed = JSON.parse(row.schedule);
+              return Array.isArray(parsed) ? parsed : [];
+            } catch {
+              return [];
+            }
+          }
+          if (row.day && Array.isArray(row.entries)) {
+            return [{ day: row.day, entries: row.entries }];
+          }
+          return [];
+        });
+
+        setTimetableData(normalized);
+      } catch (err) {
+        console.error('Error fetching timetable:', err);
+        setError(err instanceof Error ? err.message : 'An error occurred while fetching timetable');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchTimetable();
+  }, [authLoading, user]);
 
   if (authLoading) {
     return (

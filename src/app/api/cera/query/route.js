@@ -2009,9 +2009,9 @@ export async function POST(request) {
           console.log('🚀 === PROFILE QUERY STARTED ===');
           console.log('👤 Processing profile/about me query...');
           
+          const activeSheetId = process.env.CERA_SHEET_ID || process.env.NEXT_PUBLIC_CERA_SHEET_ID || '';
           console.log('🔧 CERA Configuration Check:');
-          console.log('  SHEET_ID configured:', !!SHEET_ID);
-          console.log('  SHEET_ID value:', SHEET_ID ? `${SHEET_ID.substring(0, 20)}...` : 'MISSING');
+          console.log('  SHEET_ID configured:', !!activeSheetId);
 
           console.log('👤 User Context:', {
             full_name: userContext.full_name,
