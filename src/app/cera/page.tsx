@@ -73,7 +73,7 @@ const AQUA_CARD_STYLES = `
   .cera-aqua-scope {
     width: 100%;
     max-width: 100%;
-    overflow-x: auto;
+    min-width: 0;
   }
 
   /* Transform inner solid white cards into single frosted aqua glass cards */
@@ -86,17 +86,66 @@ const AQUA_CARD_STYLES = `
   .cera-aqua-scope .subject-card,
   .cera-aqua-scope .faculty-card,
   .cera-aqua-scope .cera-smart-help {
-    background: rgba(255, 255, 255, 0.62) !important;
+    background: rgba(255, 255, 255, 0.64) !important;
     backdrop-filter: blur(18px) !important;
     -webkit-backdrop-filter: blur(18px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
     border-radius: 20px !important;
     box-shadow: 0 18px 40px -22px rgba(0, 65, 85, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
     color: #06303b !important;
     margin: 0 !important;
+    padding: 16px !important;
     max-width: 100% !important;
     width: 100% !important;
     box-sizing: border-box !important;
+    overflow: hidden !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+  }
+
+  @media (min-width: 640px) {
+    .cera-aqua-scope > div,
+    .cera-aqua-scope .assignment-card,
+    .cera-aqua-scope .fee-card,
+    .cera-aqua-scope .timetable-card,
+    .cera-aqua-scope .attendance-card,
+    .cera-aqua-scope .event-card,
+    .cera-aqua-scope .subject-card,
+    .cera-aqua-scope .faculty-card,
+    .cera-aqua-scope .cera-smart-help {
+      padding: 20px 22px !important;
+    }
+  }
+
+  /* Ensure card inner wrappers scroll horizontally instead of clipping/overflowing */
+  .cera-aqua-scope .timetable-scroll,
+  .cera-aqua-scope .timetable-container,
+  .cera-aqua-scope .table-container,
+  .cera-aqua-scope .table-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-radius: 12px !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 71, 87, 0.28) transparent;
+  }
+
+  .cera-aqua-scope .timetable-scroll::-webkit-scrollbar,
+  .cera-aqua-scope .timetable-container::-webkit-scrollbar,
+  .cera-aqua-scope .table-container::-webkit-scrollbar,
+  .cera-aqua-scope .table-wrapper::-webkit-scrollbar,
+  .cera-aqua-scope table::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+  .cera-aqua-scope .timetable-scroll::-webkit-scrollbar-thumb,
+  .cera-aqua-scope .timetable-container::-webkit-scrollbar-thumb,
+  .cera-aqua-scope .table-container::-webkit-scrollbar-thumb,
+  .cera-aqua-scope .table-wrapper::-webkit-scrollbar-thumb,
+  .cera-aqua-scope table::-webkit-scrollbar-thumb {
+    background-color: rgba(11, 71, 87, 0.28);
+    border-radius: 9999px;
   }
 
   /* Soften nested item cards so they feel airy and glassy */
@@ -110,6 +159,8 @@ const AQUA_CARD_STYLES = `
     border: 1px solid rgba(11, 71, 87, 0.1) !important;
     border-radius: 14px !important;
     box-shadow: none !important;
+    padding: 12px 14px !important;
+    overflow-wrap: break-word !important;
   }
 
   .cera-aqua-scope hr {
@@ -142,17 +193,44 @@ const AQUA_CARD_STYLES = `
   }
 
   .cera-aqua-scope table {
+    display: block !important;
     width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
     border-collapse: collapse !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba(11, 71, 87, 0.12) !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 71, 87, 0.28) transparent;
   }
   .cera-aqua-scope th {
-    background: rgba(11, 71, 87, 0.08) !important;
+    background: rgba(11, 71, 87, 0.1) !important;
     color: #06303b !important;
+    white-space: nowrap !important;
+    padding: 10px 12px !important;
+    font-size: 12px !important;
   }
-  .cera-aqua-scope td,
-  .cera-aqua-scope th {
+  .cera-aqua-scope td {
+    padding: 10px 12px !important;
+    vertical-align: top !important;
+    min-width: 108px !important;
     border-color: rgba(11, 71, 87, 0.12) !important;
+    overflow-wrap: break-word !important;
+  }
+  .cera-aqua-scope td:first-child,
+  .cera-aqua-scope th:first-child {
+    min-width: 96px !important;
+    white-space: nowrap !important;
+  }
+  .cera-aqua-scope .timetable-footer,
+  .cera-aqua-scope .assignment-footer,
+  .cera-aqua-scope .fee-footer {
+    margin-top: 12px !important;
+    padding: 0 2px !important;
+    font-size: 12px !important;
+    color: rgba(6, 48, 59, 0.72) !important;
   }
 `;
 

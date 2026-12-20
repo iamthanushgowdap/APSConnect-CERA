@@ -629,7 +629,7 @@ export function AquariumPrompt({
         }`}
       >
         {hasMessages ? (
-          <div className="cera-scroll mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto py-3 sm:py-4">
+          <div className="cera-scroll mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto py-3 sm:py-4">
             {messagesSlot}
           </div>
         ) : (

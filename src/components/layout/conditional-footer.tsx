@@ -9,8 +9,13 @@ export function ConditionalFooter() {
   const { user } = useAuth();
   const pathname = usePathname();
 
-  // Keep /cera full-viewport for the aquarium chat UI
-  if (pathname === '/cera' || pathname?.startsWith('/cera/')) {
+  // Keep /cera and /clubs full-viewport for their dedicated chat UIs
+  if (
+    pathname === '/cera' ||
+    pathname?.startsWith('/cera/') ||
+    pathname === '/clubs' ||
+    pathname?.startsWith('/clubs/')
+  ) {
     return null;
   }
 
