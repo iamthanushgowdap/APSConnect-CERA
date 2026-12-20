@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Compass } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { CAMPUS_GALLERY, SITE_INFO } from "@/data/aps-engineering";
+import collegeLogo from "./college_logo.png";
 
 type OrbitPanel =
   | {
@@ -652,27 +653,15 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
           {/* 3D Orbit Scene: Central real campus frame + rotating curved cylinder panels */}
           <div className="oeh-scene relative w-full h-full flex items-center justify-center pointer-events-none">
             <div className="oeh-world relative w-full h-full flex items-center justify-center">
-              {/* Central Real Campus Photograph */}
-              <div className="relative z-10 w-[230px] md:w-[280px] lg:w-[325px] aspect-[4/3] rounded-[16px] overflow-hidden border border-[#DFDCD5] dark:border-[#32312D] shadow-[0_28px_56px_-26px_rgba(0,0,0,0.42)] bg-[#E8E5DF] dark:bg-[#191917]">
+              {/* Central APS College of Engineering Emblem (black in light theme, white in dark theme) */}
+              <div className="relative z-10 flex items-center justify-center">
                 <img
-                  src={SITE_INFO.heroImage.src}
-                  alt={SITE_INFO.heroImage.alt}
+                  src={collegeLogo.src}
+                  alt="APS College of Engineering Emblem"
                   loading="eager"
-                  className="h-full w-full object-cover"
+                  draggable={false}
+                  className="h-[245px] md:h-[285px] lg:h-[315px] w-auto max-w-[90%] object-contain select-none brightness-0 opacity-90 dark:brightness-0 dark:invert dark:opacity-95 drop-shadow-[0_14px_24px_rgba(0,0,0,0.08)] dark:drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)]"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-20 bg-[#141414]/65 backdrop-blur-[2px] flex items-end justify-between px-4 py-3 text-[#FBFAF7]">
-                  <div>
-                    <p className="text-[11px] font-mono text-[#D6D3CB]">
-                      Somanahalli Campus
-                    </p>
-                    <p className="text-xs sm:text-sm font-medium">
-                      Classroom lecture, APSCE
-                    </p>
-                  </div>
-                  <span className="font-display italic text-lg leading-none">
-                    1997
-                  </span>
-                </div>
               </div>
 
               {/* Rotating 3D Cylinder Ring */}
@@ -737,19 +726,16 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
           </Link>
         </div>
 
-        {/* Mobile Hero Showcase (< sm): clean focal campus card + snap orbit preview strip */}
-        <div className="sm:hidden mt-8 space-y-4">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2C2B27] bg-[#E8E5DF] dark:bg-[#191917]">
+        {/* Mobile Hero Showcase (< sm): centered emblem + snap orbit preview strip */}
+        <div className="sm:hidden mt-8 space-y-6">
+          <div className="flex items-center justify-center py-2">
             <img
-              src={SITE_INFO.heroImage.src}
-              alt={SITE_INFO.heroImage.alt}
+              src={collegeLogo.src}
+              alt="APS College of Engineering Emblem"
               loading="eager"
-              className="h-full w-full object-cover"
+              draggable={false}
+              className="h-[220px] w-auto max-w-[82%] object-contain select-none brightness-0 opacity-90 dark:brightness-0 dark:invert dark:opacity-95"
             />
-            <div className="absolute inset-x-0 bottom-0 bg-[#141414]/70 px-4 py-2.5 text-[#FBFAF7] flex items-center justify-between">
-              <span className="text-xs font-medium">Somanahalli Campus</span>
-              <span className="font-display italic text-base">Est. 1997</span>
-            </div>
           </div>
 
           <div className="-mx-4 px-4 overflow-x-auto flex gap-3 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
