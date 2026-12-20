@@ -36,9 +36,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (typeof password !== 'string' || password.length < 8) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return NextResponse.json(
-        { error: 'Password must be at least 8 characters long' },
+        { error: 'Invalid email address format' },
+        { status: 400 }
+      );
+    }
+
+    if (
+      typeof password !== 'string' ||
+      password.length < 8 ||
+      !/[A-Za-z]/.test(password) ||
+      !/\d/.test(password)
+    ) {
+      return NextResponse.json(
+        { error: 'Password must be at least 8 characters and include both letters and numbers' },
         { status: 400 }
       );
     }
@@ -58,8 +71,8 @@ export async function POST(request: NextRequest) {
     if (authError) {
       console.error('Auth account creation error:', authError);
       return NextResponse.json(
-        { error: `Failed to create auth account: ${authError.message}` },
-        { status: 500 }
+        { error: 'Failed to create faculty account. The email may already be in use.' },
+        { status: 400 }
       );
     }
 
@@ -102,7 +115,7 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json(
-        { error: `Failed to create faculty profile: ${profileError.message}` },
+        { error: 'Failed to create faculty profile. Please try again.' },
         { status: 500 }
       );
     }

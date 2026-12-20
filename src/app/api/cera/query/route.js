@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ceraCache, CERA_CACHE_DURATION } from '@/lib/cera-cache';
 import { fetchSheetData, getDataFromSource } from '@/lib/cera/sheets';
 import { detectIntentLocally, buildLocalFallbackResponse } from '@/lib/cera/intent-engine';
+import { requireAuth } from '@/lib/server-auth';
 
 // Database query functions
 async function getAssignmentsFromDB(branch = null, semester = null) {
@@ -1264,12 +1265,36 @@ export async function POST(request) {
   console.log('🎯 CERA API CALLED - START');
 
   try {
-    console.log('🚀 CERA API Request received');
+    // 1. Require a valid authenticated session
+    const auth = await requireAuth(request);
+    if (!auth.ok) {
+      return auth.response;
+    }
 
-    // Extract user info early for rate limiting
+    const { user: authUser, role: authRole, supabaseAdmin } = auth;
     const body = await request.json();
-    const userContext = body.userContext || {};
-    const userId = userContext.user_id || 'anonymous';
+
+    // 2. Load authoritative user profile from DB (never trust client-spoofed user_id/usn/email/role)
+    const { data: dbProfile } = await supabaseAdmin
+      .from('user_profiles')
+      .select('id, email, full_name, role, branch, semester, usn, student_id')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    const userContext = {
+      ...(body.userContext || {}),
+      user_id: authUser.id,
+      email: dbProfile?.email || authUser.email || '',
+      role: authRole,
+      full_name: dbProfile?.full_name || authUser.user_metadata?.displayName || 'Student',
+      displayName: dbProfile?.full_name || authUser.user_metadata?.displayName || 'Student',
+      branch: dbProfile?.branch || 'Unknown',
+      semester: dbProfile?.semester || 'Unknown',
+      usn: dbProfile?.usn || dbProfile?.student_id || '',
+      student_id: dbProfile?.student_id || dbProfile?.usn || '',
+    };
+
+    const userId = authUser.id;
 
     // Check rate limit
     if (!checkRateLimit(userId)) {
@@ -1280,7 +1305,7 @@ export async function POST(request) {
         language: 'en',
         theme: 'light',
         voiceEnabled: false
-      });
+      }, { status: 429 });
     }
     const userQuery = body.userQuery?.toLowerCase().trim();
     const language = body.language || 'en';

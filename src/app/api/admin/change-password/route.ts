@@ -18,9 +18,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (newPassword.length < 8) {
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
       return NextResponse.json(
-        { error: 'Password must be at least 8 characters long' },
+        { error: 'Password must be at least 8 characters and include both letters and numbers' },
         { status: 400 }
       );
     }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error('Auth password update error:', error);
       return NextResponse.json(
-        { error: `Auth update failed: ${error.message}` },
+        { error: 'Failed to update password. Please try again.' },
         { status: 500 }
       );
     }

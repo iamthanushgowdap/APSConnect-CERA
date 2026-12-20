@@ -234,10 +234,14 @@ const CERAChat = () => {
 
       console.log('🚀 Sending to API:', requestData);
 
+      const { data: { session } } = await supabase.auth.getSession();
       const response = await fetch('/api/cera/query', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(session?.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : {}),
         },
         body: JSON.stringify(requestData),
       });
