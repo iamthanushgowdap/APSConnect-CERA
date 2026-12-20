@@ -113,8 +113,8 @@ export function EngShell({ children }: { children: React.ReactNode }) {
           >
             <img
               src={SITE_INFO.logoUrl}
-              alt="APS crest"
-              className="h-8 w-8 sm:h-9 sm:w-9 rounded-[6px] object-cover border border-[#E6E3DD] dark:border-[#2A2926] shrink-0"
+              alt="APS College of Engineering logo"
+              className="h-8 w-auto sm:h-9 object-contain shrink-0 brightness-0 dark:brightness-0 dark:invert"
             />
             <span className="inline-flex items-start gap-1 font-display text-lg sm:text-[21px] font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] leading-none whitespace-nowrap py-1">
               <span>APS Engineering</span>
@@ -264,8 +264,8 @@ export function EngShell({ children }: { children: React.ReactNode }) {
               <div className="flex items-center gap-3">
                 <img
                   src={SITE_INFO.logoUrl}
-                  alt="APS crest"
-                  className="h-10 w-10 rounded-[6px] object-cover border border-[#DFDCD5] dark:border-[#2A2926]"
+                  alt="APS College of Engineering logo"
+                  className="h-10 w-auto object-contain shrink-0 brightness-0 dark:brightness-0 dark:invert"
                 />
                 <span className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
                   {SITE_INFO.accreditationLine}

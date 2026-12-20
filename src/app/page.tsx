@@ -301,8 +301,8 @@ export default function EngineeringHomePage() {
           <div className="lg:col-span-3 flex flex-col items-start gap-4">
             <img
               src={SITE_INFO.logoUrl}
-              alt="APS crest"
-              className="h-16 w-16 sm:h-20 sm:w-20 rounded-[10px] object-cover border border-[#E6E3DD] dark:border-[#2C2B27]"
+              alt="APS College of Engineering logo"
+              className="h-20 w-auto sm:h-24 object-contain brightness-0 dark:brightness-0 dark:invert"
             />
             <div>
               <p className="font-display italic text-3xl text-[#121212] dark:text-[#F5F3EE] leading-none">

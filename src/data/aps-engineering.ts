@@ -51,7 +51,7 @@ export const SITE_INFO = {
   heroEyebrow: "VTU · AICTE · NAAC · Since 1997",
   announcement:
     "Admissions open for 2027-28: B.E. in CSE, AI/ML, Cyber Security, ISE and ECE.",
-  logoUrl: "https://eng.apset.co.in/assets/logo.jpg",
+  logoUrl: "/college_logo.png",
   heroImage: {
     src: "https://apset.co.in/assets/eng/classroom.jpg",
     alt: "Classroom lecture at APS College of Engineering",
