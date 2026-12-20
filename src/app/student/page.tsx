@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import type { UserProfile, Semester } from "@/types";
 import { useToast } from "@/hooks/use-toast";
-import { SimpleRotatingSpinner } from "@/components/ui/loading-spinners";
+import { SimpleRotatingSpinner, DefaultSpinner } from "@/components/ui/loading-spinners";
 import { DownloadAppSection } from "@/components/layout/download-app-section";
 import ChatbotButton from "@/components/ui/chatbot-button";
 import { EventsPreview } from "@/components/dashboard/EventsPreview";
@@ -211,8 +211,8 @@ export default function StudentDashboardPage() {
   const { toast } = useToast();
 
   const fetchStudentData = useCallback(async () => {
+    if (authLoading) return;
     if (!authUser) {
-      setPageLoading(false);
       return;
     }
 
@@ -273,8 +273,13 @@ export default function StudentDashboardPage() {
   }, [authUser]);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!authUser) {
+      window.location.assign("/login");
+      return;
+    }
     fetchStudentData();
-  }, [fetchStudentData]);
+  }, [authLoading, authUser, fetchStudentData]);
 
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {
@@ -382,35 +387,11 @@ export default function StudentDashboardPage() {
     );
   }, [searchQuery]);
 
-  if (pageLoading || authLoading) {
+  if (pageLoading || authLoading || !authUser || !studentUser) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center min-h-[calc(100vh-10rem)]">
-        <SimpleRotatingSpinner className="h-12 w-12 text-primary" />
-      </div>
-    );
-  }
-
-  if (!authUser || !studentUser) {
-    return (
-      <div className="container mx-auto px-4 py-8 text-center">
-        <Card className="w-full max-w-md mx-auto shadow-xl">
-          <CardHeader>
-            <CardTitle className="text-destructive text-xl sm:text-2xl">
-              Access Denied
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ShieldCheck className="h-12 w-12 sm:h-16 sm:w-16 text-destructive mx-auto mb-4" />
-            <p className="text-sm sm:text-base text-muted-foreground">
-              You must be logged in to view this page.
-            </p>
-            <Link href="/login">
-              <Button variant="outline" className="mt-6">
-                Go to Login
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto px-4 pt-24 pb-8 flex flex-col justify-center items-center min-h-[calc(100vh-10rem)] gap-3">
+        <DefaultSpinner className="h-8 w-8 text-primary" />
+        <p className="text-sm text-muted-foreground">Loading your dashboard...</p>
       </div>
     );
   }

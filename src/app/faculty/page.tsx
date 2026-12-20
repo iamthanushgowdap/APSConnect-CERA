@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { useAuth, User } from "@/components/auth-provider";
 import { DownloadAppSection } from "@/components/layout/download-app-section";
-import { SimpleRotatingSpinner } from "@/components/ui/loading-spinners";
+import { SimpleRotatingSpinner, DefaultSpinner } from "@/components/ui/loading-spinners";
 import WaveBackground from "@/components/ui/wave-background";
 import ChatbotButton from "@/components/ui/chatbot-button";
 import { EventsPreview } from "@/components/dashboard/EventsPreview";
@@ -178,12 +178,12 @@ export default function FacultyDashboardPage() {
     if (!authLoading) {
       if (authUser && authUser.role === "faculty") {
         setFacultyUser(authUser);
+        setPageLoading(false);
       } else if (authUser && authUser.role !== "faculty") {
         router.push("/dashboard");
       } else if (!authUser) {
         router.push("/login");
       }
-      setPageLoading(false);
     }
   }, [authUser, authLoading, router]);
 
@@ -198,35 +198,11 @@ export default function FacultyDashboardPage() {
     );
   }, [searchQuery]);
 
-  if (pageLoading || authLoading) {
+  if (pageLoading || authLoading || !facultyUser) {
     return (
-      <div className="container mx-auto px-4 pt-24 pb-8 flex justify-center items-center min-h-[60vh]">
-        <SimpleRotatingSpinner className="h-10 w-10 text-primary" />
-      </div>
-    );
-  }
-
-  if (!facultyUser) {
-    return (
-      <div className="container mx-auto px-4 pt-24 pb-8 text-center">
-        <Card className="max-w-md mx-auto shadow-2xl border-destructive">
-          <CardHeader>
-            <CardTitle className="text-destructive text-xl sm:text-2xl">
-              Access Denied
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ShieldCheck className="h-14 w-14 text-destructive mx-auto mb-4" />
-            <p className="text-sm sm:text-base text-muted-foreground">
-              You do not have permission to view this page.
-            </p>
-            <Link href="/dashboard">
-              <Button variant="outline" className="mt-6">
-                Go to Dashboard
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <div className="container mx-auto px-4 pt-24 pb-8 flex flex-col justify-center items-center min-h-[60vh] gap-3">
+        <DefaultSpinner className="h-8 w-8 text-primary" />
+        <p className="text-sm text-muted-foreground">Loading your dashboard...</p>
       </div>
     );
   }
