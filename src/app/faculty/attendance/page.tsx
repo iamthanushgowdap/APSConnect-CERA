@@ -255,15 +255,15 @@ export default function FacultyAttendancePage() {
   }
   
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden">
       {/* Particle background animation */}
       <ParticleBackground />
 
-      <div className="flex justify-between items-center mb-4 relative z-10">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center"><UserCheck className="mr-3 h-7 w-7" /> Mark Attendance</h1>
-        <Button variant="outline" size="icon" onClick={() => router.back()} aria-label="Go back"><ArrowLeft className="h-5 w-5" /></Button>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 relative z-10">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center"><UserCheck className="mr-3 h-6 w-6 sm:h-7 sm:w-7 shrink-0" /> Mark Attendance</h1>
+        <Button variant="outline" size="sm" onClick={() => router.back()} className="gap-1.5 h-8" aria-label="Go back"><ArrowLeft className="h-3.5 w-3.5" /> Back</Button>
       </div>
-      <p className="text-muted-foreground mb-8">Select a subject to mark student attendance for all scheduled periods today, {format(new Date(), "PPP")}.</p>
+      <p className="text-sm sm:text-base text-muted-foreground mb-6 relative z-10">Select a subject to mark student attendance for all scheduled periods today, {format(new Date(), "PPP")}.</p>
       
       <Card className="shadow-lg mb-8 relative z-10">
         <CardHeader>
@@ -308,7 +308,7 @@ export default function FacultyAttendancePage() {
               {facultySubjects.find(s => s.id === selectedSubjectId)?.branch} - {facultySubjects.find(s => s.id === selectedSubjectId)?.semester} | 
               Scheduled Periods Today: {scheduledPeriods.map(p => `Period ${p.period + 1}`).join(', ')}
             </CardDescription>
-            <div className="flex gap-2 pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
                 <Button 
                   size="sm" 
                   variant="outline" 
@@ -327,15 +327,17 @@ export default function FacultyAttendancePage() {
                 </Button>
             </div>
           </CardHeader>
-          <CardContent>
-            <Table>
+          <CardContent className="px-3 sm:px-6">
+            <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+            <Table className="min-w-[520px]">
               <TableHeader><TableRow><TableHead>USN</TableHead><TableHead>Name</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {classStudents.length > 0 ? classStudents.map(({ student, status, saved }) => (
                   <TableRow key={student.id}>
-                    <TableCell>{student.student_id || 'N/A'}</TableCell>
-                    <TableCell>{student.full_name}</TableCell>
-                    <TableCell className="flex justify-center items-center gap-4">
+                    <TableCell className="font-mono text-xs sm:text-sm whitespace-nowrap">{student.student_id || 'N/A'}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{student.full_name}</TableCell>
+                    <TableCell>
+                      <div className="flex justify-center items-center gap-2">
                         <Button 
                           onClick={() => handleStatusChange(student.id, 'present')} 
                           variant={status === 'present' ? 'default' : 'outline'} 
@@ -352,7 +354,8 @@ export default function FacultyAttendancePage() {
                         >
                           Absent
                         </Button>
-                        {saved && <span className="text-xs text-muted-foreground ml-2">✓ Saved</span>}
+                        {saved && <span className="text-xs text-muted-foreground ml-1 whitespace-nowrap">✓ Saved</span>}
+                      </div>
                     </TableCell>
                   </TableRow>
                 )) : (
@@ -360,8 +363,9 @@ export default function FacultyAttendancePage() {
                 )}
               </TableBody>
             </Table>
+            </div>
             <div className="mt-6 flex justify-end">
-              <Button onClick={saveAttendance} disabled={isSaving || classStudents.length === 0}>
+              <Button onClick={saveAttendance} disabled={isSaving || classStudents.length === 0} className="w-full sm:w-auto">
                 {isSaving ? <SimpleRotatingSpinner className="mr-2" /> : <Save className="mr-2 h-4 w-4"/>}
                 Save Attendance
               </Button>

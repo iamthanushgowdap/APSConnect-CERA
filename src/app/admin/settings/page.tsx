@@ -70,7 +70,7 @@ export default function AdminSettingsPage() {
       const { data, error } = await supabase
         .from('site_settings')
         .select('*')
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error('Error loading from Supabase:', error);
@@ -117,7 +117,7 @@ export default function AdminSettingsPage() {
         .update(record)
         .eq('id', '00000000-0000-0000-0000-000000000000')
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error('Error saving to Supabase:', error);
@@ -233,7 +233,7 @@ export default function AdminSettingsPage() {
 
   if (pageLoading || authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center min-h-[calc(100vh-10rem)]">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl flex justify-center items-center min-h-[calc(100vh-10rem)]">
         <SimpleRotatingSpinner className="h-12 w-12 text-primary" />
       </div>
     );
@@ -241,7 +241,7 @@ export default function AdminSettingsPage() {
 
   if (!user || user.role !== 'admin') {
     return (
-      <div className="container mx-auto px-4 py-8 text-center">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl text-center">
         <Card className="max-w-md mx-auto shadow-lg">
           <CardHeader>
             <CardTitle className="text-destructive text-xl sm:text-2xl">Access Denied</CardTitle>
@@ -257,7 +257,7 @@ export default function AdminSettingsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl space-y-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Settings className="h-8 w-8 text-primary" />

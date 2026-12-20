@@ -210,7 +210,7 @@ export default function AdminStudyMaterialsPage() {
 
   if (pageLoading || authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center min-h-[calc(100vh-10rem)]">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl flex justify-center items-center min-h-[calc(100vh-10rem)]">
         <SimpleRotatingSpinner className="h-12 w-12 text-primary" />
       </div>
     );
@@ -218,7 +218,7 @@ export default function AdminStudyMaterialsPage() {
 
   if (!user || (user.role !== 'admin' && user.role !== 'faculty' && user.role !== 'student' && user.role !== 'alumni')) {
     return (
-      <div className="container mx-auto px-4 py-8 text-center">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl text-center">
         <Card className="max-w-md mx-auto shadow-lg">
           <CardHeader><CardTitle className="text-destructive text-xl sm:text-2xl">Access Denied</CardTitle></CardHeader>
           <CardContent>
@@ -232,7 +232,7 @@ export default function AdminStudyMaterialsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center">
             <BookOpen className="mr-3 h-7 w-7" /> Study Material Management

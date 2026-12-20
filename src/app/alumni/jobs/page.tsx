@@ -177,7 +177,7 @@ export default function AlumniJobsPage() {
         .from('user_profiles')
         .select('role, full_name, email')
         .eq('id', authUser!.uid)
-        .single();
+        .maybeSingle();
 
       console.log('Profile data:', profile);
       console.log('Profile error:', error);
@@ -260,7 +260,7 @@ export default function AlumniJobsPage() {
         .from('user_profiles')
         .select('full_name, email')
         .eq('id', authUser.uid)
-        .single();
+        .maybeSingle();
 
       if (!profile) {
         toast({
@@ -508,14 +508,14 @@ export default function AlumniJobsPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center min-h-screen">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl flex justify-center items-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl">
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between">

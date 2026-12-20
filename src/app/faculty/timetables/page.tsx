@@ -68,7 +68,7 @@ export default function FacultyTimetablePage() {
 
   if (pageLoading || authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center min-h-[calc(100vh-10rem)]">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl flex justify-center items-center min-h-[calc(100vh-10rem)]">
         <SimpleRotatingSpinner className="h-12 w-12 text-primary" />
       </div>
     );
@@ -76,7 +76,7 @@ export default function FacultyTimetablePage() {
 
   if (!user || user.role !== 'faculty') {
     return (
-      <div className="container mx-auto px-4 py-8 text-center">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl text-center">
         <Card className="max-w-md mx-auto shadow-lg">
           <CardHeader><CardTitle className="text-destructive text-xl sm:text-2xl">Access Denied</CardTitle></CardHeader>
           <CardContent>
@@ -91,7 +91,7 @@ export default function FacultyTimetablePage() {
   
   if (!facultyBranches || facultyBranches.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl">
         <Card className="max-w-lg mx-auto shadow-lg">
           <CardHeader>
             <CardTitle className="text-primary text-xl sm:text-2xl flex items-center">
@@ -112,7 +112,7 @@ export default function FacultyTimetablePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden">
       {/* Particle background animation */}
       <ParticleBackground />
 

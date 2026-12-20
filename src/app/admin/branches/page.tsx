@@ -162,25 +162,25 @@ export default function BranchManagementPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden">
       {/* Particle background animation */}
       <ParticleBackground />
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4 relative z-10">
-        <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => router.back()} aria-label="Go back">
-                <ArrowLeft className="h-5 w-5" />
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 relative z-10">
+        <div className="flex items-start sm:items-center gap-3">
+            <Button variant="outline" size="icon" onClick={() => router.back()} aria-label="Go back" className="shrink-0">
+                <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center">
-                    <BarChart3 className="mr-3 h-7 w-7" /> Branch Management
+                    <BarChart3 className="mr-2.5 h-6 w-6 sm:h-7 sm:w-7 shrink-0" /> Branch Management
                 </h1>
-                <p className="text-sm sm:text-base text-muted-foreground">Define and manage college branches and view associated faculty.</p>
+                <p className="text-xs sm:text-sm md:text-base text-muted-foreground">Define and manage college branches and view associated faculty.</p>
             </div>
         </div>
         <Dialog open={isAddBranchDialogOpen} onOpenChange={setIsAddBranchDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <PlusCircle className="mr-2 h-4 w-4" /> Add New Branch
             </Button>
           </DialogTrigger>
@@ -247,7 +247,8 @@ export default function BranchManagementPage() {
                   <CardContent className="px-4 pb-4">
                     <h4 className="text-sm font-semibold text-muted-foreground mb-2">Associated Faculty ({getFacultyForBranch(branch).length}):</h4>
                     {getFacultyForBranch(branch).length > 0 ? (
-                      <Table>
+                      <div className="overflow-x-auto">
+                      <Table className="min-w-[500px]">
                         <TableHeader>
                           <TableRow>
                             <TableHead className="w-[40%]">Name</TableHead>
@@ -259,12 +260,13 @@ export default function BranchManagementPage() {
                           {getFacultyForBranch(branch).map(faculty => (
                             <TableRow key={faculty.id}>
                               <TableCell>{faculty.full_name || 'N/A'}</TableCell>
-                              <TableCell>{faculty.email}</TableCell>
+                              <TableCell className="break-all">{faculty.email}</TableCell>
                               <TableCell>{faculty.faculty_title || <Badge variant="outline">Not Set</Badge>}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
                       </Table>
+                      </div>
                     ) : (
                       <p className="text-xs text-muted-foreground">No faculty members are currently assigned to this branch.</p>
                     )}

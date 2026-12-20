@@ -34,7 +34,7 @@ export default function FacultyUserManagementPage() {
 
   if (pageLoading || authLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 relative overflow-hidden">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden">
         {/* Particle background animation */}
         <ParticleBackground />
 
@@ -47,7 +47,7 @@ export default function FacultyUserManagementPage() {
 
   if (!isAuthorized || !actor) {
     return (
-      <div className="container mx-auto px-4 py-8 text-center">
+      <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl text-center">
         <Card className="max-w-md mx-auto shadow-lg">
           <CardHeader>
             <CardTitle className="text-destructive text-xl sm:text-2xl">Access Denied</CardTitle>
@@ -73,7 +73,7 @@ export default function FacultyUserManagementPage() {
     : 'N/A';
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
+    <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl relative overflow-hidden">
       {/* Particle background animation */}
       <ParticleBackground />
 
