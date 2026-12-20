@@ -17,18 +17,18 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
   const showImage = Boolean(member.photoUrl) && !imgFailed;
 
   return (
-    <article className="flex flex-col border border-slate-200 dark:border-slate-800 rounded-[6px] bg-white dark:bg-[#111820] overflow-hidden">
-      <div className="aspect-[4/5] w-full bg-slate-100 dark:bg-slate-800/60 overflow-hidden flex items-center justify-center">
+    <article className="group flex flex-col border border-[#E6E3DD] dark:border-[#2A2926] rounded-[10px] bg-white dark:bg-[#171614] overflow-hidden transition-colors hover:border-[#141414]/40 dark:hover:border-[#F5F3EE]/40">
+      <div className="aspect-[4/5] w-full bg-[#EFECE6] dark:bg-[#22211E] overflow-hidden flex items-center justify-center">
         {showImage ? (
           <img
             src={member.photoUrl}
             alt={member.name}
             loading="lazy"
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover object-top"
+            className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : (
-          <span className="text-2xl font-mono font-semibold tracking-tight text-slate-500 dark:text-slate-400">
+          <span className="font-display italic text-3xl text-[#6F6E6A] dark:text-[#A3A19B]">
             {getInitials(member.name)}
           </span>
         )}
@@ -36,11 +36,11 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+          <h3 className="text-sm font-medium text-[#121212] dark:text-[#F5F3EE] leading-snug">
             {member.name}
           </h3>
           {member.designation && (
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-snug">
+            <p className="mt-1 text-xs text-[#6F6E6A] dark:text-[#A3A19B] leading-snug">
               {member.designation}
             </p>
           )}
@@ -51,9 +51,9 @@ export function FacultyCard({ member }: { member: EngFacultyMember }) {
             href={member.profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs font-medium text-[#1E3A5F] dark:text-[#60A5FA] hover:underline"
+            className="inline-flex items-center justify-between gap-2 pt-2.5 border-t border-[#EFECE6] dark:border-[#262522] text-xs font-medium text-[#121212] dark:text-[#F5F3EE] hover:opacity-70 transition-opacity"
           >
-            Profile PDF
+            <span>Profile PDF</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           </a>
         )}

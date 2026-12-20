@@ -1,5 +1,5 @@
 ﻿import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Inter, Newsreader } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { NewNavbar } from '@/components/layout/new-navbar';
@@ -20,6 +20,19 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+});
+
+const inter = Inter({
+  variable: '--font-inter',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+});
+
+const newsreader = Newsreader({
+  variable: '--font-newsreader',
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
+  weight: ['400', '500', '600'],
 });
 
 // Simplified metadata to address potential SSR issues
@@ -61,7 +74,7 @@ export default function RootLayout({
           suppressHydrationWarning={true}
         />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen bg-background text-foreground`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${newsreader.variable} antialiased flex flex-col min-h-screen bg-background text-foreground`}>
         <AppErrorBoundary>
           <AuthProvider>
             <StorageInitializer />

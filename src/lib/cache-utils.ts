@@ -76,16 +76,7 @@ export async function cachedFetch<T>(
 
 // Preload critical resources
 export function preloadCriticalResources() {
-  // Preload critical fonts
-  if (typeof document !== 'undefined') {
-    const fontLink = document.createElement('link');
-    fontLink.rel = 'preload';
-    fontLink.href = '/fonts/geist-sans.woff2';
-    fontLink.as = 'font';
-    fontLink.type = 'font/woff2';
-    fontLink.crossOrigin = 'anonymous';
-    document.head.appendChild(fontLink);
-  }
+  // Fonts are loaded and preloaded automatically by next/font/google in layout.tsx.
 }
 
 // Image optimization utilities

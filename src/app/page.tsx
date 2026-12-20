@@ -1,84 +1,54 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { EngShell } from "@/components/engineering/eng-shell";
+import { OrbitEngineeringHero } from "@/components/engineering/orbit-eng-hero";
 import {
-  CampusGalleryStrip,
-  HeroParallaxFrame,
+  OutcomesInkChapter,
   RevealBlock,
+  StickyGalleryShowcase,
 } from "@/components/engineering/eng-motion";
 import {
   AT_A_GLANCE,
   CAMPUS_GALLERY,
+  DEPARTMENTS,
   HOME_PROGRAMMES,
+  NAAC_DATA,
   SITE_INFO,
   WHY_APS,
 } from "@/data/aps-engineering";
 
+const DEPT_TABS = [
+  "Undergraduate Engineering",
+  "Postgraduate",
+  "Sciences & Humanities",
+  "Centres",
+] as const;
+
 export default function EngineeringHomePage() {
+  const [activeDeptTab, setActiveDeptTab] =
+    useState<(typeof DEPT_TABS)[number]>("Undergraduate Engineering");
+
+  const filteredDepts = useMemo(
+    () => DEPARTMENTS.filter((d) => d.category === activeDeptTab),
+    [activeDeptTab]
+  );
+
+  const featuredProg = HOME_PROGRAMMES[0];
+  const secondaryProgs = HOME_PROGRAMMES.slice(1);
+
   return (
     <EngShell>
-      {/* Hero: Asymmetric split, fits comfortably above the fold */}
-      <section
-        id="top"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <RevealBlock y={14}>
-              <p className="text-xs font-mono text-[#1E3A5F] dark:text-[#60A5FA] uppercase tracking-[0.16em]">
-                {SITE_INFO.heroEyebrow}
-              </p>
-            </RevealBlock>
+      {/* 1. Responsive 3D Orbit Editorial Hero */}
+      <OrbitEngineeringHero />
 
-            <RevealBlock delay={0.05} y={18}>
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight leading-[1.08] text-slate-900 dark:text-slate-100">
-                {SITE_INFO.heroTitle}
-              </h1>
-            </RevealBlock>
-
-            <RevealBlock delay={0.1} y={16}>
-              <p className="text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300 max-w-[56ch]">
-                {SITE_INFO.heroSubtext}
-              </p>
-            </RevealBlock>
-
-            <RevealBlock delay={0.15} y={12}>
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                <a
-                  href="#programmes"
-                  className="inline-flex items-center justify-center h-11 px-6 rounded-[4px] bg-[#1E3A5F] dark:bg-[#60A5FA] text-white dark:text-[#0B1016] text-sm font-medium whitespace-nowrap hover:opacity-90 active:scale-[0.98] transition"
-                >
-                  Explore programmes
-                  <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.5} />
-                </a>
-                <a
-                  href="#contact"
-                  className="inline-flex items-center justify-center h-11 px-6 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111820] text-slate-900 dark:text-slate-100 text-sm font-medium whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98] transition"
-                >
-                  Admission enquiry
-                </a>
-              </div>
-            </RevealBlock>
-          </div>
-
-          <div className="lg:col-span-6">
-            <RevealBlock delay={0.12} y={24}>
-              <HeroParallaxFrame
-                src={SITE_INFO.heroImage.src}
-                alt={SITE_INFO.heroImage.alt}
-              />
-            </RevealBlock>
-          </div>
-        </div>
-      </section>
-
-      {/* At a glance: 4-cell ruled institutional strip */}
+      {/* 2. Editorial Facts Strip (exact AT_A_GLANCE metrics) */}
       <section
         aria-label="At a glance"
-        className="border-y border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111820]"
+        className="border-b border-[#E6E3DD] dark:border-[#242320] bg-white dark:bg-[#141413]"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 lg:grid-cols-4">
@@ -86,16 +56,16 @@ export default function EngineeringHomePage() {
               <RevealBlock
                 key={stat.label}
                 delay={idx * 0.05}
-                className={`py-8 sm:py-10 border-slate-200 dark:border-slate-800 ${
-                  idx % 2 === 1 ? "border-l pl-5 sm:pl-6" : "pr-5 sm:pr-6"
+                className={`py-7 sm:py-9 border-[#E6E3DD] dark:border-[#242320] ${
+                  idx % 2 === 1 ? "border-l pl-5 sm:pl-7" : "pr-5 sm:pr-7"
                 } ${idx >= 2 ? "border-t lg:border-t-0" : ""} ${
                   idx > 0 ? "lg:border-l lg:pl-8" : "lg:pl-0"
                 } ${idx < 3 ? "lg:pr-8" : "lg:pr-0"}`}
               >
-                <p className="text-3xl sm:text-4xl font-semibold font-mono tabular-nums tracking-tight text-slate-900 dark:text-slate-100">
+                <p className="font-display italic text-3xl sm:text-4xl lg:text-[2.75rem] font-normal tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] tabular-nums leading-none">
                   {stat.value}
                 </p>
-                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                <p className="mt-2 text-xs sm:text-sm text-[#6F6E6A] dark:text-[#A3A19B]">
                   {stat.label}
                 </p>
               </RevealBlock>
@@ -104,187 +74,305 @@ export default function EngineeringHomePage() {
         </div>
       </section>
 
-      {/* Undergraduate engineering programmes: clean editorial ledger */}
+      {/* 3. Asymmetric Magazine Bento Showcase for 5 B.E. Programmes */}
       <section
         id="programmes"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24 lg:py-28"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28"
       >
-        <RevealBlock className="max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Undergraduate engineering programmes
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            Five B.E. branches offered on the Anantha Gnana Gangothri campus under Visvesvaraya Technological University.
-          </p>
-        </RevealBlock>
-
-        <div className="mt-12 border-t border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
-          {HOME_PROGRAMMES.map((prog, idx) => (
-            <RevealBlock key={prog.href} delay={idx * 0.04}>
-              <Link
-                href={prog.href as any}
-                className="group grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 py-7 sm:py-8 items-start md:items-center transition-colors hover:bg-white dark:hover:bg-[#111820] -mx-3 px-3 sm:-mx-4 sm:px-4 rounded-[4px]"
-              >
-                <div className="md:col-span-2">
-                  <span className="inline-block font-mono text-xs font-medium px-2.5 py-1 rounded-[4px] border border-slate-300 dark:border-slate-700 text-[#1E3A5F] dark:text-[#60A5FA] bg-white dark:bg-[#0B1016]">
-                    {prog.tag}
-                  </span>
-                </div>
-                <div className="md:col-span-4">
-                  <h3 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100 group-hover:text-[#1E3A5F] dark:group-hover:text-[#60A5FA] transition-colors">
-                    {prog.name}
-                  </h3>
-                </div>
-                <div className="md:col-span-5">
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {prog.description}
-                  </p>
-                </div>
-                <div className="md:col-span-1 flex md:justify-end">
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-[#1E3A5F] dark:text-[#60A5FA] whitespace-nowrap">
-                    Visit
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                      strokeWidth={1.5}
-                    />
-                  </span>
-                </div>
-              </Link>
-            </RevealBlock>
-          ))}
-        </div>
-
-        <RevealBlock className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
-          <Link
-            href="/departments"
-            className="inline-flex items-center justify-center h-10 px-5 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111820] text-sm font-medium text-slate-900 dark:text-slate-100 hover:border-[#1E3A5F] dark:hover:border-[#60A5FA] transition-colors whitespace-nowrap"
-          >
-            View all 11 departments
-            <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.5} />
-          </Link>
-          <Link
-            href="/naac"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1E3A5F] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
-          >
-            NAAC &amp; IQAC accreditation records
-            <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-          </Link>
-        </RevealBlock>
-      </section>
-
-      {/* Why APS: 2x2 architectural layout */}
-      <section
-        id="why"
-        className="border-t border-slate-200 dark:border-slate-800 bg-[#F1F3F5] dark:bg-[#0D131B] py-20 sm:py-24 lg:py-28"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <RevealBlock className="max-w-xl">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              Built for outcomes
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#E6E3DD] dark:border-[#262522]">
+          <RevealBlock className="space-y-3 max-w-2xl">
+            <div className="flex items-center gap-3 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+              <span className="h-[1px] w-7 bg-[#141414] dark:bg-[#F5F3EE]" />
+              <span>Undergraduate Engineering</span>
+            </div>
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.04em] leading-[1.02] text-[#121212] dark:text-[#F5F3EE]">
+              Five branches. <em className="italic font-normal">One campus.</em>
             </h2>
           </RevealBlock>
 
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-[6px] overflow-hidden">
-            {WHY_APS.map((item, idx) => (
-              <RevealBlock
-                key={item.title}
-                delay={idx * 0.05}
-                className="bg-white dark:bg-[#111820] p-7 sm:p-10"
-              >
-                <p className="text-xs font-mono text-slate-400 dark:text-slate-500">
-                  {String(idx + 1).padStart(2, "0")}
-                </p>
-                <h3 className="mt-4 text-lg sm:text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-[44ch]">
-                  {item.description}
-                </p>
+          <RevealBlock delay={0.08}>
+            <Link
+              href="/departments"
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-[8px] border border-[#D8D4CC] dark:border-[#2E2D29] bg-white dark:bg-[#171614] text-sm font-medium text-[#121212] dark:text-[#F5F3EE] hover:border-[#141414] dark:hover:border-[#F5F3EE] transition-colors whitespace-nowrap"
+            >
+              View all 11 departments
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </RevealBlock>
+        </div>
+
+        {/* Asymmetric Bento Grid */}
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Featured CSE Card spanning 7 cols */}
+          <RevealBlock className="lg:col-span-7">
+            <Link
+              href={featuredProg.href as any}
+              className="group h-full flex flex-col justify-between overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614] transition-colors hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45"
+            >
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ECE9E2] dark:bg-[#22211E]">
+                <img
+                  src="https://apset.co.in/assets/eng/cse-lab-2.jpg"
+                  alt="Computer Science & Engineering lab session"
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                />
+                <span className="absolute left-4 top-4 font-mono text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#FBFAF7]/95 text-[#121212] border border-[#E6E3DD]">
+                  01 · {featuredProg.tag}
+                </span>
+              </div>
+
+              <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                <div className="space-y-2.5 max-w-md">
+                  <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] leading-tight">
+                    {featuredProg.name}
+                  </h3>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+                    {featuredProg.description}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#121212] dark:text-[#F5F3EE] whitespace-nowrap shrink-0">
+                  Explore
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    strokeWidth={1.6}
+                  />
+                </span>
+              </div>
+            </Link>
+          </RevealBlock>
+
+          {/* 4 Remaining B.E. Branches in balanced 2x2 Bento stack spanning 5 cols */}
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
+            {secondaryProgs.map((prog, idx) => (
+              <RevealBlock key={prog.href} delay={(idx + 1) * 0.05} className="h-full">
+                <Link
+                  href={prog.href as any}
+                  className="group h-full flex flex-col justify-between p-6 rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614] transition-colors hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] text-[#121212] dark:text-[#F5F3EE] border border-[#E6E3DD] dark:border-[#32312D]">
+                        {prog.tag}
+                      </span>
+                      <span className="font-display italic text-xl text-[#8B8A87] leading-none">
+                        0{idx + 2}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-xl font-medium tracking-[-0.025em] leading-snug text-[#121212] dark:text-[#F5F3EE]">
+                      {prog.name}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+                      {prog.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-3 border-t border-[#F0EDE7] dark:border-[#242320] flex items-center justify-between text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
+                    <span>View branch</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      strokeWidth={1.6}
+                    />
+                  </div>
+                </Link>
               </RevealBlock>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Campus Gallery: GSAP ScrollTrigger horizontal pan on desktop, grid on mobile/tablet */}
-      <section id="gallery">
-        <CampusGalleryStrip photos={CAMPUS_GALLERY} />
+      {/* 4. Interactive All-11-Departments Explorer Strip */}
+      <section className="border-t border-[#E6E3DD] dark:border-[#242320] bg-[#F4F2ED]/60 dark:bg-[#131312] py-16 sm:py-22">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                Directory index
+              </p>
+              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-medium tracking-[-0.035em] text-[#121212] dark:text-[#F5F3EE]">
+                All <em className="italic font-normal">11 departments.</em>
+              </h2>
+            </div>
+
+            {/* Animated Underline Category Tabs */}
+            <div
+              role="tablist"
+              aria-label="Filter departments"
+              className="flex items-center gap-5 overflow-x-auto pb-1 border-b border-[#DEDAD2] dark:border-[#2A2926] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {DEPT_TABS.map((tab) => {
+                const active = activeDeptTab === tab;
+                const shortLabel =
+                  tab === "Undergraduate Engineering"
+                    ? "Undergraduate"
+                    : tab === "Sciences & Humanities"
+                      ? "Sciences"
+                      : tab;
+                return (
+                  <button
+                    key={tab}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    onClick={() => setActiveDeptTab(tab)}
+                    className={`relative pb-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                      active
+                        ? "text-[#121212] dark:text-[#F5F3EE]"
+                        : "text-[#6F6E6A] dark:text-[#A3A19B] hover:text-[#121212] dark:hover:text-[#F5F3EE]"
+                    }`}
+                  >
+                    {shortLabel}
+                    {active && (
+                      <motion.span
+                        layoutId="home-dept-underline"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        className="absolute left-0 right-0 -bottom-px h-[2px] bg-[#141414] dark:bg-[#F5F3EE]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeDeptTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            >
+              {filteredDepts.map((dept) => (
+                <Link
+                  key={dept.slug}
+                  href={`/departments/${dept.slug}` as any}
+                  className="group flex flex-col justify-between p-5 rounded-[10px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#181816] hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45 transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                      <span>{dept.shortName}</span>
+                      {dept.stats[0] && (
+                        <span>
+                          {dept.stats[0].label === "Established"
+                            ? `Est. ${dept.stats[0].value}`
+                            : `${dept.stats[0].value} ${dept.stats[0].label}`}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
+                      {dept.name}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B] line-clamp-2">
+                      {dept.summary}
+                    </p>
+                  </div>
+
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
+                    Open department
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
+                      strokeWidth={1.6}
+                    />
+                  </span>
+                </Link>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </section>
 
-      {/* Founder & Heritage Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <RevealBlock className="border border-slate-200 dark:border-slate-800 rounded-[6px] bg-white dark:bg-[#111820] p-6 sm:p-10 flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
-          <img
-            src={SITE_INFO.logoUrl}
-            alt="APS crest"
-            className="h-16 w-16 sm:h-20 sm:w-20 rounded-[6px] object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-          />
-          <div className="space-y-3 flex-1">
-            <p className="text-base sm:text-lg leading-relaxed text-slate-800 dark:text-slate-200 max-w-[68ch]">
+      {/* 5. High-Contrast Ink Chapter: Built for Outcomes + NAAC Snapshot */}
+      <section id="why">
+        <OutcomesInkChapter items={WHY_APS} naacStats={NAAC_DATA.stats} />
+      </section>
+
+      {/* 6. Split-Screen Sticky Campus Gallery */}
+      <section
+        id="gallery"
+        className="bg-[#FBFAF7] dark:bg-[#10100F] border-b border-[#E6E3DD] dark:border-[#242320]"
+      >
+        <StickyGalleryShowcase photos={CAMPUS_GALLERY} />
+      </section>
+
+      {/* 7. Founder Heritage Editorial Spread */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
+        <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center border border-[#E6E3DD] dark:border-[#2A2926] rounded-[16px] bg-white dark:bg-[#161614] p-7 sm:p-12 lg:p-14">
+          <div className="lg:col-span-3 flex flex-col items-start gap-4">
+            <img
+              src={SITE_INFO.logoUrl}
+              alt="APS crest"
+              className="h-16 w-16 sm:h-20 sm:w-20 rounded-[10px] object-cover border border-[#E6E3DD] dark:border-[#2C2B27]"
+            />
+            <div>
+              <p className="font-display italic text-3xl text-[#121212] dark:text-[#F5F3EE] leading-none">
+                Since 1935
+              </p>
+              <p className="mt-1.5 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                Acharya Patashala
+              </p>
+            </div>
+          </div>
+
+          <div className="lg:col-span-9 space-y-6 lg:border-l lg:border-[#E6E3DD] lg:dark:border-[#2A2926] lg:pl-12">
+            <blockquote className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] leading-[1.28] tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE]">
               {SITE_INFO.heritageText}
-            </p>
+            </blockquote>
             <a
               href={SITE_INFO.founderUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#1E3A5F] dark:text-[#60A5FA] hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#121212] dark:text-[#F5F3EE] underline underline-offset-4 decoration-[#121212]/30 dark:decoration-white/30 hover:decoration-current transition"
             >
               The founder&apos;s story
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+              <ArrowUpRight className="h-4 w-4" strokeWidth={1.6} />
             </a>
           </div>
         </RevealBlock>
       </section>
 
-      {/* Contact & Campus Map */}
+      {/* 8. Campus Visit & Map */}
       <section
         id="contact"
-        className="border-t border-slate-200 dark:border-slate-800 bg-[#F1F3F5] dark:bg-[#0D131B] py-20 sm:py-24"
+        className="border-t border-[#E6E3DD] dark:border-[#242320] bg-white dark:bg-[#141413] py-20 sm:py-24"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <RevealBlock className="lg:col-span-5 space-y-6">
-              <div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-                  Join APS College of Engineering
+            <RevealBlock className="lg:col-span-5 space-y-7">
+              <div className="space-y-3">
+                <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                  Visit the campus
+                </p>
+                <h2 className="font-display text-4xl sm:text-5xl font-medium tracking-[-0.04em] leading-[1.03] text-[#121212] dark:text-[#F5F3EE]">
+                  Join APS College <em className="italic font-normal">of Engineering.</em>
                 </h2>
               </div>
 
-              <div className="space-y-4 text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                <div className="flex items-start gap-3">
-                  <MapPin
-                    className="h-5 w-5 shrink-0 mt-0.5 text-[#1E3A5F] dark:text-[#60A5FA]"
-                    strokeWidth={1.5}
-                  />
-                  <p className="leading-relaxed">{SITE_INFO.address}</p>
+              <div className="divide-y divide-[#ECE9E2] dark:divide-[#262522] border-y border-[#ECE9E2] dark:border-[#262522] text-sm sm:text-[15px]">
+                <div className="py-4 flex items-start gap-3">
+                  <MapPin className="h-4 w-4 shrink-0 mt-1 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+                  <p className="leading-relaxed text-[#4A4945] dark:text-[#B5B2AB]">
+                    {SITE_INFO.address}
+                  </p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Phone
-                    className="h-5 w-5 shrink-0 text-[#1E3A5F] dark:text-[#60A5FA]"
-                    strokeWidth={1.5}
-                  />
-                  <a href={SITE_INFO.phoneHref} className="hover:underline">
+                <div className="py-4 flex items-center gap-3">
+                  <Phone className="h-4 w-4 shrink-0 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+                  <a href={SITE_INFO.phoneHref} className="text-[#121212] dark:text-[#F5F3EE] hover:underline">
                     {SITE_INFO.phone}
                   </a>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Mail
-                    className="h-5 w-5 shrink-0 text-[#1E3A5F] dark:text-[#60A5FA]"
-                    strokeWidth={1.5}
-                  />
-                  <a
-                    href={SITE_INFO.emailHref}
-                    className="hover:underline break-all"
-                  >
+                <div className="py-4 flex items-center gap-3">
+                  <Mail className="h-4 w-4 shrink-0 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+                  <a href={SITE_INFO.emailHref} className="text-[#121212] dark:text-[#F5F3EE] hover:underline break-all">
                     {SITE_INFO.email}
                   </a>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <a
                   href={SITE_INFO.emailHref}
-                  className="inline-flex items-center justify-center h-11 px-6 rounded-[4px] bg-[#1E3A5F] dark:bg-[#60A5FA] text-white dark:text-[#0B1016] text-sm font-medium whitespace-nowrap hover:opacity-90 active:scale-[0.98] transition"
+                  className="inline-flex items-center justify-center h-11 px-6 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-sm font-medium whitespace-nowrap hover:opacity-90 active:scale-[0.98] transition"
                 >
                   Email us
                 </a>
@@ -292,21 +380,23 @@ export default function EngineeringHomePage() {
                   href={SITE_INFO.directionsHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center h-11 px-6 rounded-[4px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111820] text-slate-900 dark:text-slate-100 text-sm font-medium whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.98] transition"
+                  className="inline-flex items-center justify-center gap-1.5 h-11 px-6 rounded-[8px] border border-[#D8D4CC] dark:border-[#32312D] bg-[#FBFAF7] dark:bg-[#1A1917] text-[#121212] dark:text-[#F5F3EE] text-sm font-medium whitespace-nowrap hover:bg-[#F1EFEA] dark:hover:bg-[#242320] active:scale-[0.98] transition"
                 >
                   Get directions
-                  <ArrowUpRight className="ml-2 h-4 w-4" strokeWidth={1.5} />
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
                 </a>
               </div>
             </RevealBlock>
 
             <RevealBlock delay={0.1} className="lg:col-span-7">
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-900">
+              <div className="aspect-[16/10] w-full overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#EFECE6] dark:bg-[#1E1E1B]">
                 <iframe
                   title="APS College of Engineering Campus Map"
                   src={SITE_INFO.mapEmbedUrl}
                   loading="lazy"
+                  allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
+                  style={{ backgroundColor: "#EFECE6" }}
                   className="h-full w-full border-0"
                 />
               </div>

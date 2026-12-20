@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import {
   motion,
   useReducedMotion,
@@ -8,22 +10,16 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 /**
- * Crisp 2px reading progress indicator pinned below the top viewport edge.
+ * Crisp 2px reading progress rule pinned to the top viewport edge.
  * Transform-only (scaleX) via Motion useScroll + useSpring.
  */
 export function ScrollProgressRule() {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 30,
+    stiffness: 200,
+    damping: 32,
     restDelta: 0.001,
   });
 
@@ -31,98 +27,53 @@ export function ScrollProgressRule() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 z-[70] h-[2px] origin-left bg-[#1E3A5F] dark:bg-[#60A5FA] pointer-events-none"
+      className="fixed top-0 left-0 right-0 z-[80] h-[2px] origin-left bg-[#141414] dark:bg-[#F5F3EE] pointer-events-none"
     />
   );
 }
 
 /**
- * Quiet editorial scroll-reveal block.
- * Honors prefers-reduced-motion automatically.
+ * Editorial reveal block with subtle lift and fade.
+ * Honors prefers-reduced-motion automatically and never stays hidden after scrolling into view.
  */
 export function RevealBlock({
   children,
   delay = 0,
   className = "",
-  y = 20,
+  y = 18,
+  id,
 }: {
   children: React.ReactNode;
   delay?: number;
   className?: string;
   y?: number;
+  id?: string;
 }) {
   const reduce = useReducedMotion();
 
   if (reduce) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div id={id} className={className}>
+        {children}
+      </div>
+    );
   }
 
   return (
     <motion.div
+      id={id}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.12 }}
       transition={{
-        duration: 0.55,
+        duration: 0.65,
         delay,
-        ease: [0.16, 1, 0.3, 1],
+        ease: [0.22, 1, 0.36, 1],
       }}
       className={className}
     >
       {children}
     </motion.div>
-  );
-}
-
-/**
- * Subtle scroll-linked parallax frame for the hero classroom photograph.
- * Attached to a non-sticky wrapper ref for smooth compositor-only motion.
- */
-export function HeroParallaxFrame({
-  src,
-  alt,
-  caption,
-}: {
-  src: string;
-  alt: string;
-  caption?: string;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"],
-  });
-
-  const imageY = useTransform(scrollYProgress, [0, 1], ["0%", "8%"]);
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1.02, 1.08]);
-
-  return (
-    <figure ref={containerRef} className="w-full">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-900">
-        {reduce ? (
-          <img
-            src={src}
-            alt={alt}
-            loading="eager"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <motion.img
-            src={src}
-            alt={alt}
-            loading="eager"
-            style={{ y: imageY, scale: imageScale }}
-            className="h-full w-full object-cover will-change-transform"
-          />
-        )}
-      </div>
-      {caption && (
-        <figcaption className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-          {caption}
-        </figcaption>
-      )}
-    </figure>
   );
 }
 
@@ -133,90 +84,310 @@ export interface GalleryPhoto {
 }
 
 /**
- * GSAP ScrollTrigger horizontal gallery track on laptop/desktop (>= 1024px).
- * Gracefully degrades to a responsive grid/snap strip on mobile, tablet,
- * and whenever prefers-reduced-motion is active.
+ * Split-screen sticky editorial gallery showcase.
+ * Desktop: sticky left Newsreader heading + live counter synchronized to vertical parallax photos on the right.
+ * Tablet / Mobile: crisp horizontal snap-scrolling filmstrip with caption cards.
  */
-export function CampusGalleryStrip({ photos }: { photos: GalleryPhoto[] }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+export function StickyGalleryShowcase({ photos }: { photos: GalleryPhoto[] }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (reduce || !wrapRef.current || !trackRef.current) return;
+    const els = itemRefs.current.filter(Boolean) as HTMLElement[];
+    if (els.length === 0) return;
 
-    const mm = gsap.matchMedia();
-    const ctx = gsap.context(() => {
-      mm.add("(min-width: 1024px)", () => {
-        const track = trackRef.current;
-        const wrap = wrapRef.current;
-        if (!track || !wrap) return;
-
-        const getDistance = () =>
-          Math.max(0, track.scrollWidth - wrap.clientWidth + 48);
-
-        if (getDistance() <= 0) return;
-
-        gsap.to(track, {
-          x: () => -getDistance(),
-          ease: "none",
-          scrollTrigger: {
-            trigger: wrap,
-            start: "top top",
-            end: () => `+=${getDistance()}`,
-            pin: true,
-            scrub: 1,
-            invalidateOnRefresh: true,
-            anticipatePin: 1,
-          },
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute("data-gallery-idx"));
+            if (!Number.isNaN(idx)) setActiveIndex(idx);
+          }
         });
-      });
-    }, wrapRef);
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0.1 }
+    );
 
-    return () => {
-      mm.revert();
-      ctx.revert();
-    };
-  }, [reduce, photos.length]);
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [photos.length]);
+
+  const currentPhoto = photos[activeIndex] ?? photos[0];
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        {/* Sticky Editorial Left Column */}
+        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
+          <div className="flex items-center gap-3 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+            <span className="h-[1px] w-7 bg-[#141414] dark:bg-[#F5F3EE]" />
+            <span>Anantha Gnana Gangothri</span>
+          </div>
+
+          <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.04em] leading-[1.02] text-[#121212] dark:text-[#F5F3EE]">
+            Inside the <em className="italic font-normal">campus.</em>
+          </h2>
+
+          <p className="text-sm sm:text-base leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B] max-w-[44ch]">
+            Classrooms, computing laboratories, cloud sessions, and faculty on the Somanahalli campus along Kanakapura Main Road.
+          </p>
+
+          {/* Desktop Live Counter */}
+          <div className="hidden lg:flex items-end justify-between border-t border-[#E6E3DD] dark:border-[#2A2926] pt-5 max-w-sm">
+            <div>
+              <p className="text-[11px] font-mono text-[#8B8A87] uppercase tracking-[0.14em]">
+                Currently viewing
+              </p>
+              <p className="mt-1 text-base font-medium text-[#121212] dark:text-[#F5F3EE]">
+                {currentPhoto?.caption}
+              </p>
+            </div>
+            <p className="font-display italic text-3xl text-[#121212] dark:text-[#F5F3EE] tabular-nums leading-none">
+              {String(activeIndex + 1).padStart(2, "0")}
+              <span className="not-italic font-mono text-xs text-[#8B8A87] ml-1.5">
+                / {String(photos.length).padStart(2, "0")}
+              </span>
+            </p>
+          </div>
+
+          {/* Desktop jump index */}
+          <div className="hidden lg:flex flex-wrap gap-2 pt-1 max-w-sm">
+            {photos.map((photo, idx) => (
+              <button
+                key={photo.src}
+                type="button"
+                onClick={() => {
+                  setActiveIndex(idx);
+                  itemRefs.current[idx]?.scrollIntoView({
+                    behavior: reduce ? "auto" : "smooth",
+                    block: "center",
+                  });
+                }}
+                className={`h-8 px-2.5 rounded-[6px] border text-[11px] font-mono transition-colors ${
+                  activeIndex === idx
+                    ? "border-[#141414] bg-[#141414] text-[#FBFAF7] dark:border-[#F5F3EE] dark:bg-[#F5F3EE] dark:text-[#121212]"
+                    : "border-[#E6E3DD] dark:border-[#2A2926] text-[#6F6E6A] dark:text-[#A3A19B] hover:border-[#141414]/40 dark:hover:border-[#F5F3EE]/40"
+                }`}
+              >
+                {String(idx + 1).padStart(2, "0")}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop Vertical Staggered Photo Feed */}
+        <div className="hidden lg:flex lg:col-span-7 flex-col gap-10">
+          {photos.map((photo, idx) => (
+            <ParallaxGalleryCard
+              key={photo.src}
+              photo={photo}
+              idx={idx}
+              setRef={(el) => {
+                itemRefs.current[idx] = el;
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Mobile / Tablet Snap-Scroll Filmstrip */}
+        <div className="lg:hidden -mx-4 px-4 sm:-mx-6 sm:px-6 overflow-x-auto pb-4 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-4 w-max">
+            {photos.map((photo, idx) => (
+              <figure
+                key={photo.src}
+                className="w-[82vw] max-w-[420px] shrink-0 snap-center"
+              >
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-[12px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#EFECE6] dark:bg-[#191917]">
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <figcaption className="mt-3 flex items-baseline justify-between gap-3">
+                  <span className="text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
+                    {photo.caption}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#8B8A87] shrink-0 tabular-nums">
+                    {String(idx + 1).padStart(2, "0")}/{String(photos.length).padStart(2, "0")}
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ParallaxGalleryCard({
+  photo,
+  idx,
+  setRef,
+}: {
+  photo: GalleryPhoto;
+  idx: number;
+  setRef: (el: HTMLElement | null) => void;
+}) {
+  const localRef = useRef<HTMLElement | null>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: localRef,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], ["-5%", "5%"]);
+
+  return (
+    <motion.figure
+      ref={(el) => {
+        localRef.current = el;
+        setRef(el);
+      }}
+      data-gallery-idx={idx}
+      initial={reduce ? undefined : { opacity: 0.9, y: 20 }}
+      whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      className={idx % 2 === 1 ? "ml-10" : "mr-6"}
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#EFECE6] dark:bg-[#191917]">
+        {reduce ? (
+          <img
+            src={photo.src}
+            alt={photo.alt}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <motion.img
+            src={photo.src}
+            alt={photo.alt}
+            loading="lazy"
+            style={{ y, scale: 1.09 }}
+            className="h-full w-full object-cover will-change-transform"
+          />
+        )}
+      </div>
+      <figcaption className="mt-3 flex items-center justify-between text-xs sm:text-sm text-[#6F6E6A] dark:text-[#A3A19B]">
+        <span className="font-medium text-[#121212] dark:text-[#F5F3EE]">
+          {photo.caption}
+        </span>
+        <span className="font-mono text-[11px] tabular-nums">
+          Plate {String(idx + 1).padStart(2, "0")}
+        </span>
+      </figcaption>
+    </motion.figure>
+  );
+}
+
+/**
+ * Full-bleed high-contrast editorial ink chapter for "Built for outcomes" + NAAC summary.
+ */
+export function OutcomesInkChapter({
+  items,
+  naacStats,
+}: {
+  items: { title: string; description: string }[];
+  naacStats: { value: string; label: string }[];
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: wrapRef,
+    offset: ["start end", "end start"],
+  });
+  const driftX = useTransform(scrollYProgress, [0, 1], ["-3%", "3%"]);
 
   return (
     <div
       ref={wrapRef}
-      className="relative w-full overflow-hidden border-y border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111820]"
+      className="relative overflow-hidden bg-[#141413] dark:bg-[#171614] text-[#F5F3EE] border-y border-[#2A2926]"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 lg:pt-24 pb-8">
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Campus Gallery
-        </h2>
-        <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-[60ch]">
-          Classrooms, computing laboratories, and faculty at the Somanahalli campus.
-        </p>
-      </div>
-
-      {/* Desktop: GSAP-scrubbed horizontal strip. Mobile/Tablet: clean 1-2 col grid */}
-      <div className="max-w-7xl lg:max-w-none mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20 lg:pb-24">
-        <div
-          ref={trackRef}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:flex lg:flex-nowrap lg:gap-6 lg:w-max lg:pr-12"
+      {/* Subtle oversized background serif numeral drift */}
+      {!reduce && (
+        <motion.div
+          aria-hidden="true"
+          style={{ x: driftX }}
+          className="pointer-events-none select-none absolute -top-12 right-0 font-display italic text-[14rem] sm:text-[20rem] lg:text-[26rem] leading-none text-white/[0.025] whitespace-nowrap"
         >
-          {photos.map((photo, idx) => (
-            <figure
-              key={`${photo.src}-${idx}`}
-              className="group lg:w-[440px] xl:w-[500px] lg:shrink-0"
+          1997
+        </motion.div>
+      )}
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32 space-y-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="flex items-center gap-3 text-xs font-mono text-[#A3A19B]">
+              <span className="h-[1px] w-7 bg-[#F5F3EE]/50" />
+              <span>Why APS</span>
+            </div>
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-[-0.04em] leading-[1.02]">
+              Built for <em className="italic font-normal">outcomes.</em>
+            </h2>
+          </div>
+
+          <div className="lg:col-span-5 lg:text-right">
+            <Link
+              href="/naac"
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-[8px] border border-white/20 bg-white/5 text-sm font-medium text-[#F5F3EE] hover:bg-white/10 transition-colors"
             >
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <figcaption className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                {photo.caption}
-              </figcaption>
-            </figure>
+              View NAAC &amp; IQAC records
+              <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+        </div>
+
+        {/* 4 Editorial Outcome Chapters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-white/15">
+          {items.map((item, idx) => (
+            <RevealBlock
+              key={item.title}
+              delay={idx * 0.06}
+              className={`py-8 sm:py-10 border-b border-white/15 lg:border-b-0 ${
+                idx % 2 === 1 ? "sm:pl-8 sm:border-l" : "sm:pr-8"
+              } ${
+                idx > 0 ? "lg:border-l lg:pl-8" : "lg:pl-0"
+              } ${idx < 3 ? "lg:pr-8" : "lg:pr-0"}`}
+            >
+              <span className="font-display italic text-4xl sm:text-5xl text-white/35 leading-none block">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-6 text-lg font-medium tracking-[-0.015em] text-[#F5F3EE]">
+                {item.title}
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#A8A59E]">
+                {item.description}
+              </p>
+            </RevealBlock>
           ))}
+        </div>
+
+        {/* Real NAAC Snapshot Ribbon */}
+        <div className="rounded-[12px] border border-white/15 bg-white/[0.03] px-6 py-7 sm:px-8 sm:py-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="space-y-1 max-w-md">
+              <p className="text-xs font-mono text-[#A8A59E]">
+                Accreditation record
+              </p>
+              <p className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#F5F3EE]">
+                NAAC Accredited, <em className="italic font-normal">1st Cycle.</em>
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-10">
+              {naacStats.map((stat) => (
+                <div key={stat.label}>
+                  <p className="font-display italic text-3xl sm:text-4xl text-[#F5F3EE] tabular-nums leading-none">
+                    {stat.value}
+                  </p>
+                  <p className="mt-1.5 text-xs text-[#A8A59E]">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

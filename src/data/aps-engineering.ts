@@ -68,7 +68,7 @@ export const SITE_INFO = {
   directionsHref:
     "https://www.google.com/maps/search/?api=1&query=Ananthagnana%20Gangothri%20Campus%2C%20Somanahalli%2C%20Kanakapura%20Main%20Road%2C%20Bengaluru%20560082%2C%20Karnataka",
   mapEmbedUrl:
-    "https://www.google.com/maps?q=Ananthagnana%20Gangothri%20Campus%2C%20Somanahalli%2C%20Kanakapura%20Main%20Road%2C%20Bengaluru%20560082%2C%20Karnataka&output=embed",
+    "https://maps.google.com/maps?q=APS+College+of+Engineering,+Somanahalli,+Kanakapura+Road,+Bengaluru+560082&t=&z=15&ie=UTF8&iwloc=&output=embed",
   trustUrl: "https://trust.apset.co.in",
   founderUrl: "https://apset.co.in/founder",
   heritageText:
