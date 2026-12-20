@@ -33,6 +33,99 @@ export function ScrollProgressRule() {
 }
 
 /**
+ * Scroll-linked vertical parallax wrapper for focal media, emblems, or editorial blocks.
+ * Runs purely on GPU transform via Motion useScroll + useTransform (works smoothly on mobile, tablet, and desktop).
+ */
+export function ScrollParallax({
+  children,
+  className = "",
+  distance = 28,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  distance?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
+
+  if (reduce) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ y }} className="will-change-transform">
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Scroll-linked scale & lift entrance for full-bleed showcase bands (e.g., 3D Campus Gallery, Map).
+ * Feels tactile on mobile, tablet, and desktop without hiding content.
+ */
+export function ScrollScaleFrame({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "center center"],
+  });
+  const scale = useTransform(scrollYProgress, [0, 1], [0.95, 1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.35, 1], [0.65, 0.92, 1]);
+
+  if (reduce) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ scale, opacity }} className="will-change-transform origin-center">
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Scroll-linked horizontal hairline rule that draws left-to-right as the user scrolls past.
+ */
+export function ScrollDrawRule({ className = "" }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 90%", "end 65%"],
+  });
+  const scaleX = useSpring(scrollYProgress, { stiffness: 160, damping: 28 });
+
+  return (
+    <div ref={ref} className={`w-full overflow-hidden ${className}`}>
+      {reduce ? (
+        <div className="h-[1px] w-full bg-[#141414]/20 dark:bg-white/20" />
+      ) : (
+        <motion.div
+          style={{ scaleX }}
+          className="h-[1px] w-full origin-left bg-[#141414]/25 dark:bg-white/25 will-change-transform"
+        />
+      )}
+    </div>
+  );
+}
+
+/**
  * Editorial reveal block with subtle lift and fade.
  * Honors prefers-reduced-motion automatically and never stays hidden after scrolling into view.
  */

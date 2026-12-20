@@ -16,6 +16,9 @@ import { OrbitEngineeringHero } from "@/components/engineering/orbit-eng-hero";
 import {
   OutcomesInkChapter,
   RevealBlock,
+  ScrollDrawRule,
+  ScrollParallax,
+  ScrollScaleFrame,
 } from "@/components/engineering/eng-motion";
 import { TiltedGridHero } from "@/components/engineering/tilted-grid-gallery";
 import {
@@ -117,7 +120,7 @@ export default function EngineeringHomePage() {
         id="programmes"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28"
       >
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 sm:pb-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10">
           <RevealBlock className="space-y-3 max-w-2xl">
             <div className="flex items-center gap-3 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
               <span className="h-[1px] w-7 bg-[#141414] dark:bg-[#F5F3EE]" />
@@ -138,6 +141,8 @@ export default function EngineeringHomePage() {
             </Link>
           </RevealBlock>
         </div>
+
+        <ScrollDrawRule className="mb-8" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left: Full-width Hairline Interactive Ledger (Tap Accordion on Mobile/Tablet) */}
@@ -363,52 +368,63 @@ export default function EngineeringHomePage() {
               className="border-t border-[#141414]/15 dark:border-white/15 divide-y divide-[#E4E0D8] dark:divide-[#262522]"
             >
               {filteredDepts.map((dept, idx) => (
-                <Link
+                <motion.div
                   key={dept.slug}
-                  href={`/departments/${dept.slug}` as any}
-                  className="group flex items-center justify-between gap-4 sm:gap-8 py-5 sm:py-6 px-2 -mx-2 rounded-[10px] transition-colors duration-200 hover:bg-white/80 dark:hover:bg-white/[0.04] active:bg-white dark:active:bg-white/[0.06]"
+                  initial={reduce ? undefined : { opacity: 0, y: 14 }}
+                  whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.1 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: Math.min(idx * 0.045, 0.28),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                 >
-                  <div className="flex items-baseline gap-4 sm:gap-7 min-w-0">
-                    <span className="font-display italic text-lg sm:text-2xl text-[#B5B2A8] dark:text-[#4D4B45] leading-none shrink-0 tabular-nums transition-colors duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
+                  <Link
+                    href={`/departments/${dept.slug}` as any}
+                    className="group flex items-center justify-between gap-4 sm:gap-8 py-5 sm:py-6 px-2 -mx-2 rounded-[10px] transition-colors duration-200 hover:bg-white/80 dark:hover:bg-white/[0.04] active:bg-white dark:active:bg-white/[0.06]"
+                  >
+                    <div className="flex items-baseline gap-4 sm:gap-7 min-w-0">
+                      <span className="font-display italic text-lg sm:text-2xl text-[#B5B2A8] dark:text-[#4D4B45] leading-none shrink-0 tabular-nums transition-colors duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
 
-                    <div className="min-w-0">
-                      <h3 className="font-display text-xl sm:text-2xl lg:text-[1.7rem] font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug truncate sm:whitespace-normal">
-                        {dept.name}
-                      </h3>
-                      <p className="sm:hidden mt-1 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
+                      <div className="min-w-0">
+                        <h3 className="font-display text-xl sm:text-2xl lg:text-[1.7rem] font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug truncate sm:whitespace-normal">
+                          {dept.name}
+                        </h3>
+                        <p className="sm:hidden mt-1 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
+                          {dept.stats[0]
+                            ? dept.stats[0].label === "Established"
+                              ? `Est. ${dept.stats[0].value}`
+                              : `${dept.stats[0].value} ${dept.stats[0].label}`
+                            : dept.shortName}
+                          {dept.faculty.length > 0 ? ` · ${dept.faculty.length} faculty` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-6 lg:gap-10 shrink-0">
+                      <span className="hidden sm:inline-block text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
                         {dept.stats[0]
                           ? dept.stats[0].label === "Established"
                             ? `Est. ${dept.stats[0].value}`
                             : `${dept.stats[0].value} ${dept.stats[0].label}`
                           : dept.shortName}
-                        {dept.faculty.length > 0 ? ` · ${dept.faculty.length} faculty` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-6 lg:gap-10 shrink-0">
-                    <span className="hidden sm:inline-block text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
-                      {dept.stats[0]
-                        ? dept.stats[0].label === "Established"
-                          ? `Est. ${dept.stats[0].value}`
-                          : `${dept.stats[0].value} ${dept.stats[0].label}`
-                        : dept.shortName}
-                    </span>
-
-                    {dept.faculty.length > 0 && (
-                      <span className="hidden md:inline-block w-24 text-right text-xs font-mono text-[#8B8A87] tabular-nums">
-                        {dept.faculty.length} faculty
                       </span>
-                    )}
 
-                    <ArrowUpRight
-                      className="h-5 w-5 text-[#6F6E6A] dark:text-[#A3A19B] transition-all duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      strokeWidth={1.5}
-                    />
-                  </div>
-                </Link>
+                      {dept.faculty.length > 0 && (
+                        <span className="hidden md:inline-block w-24 text-right text-xs font-mono text-[#8B8A87] tabular-nums">
+                          {dept.faculty.length} faculty
+                        </span>
+                      )}
+
+                      <ArrowUpRight
+                        className="h-5 w-5 text-[#6F6E6A] dark:text-[#A3A19B] transition-all duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                        strokeWidth={1.5}
+                      />
+                    </div>
+                  </Link>
+                </motion.div>
               ))}
             </motion.div>
           </AnimatePresence>
@@ -425,37 +441,39 @@ export default function EngineeringHomePage() {
         id="gallery"
         className="bg-[#FBFAF7] dark:bg-[#10100F] border-b border-[#E6E3DD] dark:border-[#242320] py-16 sm:py-20 lg:py-24"
       >
-        <TiltedGridHero
-          images={CAMPUS_GALLERY.map((photo) => ({
-            src: photo.src,
-            alt: photo.alt,
-          }))}
-          speed={4}
-          tileHeight={36}
-          aspectRatio={16 / 10}
-          gap={6}
-          axis={57}
-          curve={78}
-          fade={11}
-          className="h-[440px] sm:h-[520px] lg:h-[580px] w-full"
-        >
-          <div className="relative z-10 flex h-full flex-col items-center justify-between py-6 sm:py-8 text-center px-4">
-            <div className="space-y-2.5 max-w-2xl">
-              <p className="inline-flex items-center gap-2 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
-                <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
-                <span>Anantha Gnana Gangothri</span>
-                <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
-              </p>
-              <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.04em] leading-[1.0] text-[#121212] dark:text-[#F5F3EE]">
-                Inside the <em className="italic font-normal">campus.</em>
-              </h2>
-            </div>
+        <ScrollScaleFrame>
+          <TiltedGridHero
+            images={CAMPUS_GALLERY.map((photo) => ({
+              src: photo.src,
+              alt: photo.alt,
+            }))}
+            speed={4}
+            tileHeight={36}
+            aspectRatio={16 / 10}
+            gap={6}
+            axis={57}
+            curve={78}
+            fade={11}
+            className="h-[440px] sm:h-[520px] lg:h-[580px] w-full"
+          >
+            <div className="relative z-10 flex h-full flex-col items-center justify-between py-6 sm:py-8 text-center px-4">
+              <div className="space-y-2.5 max-w-2xl">
+                <p className="inline-flex items-center gap-2 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                  <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
+                  <span>Anantha Gnana Gangothri</span>
+                  <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
+                </p>
+                <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.04em] leading-[1.0] text-[#121212] dark:text-[#F5F3EE]">
+                  Inside the <em className="italic font-normal">campus.</em>
+                </h2>
+              </div>
 
-            <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
-              Classrooms, computing laboratories, cloud sessions, and faculty at the Somanahalli campus along Kanakapura Main Road.
-            </p>
-          </div>
-        </TiltedGridHero>
+              <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+                Classrooms, computing laboratories, cloud sessions, and faculty at the Somanahalli campus along Kanakapura Main Road.
+              </p>
+            </div>
+          </TiltedGridHero>
+        </ScrollScaleFrame>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11.5px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
@@ -470,8 +488,9 @@ export default function EngineeringHomePage() {
 
       {/* 7. Founder Heritage Editorial Spread (Open Hairline Magazine Layout) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-        <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start border-y border-[#E4E0D8] dark:border-[#262522] py-12 sm:py-16">
-          <div className="lg:col-span-3 flex flex-row lg:flex-col items-center lg:items-start gap-5">
+        <ScrollDrawRule />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start py-12 sm:py-16">
+          <ScrollParallax distance={22} className="lg:col-span-3 flex flex-row lg:flex-col items-center lg:items-start gap-5">
             <img
               src={SITE_INFO.logoUrl}
               alt="APS College of Engineering logo"
@@ -485,9 +504,9 @@ export default function EngineeringHomePage() {
                 Acharya Patashala
               </p>
             </div>
-          </div>
+          </ScrollParallax>
 
-          <div className="lg:col-span-9 space-y-6 lg:border-l lg:border-[#E4E0D8] lg:dark:border-[#262522] lg:pl-12">
+          <RevealBlock className="lg:col-span-9 space-y-6 lg:border-l lg:border-[#E4E0D8] lg:dark:border-[#262522] lg:pl-12">
             <blockquote className="font-display text-2xl sm:text-3xl lg:text-[2.25rem] leading-[1.26] tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE]">
               {SITE_INFO.heritageText}
             </blockquote>
@@ -500,8 +519,9 @@ export default function EngineeringHomePage() {
               The founder&apos;s story
               <ArrowUpRight className="h-4 w-4" strokeWidth={1.6} />
             </a>
-          </div>
-        </RevealBlock>
+          </RevealBlock>
+        </div>
+        <ScrollDrawRule />
       </section>
 
       {/* 8. Campus Visit & Map */}
@@ -561,7 +581,7 @@ export default function EngineeringHomePage() {
               </div>
             </RevealBlock>
 
-            <RevealBlock delay={0.1} className="lg:col-span-7">
+            <ScrollScaleFrame className="lg:col-span-7">
               <div className="aspect-[16/10] w-full overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#EFECE6] dark:bg-[#1E1E1B]">
                 <iframe
                   title="APS College of Engineering Campus Map"
@@ -573,7 +593,7 @@ export default function EngineeringHomePage() {
                   className="h-full w-full border-0"
                 />
               </div>
-            </RevealBlock>
+            </ScrollScaleFrame>
           </div>
         </div>
       </section>
