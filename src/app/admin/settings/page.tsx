@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { ShieldCheck, Settings, UploadCloud, Mail, Users, Globe, GraduationCap } from 'lucide-react';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
@@ -53,6 +54,7 @@ export default function AdminSettingsPage() {
   const [pageLoading, setPageLoading] = useState(true);
   const [settings, setSettings] = useState<Omit<SiteSettingsData, 'id' | 'created_at' | 'updated_at'>>(defaultSiteSettings);
   const [isSaving, setIsSaving] = useState(false);
+  const [eligible8thSemCount, setEligible8thSemCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!authLoading) {
@@ -67,10 +69,22 @@ export default function AdminSettingsPage() {
   const loadSettings = async () => {
     try {
       // Try to load from Supabase first
-      const { data, error } = await supabase
-        .from('site_settings')
-        .select('*')
-        .maybeSingle();
+      const [{ data, error }, eligibleRes] = await Promise.all([
+        supabase
+          .from('site_settings')
+          .select('*')
+          .maybeSingle(),
+        supabase
+          .from('user_profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('role', 'student')
+          .eq('is_approved', true)
+          .eq('semester', '8th Sem'),
+      ]);
+
+      if (!eligibleRes.error && typeof eligibleRes.count === 'number') {
+        setEligible8thSemCount(eligibleRes.count);
+      }
 
       if (error) {
         console.error('Error loading from Supabase:', error);
@@ -258,19 +272,19 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl space-y-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Settings className="h-8 w-8 text-primary" />
-          <div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <Settings className="h-7 w-7 sm:h-8 sm:w-8 text-primary shrink-0" />
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary">Site Settings</h1>
             <p className="text-sm sm:text-base text-muted-foreground">
               Configure general application settings and preferences.
             </p>
           </div>
         </div>
-         <Link href="/admin">
-            <Button variant="outline">Back to Admin Dashboard</Button>
-          </Link>
+        <Link href="/admin" className="w-full sm:w-auto">
+          <Button variant="outline" className="w-full sm:w-auto">Back to Admin Dashboard</Button>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -335,15 +349,26 @@ export default function AdminSettingsPage() {
             <CardDescription>Control site features and link social media profiles.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-             <div className="flex items-center justify-between space-x-2 p-3 border rounded-md">
-              <div className="space-y-0.5">
-                <Label htmlFor="enablealumnitransition" className="text-base flex items-center gap-2"><GraduationCap className="h-5 w-5"/>Enable Alumni Transition</Label>
-                <p className="text-xs text-muted-foreground">Show "Switch to Alumni" option for 8th sem students on their dashboard.</p>
+             <div className="flex items-center justify-between gap-3 p-3.5 border rounded-lg">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label htmlFor="enablealumnitransition" className="text-sm sm:text-base flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 shrink-0"/>
+                    Enable Alumni Transition
+                  </Label>
+                  {eligible8thSemCount !== null && (
+                    <Badge variant="secondary" className="text-[11px]">
+                      {eligible8thSemCount} eligible 8th Sem
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">Show &ldquo;Switch to Alumni&rdquo; option for approved 8th sem students on their dashboard.</p>
               </div>
               <Switch
                 id="enablealumnitransition"
                 checked={settings.enablealumnitransition}
                 onCheckedChange={(checked) => handleSwitchChange('enablealumnitransition', checked)}
+                className="shrink-0"
               />
             </div>
 

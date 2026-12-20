@@ -13,7 +13,17 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   ShieldCheck,
   BookOpen,
@@ -192,6 +202,12 @@ export default function StudentDashboardPage() {
     enablealumnitransition?: boolean;
   } | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isAlumniDialogOpen, setIsAlumniDialogOpen] = useState(false);
+  const [graduationYear, setGraduationYear] = useState(String(new Date().getFullYear()));
+  const [placementCompany, setPlacementCompany] = useState("");
+  const [placementJobTitle, setPlacementJobTitle] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [referralInfo, setReferralInfo] = useState("");
   const { toast } = useToast();
 
   const fetchStudentData = useCallback(async () => {
@@ -297,36 +313,51 @@ export default function StudentDashboardPage() {
     setIsTransitioning(true);
 
     try {
-      const { error } = await supabase
-        .from("user_profiles")
-        .update({ role: "alumni" })
-        .eq("id", authUser.uid);
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
 
-      if (error) {
+      const res = await fetch("/api/student/transition-to-alumni", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : {}),
+        },
+        body: JSON.stringify({
+          graduationYear,
+          placementCompany,
+          placementJobTitle,
+          linkedinUrl,
+          referralInfo,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
         toast({
           title: "Transition Failed",
-          description: "Failed to switch to alumni status. Please try again.",
+          description:
+            data?.error || "Failed to switch to alumni status. Please try again.",
           variant: "destructive",
         });
         return;
       }
 
       const userProfileKey = `apsconnect_user_${authUser.uid}`;
-      const profileStr = localStorage.getItem(userProfileKey);
-      if (profileStr) {
-        try {
-          const profileData = JSON.parse(profileStr);
-          profileData.role = "alumni";
-          localStorage.setItem(userProfileKey, JSON.stringify(profileData));
-        } catch {
-          // Ignore cache write error
-        }
+      try {
+        localStorage.removeItem(userProfileKey);
+      } catch {
+        // Ignore storage errors
       }
 
+      setIsAlumniDialogOpen(false);
       toast({
         title: "Welcome to Alumni Network!",
         description:
-          "Your account has been successfully transitioned to alumni status.",
+          "Your account has been transitioned to alumni status. Redirecting to the Alumni Portal...",
       });
       window.location.assign("/alumni");
     } catch {
@@ -519,15 +550,109 @@ export default function StudentDashboardPage() {
               </div>
             </div>
             <Button
-              onClick={handleAlumniTransition}
+              onClick={() => setIsAlumniDialogOpen(true)}
               disabled={isTransitioning}
               className="w-full sm:w-auto shrink-0 bg-teal-600 hover:bg-teal-700 text-white"
             >
-              {isTransitioning ? "Transitioning..." : "Switch to Alumni"}
+              Switch to Alumni
             </Button>
           </CardContent>
         </Card>
       )}
+
+      {/* Alumni Transition Confirmation Dialog */}
+      <Dialog open={isAlumniDialogOpen} onOpenChange={setIsAlumniDialogOpen}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <GraduationCap className="h-5 w-5 text-teal-600" />
+              Switch to Alumni Account
+            </DialogTitle>
+            <DialogDescription>
+              Confirming will permanently move your account from the Student
+              Dashboard to the Alumni Portal. Your past records remain preserved,
+              but student-only tools (attendance, assignments, fees) will no
+              longer be accessible.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="alumni-grad-year">Graduation Year</Label>
+                <Input
+                  id="alumni-grad-year"
+                  type="number"
+                  value={graduationYear}
+                  onChange={(e) => setGraduationYear(e.target.value)}
+                  placeholder="e.g., 2026"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="alumni-company">Company (Optional)</Label>
+                <Input
+                  id="alumni-company"
+                  value={placementCompany}
+                  onChange={(e) => setPlacementCompany(e.target.value)}
+                  placeholder="e.g., Google"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="alumni-job-title">Job Title (Optional)</Label>
+                <Input
+                  id="alumni-job-title"
+                  value={placementJobTitle}
+                  onChange={(e) => setPlacementJobTitle(e.target.value)}
+                  placeholder="e.g., Software Engineer"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="alumni-linkedin">LinkedIn URL (Optional)</Label>
+                <Input
+                  id="alumni-linkedin"
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  placeholder="https://linkedin.com/in/..."
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="alumni-referral">Referral Info (Optional)</Label>
+              <Textarea
+                id="alumni-referral"
+                rows={2}
+                value={referralInfo}
+                onChange={(e) => setReferralInfo(e.target.value)}
+                placeholder="How can juniors reach you for referrals or mentorship?"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsAlumniDialogOpen(false)}
+              disabled={isTransitioning}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleAlumniTransition}
+              disabled={isTransitioning}
+              className="bg-teal-600 hover:bg-teal-700 text-white"
+            >
+              {isTransitioning ? "Switching..." : "Confirm & Switch to Alumni"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Events Preview */}
       <div className="relative z-10">
