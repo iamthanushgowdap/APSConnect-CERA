@@ -240,23 +240,10 @@ export function NewNavbar() {
                 {collegeName || 'APSConnect'}
               </span>
             </Link>
-            {user && user.role === 'admin' && (
-              <Link
-                href="/admin"
-                className={`hidden lg:flex transition-colors hover:text-primary relative items-center ${
-                  pathname === '/admin' ? "text-primary" : "text-foreground/60"
-                } text-xs sm:text-sm whitespace-nowrap`}
-                suppressHydrationWarning
-              >
-                <LayoutDashboard className="mr-1.5 h-4 w-4" />
-                Admin Dashboard
-              </Link>
-            )}
           </div>
 
           <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-6 text-sm font-medium min-w-0 px-2">
             {!isLoading && SiteConfig.mainNav
-              .filter(item => !(user && user.role === 'admin' && item.title === 'Admin Dashboard'))
               .map((item) => {
                 if (item.hideWhenLoggedIn && user) return null;
                 if (item.protected && !user) return null;
