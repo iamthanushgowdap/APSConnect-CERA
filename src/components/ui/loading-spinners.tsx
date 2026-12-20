@@ -20,40 +20,27 @@ export const EllipsisSpinner: React.FC<SVGSpinnerProps> = ({ className, ...props
 
 export const SimpleRotatingSpinner: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className={`loader ${className || ''}`}>
-      <style jsx>{`
-        .loader {
-          display: inline-flex;
-          gap: 10px;
-          align-items: center;
-        }
-        .loader:before,
-        .loader:after {
-          content: "";
-          height: 20px;
-          aspect-ratio: 1;
-          border-radius: 50%;
-          background:
-            radial-gradient(farthest-side, currentColor 95%, transparent) 50%/8px 8px no-repeat
-            currentColor;
-          aspect-ratio: 1;
-          animation: l10 1.5s infinite alternate;
-        }
-        .loader:after {
-          --s: -1;
-        }
-        @keyframes l10 {
-          0%, 20% {
-            transform: scaleX(var(--s, 1)) rotate(0deg);
-            clip-path: inset(0);
-          }
-          60%, 100% {
-            transform: scaleX(var(--s, 1)) rotate(30deg);
-            clip-path: inset(40% 0 0);
-          }
-        }
-      `}</style>
-    </div>
+    <svg
+      className={cn("h-5 w-5 animate-spin shrink-0", className)}
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      aria-label="Loading"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+      />
+    </svg>
   );
 };
 
