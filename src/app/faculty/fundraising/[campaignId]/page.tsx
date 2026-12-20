@@ -46,7 +46,7 @@ export default function FundraisingStatusPage() {
         .select('*')
         .eq('id', campaignId)
         .eq('created_by_uid', user.uid)
-        .single();
+        .maybeSingle();
 
       if (campaignError || !campaignData) {
         console.error('Error fetching campaign:', campaignError);

@@ -31,7 +31,8 @@ export function Footer() {
           const result = await supabase
             .from('site_settings')
             .select('socialfacebook, socialtwitter, sociallinkedin, socialinstagram, socialgithub, contactemail')
-            .single();
+            .limit(1)
+            .maybeSingle();
           data = result.data;
           error = result.error;
         } catch (e) {

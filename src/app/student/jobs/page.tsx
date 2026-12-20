@@ -225,7 +225,7 @@ export default function StudentJobsPage() {
         .from('user_profiles')
         .select('id, role, full_name, email, branch, semester, graduation_year, skills')
         .eq('id', authUser!.uid)
-        .single();
+        .maybeSingle();
 
       if (profile?.role !== 'student') {
         router.push('/dashboard');

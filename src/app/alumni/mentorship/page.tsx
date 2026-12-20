@@ -64,7 +64,7 @@ export default function MentorshipNetwork() {
         .from('user_profiles')
         .select('role')
         .eq('id', authUser.uid)
-        .single();
+        .maybeSingle();
 
       if (profile?.role !== 'alumni') {
         router.push('/dashboard');

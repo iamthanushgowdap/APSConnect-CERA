@@ -23,12 +23,12 @@ export default function FacultyUserManagementPage() {
       if (user && user.role === 'faculty') {
         setIsAuthorized(true);
         setActor(user);
+        setPageLoading(false);
       } else if (user) {
-        router.push('/dashboard'); 
+        router.push('/dashboard');
       } else {
         router.push('/login');
       }
-      setPageLoading(false);
     }
   }, [user, authLoading, router]);
 

@@ -74,7 +74,7 @@ export default function AdminEditPostPage() {
         description: `"${postData.title}" has been updated.`,
         duration: 3000,
       });
-      router.push('/feed' as any); 
+      router.push('/events' as any); 
     } catch (error) {
       console.error("Error updating post:", error);
       toast({

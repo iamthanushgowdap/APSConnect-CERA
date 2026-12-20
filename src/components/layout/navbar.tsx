@@ -101,7 +101,8 @@ export function Navbar() {
           const result = await supabase
             .from('site_settings')
             .select('collegelogourl')
-            .single();
+            .limit(1)
+            .maybeSingle();
           data = result.data;
           error = result.error;
         } catch (e) {

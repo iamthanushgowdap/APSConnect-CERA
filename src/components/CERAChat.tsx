@@ -92,7 +92,7 @@ const CERAChat = () => {
         .from('user_preferences')
         .select('*')
         .eq('user_id', user?.uid)
-        .single();
+        .maybeSingle();
 
       if (error && error.code !== 'PGRST116') {
         console.error('Error loading user preferences:', error);
