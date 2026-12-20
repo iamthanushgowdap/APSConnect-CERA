@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import {
   Form,
@@ -25,8 +25,23 @@ type LoginFormValues = {
 
 export default function LoginPage() {
   const { toast } = useToast();
-  const { signIn } = useAuth();
+  const { signIn, user, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Redirect already logged-in users directly to their dashboard
+  useEffect(() => {
+    if (!authLoading && user) {
+      const targetRoute =
+        user.role === "admin"
+          ? "/admin"
+          : user.role === "faculty"
+            ? "/faculty"
+            : user.role === "alumni"
+              ? "/alumni"
+              : "/student";
+      window.location.replace(targetRoute);
+    }
+  }, [authLoading, user]);
 
   const form = useForm<LoginFormValues>({
     defaultValues: {

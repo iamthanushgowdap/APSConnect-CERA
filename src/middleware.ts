@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
+const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
+
 const ROLE_ROUTE_MAP: Array<{ prefix: string; allowedRoles: string[] }> = [
   { prefix: '/admin', allowedRoles: ['admin'] },
   { prefix: '/faculty', allowedRoles: ['faculty', 'admin'] },
@@ -8,14 +10,31 @@ const ROLE_ROUTE_MAP: Array<{ prefix: string; allowedRoles: string[] }> = [
   { prefix: '/alumni', allowedRoles: ['alumni', 'student', 'admin'] },
 ];
 
+function getDashboardForRole(role?: string | null): string {
+  switch (role?.toLowerCase()) {
+    case 'admin':
+      return '/admin';
+    case 'faculty':
+      return '/faculty';
+    case 'alumni':
+      return '/alumni';
+    default:
+      return '/student';
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const isAuthPage = AUTH_PAGES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
 
   const matchedRoute = ROLE_ROUTE_MAP.find(
     (entry) => pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`)
   );
 
-  if (!matchedRoute) {
+  if (!isAuthPage && !matchedRoute) {
     return NextResponse.next();
   }
 
@@ -57,6 +76,23 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // If already logged in and visiting /login, /register, or /forgot-password, go straight to dashboard
+  if (isAuthPage) {
+    if (!user) {
+      return response;
+    }
+
+    const { data: profile } = await supabase
+      .from('user_profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    return NextResponse.redirect(
+      new URL(getDashboardForRole(profile?.role), request.url)
+    );
+  }
+
   if (!user) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
@@ -76,22 +112,21 @@ export async function middleware(request: NextRequest) {
 
   const role = profile.role.toLowerCase();
 
-  if (!matchedRoute.allowedRoles.includes(role)) {
-    const fallbackPath =
-      role === 'admin'
-        ? '/admin'
-        : role === 'faculty'
-          ? '/faculty'
-          : role === 'alumni'
-            ? '/alumni'
-            : '/student';
-
-    return NextResponse.redirect(new URL(fallbackPath, request.url));
+  if (matchedRoute && !matchedRoute.allowedRoles.includes(role)) {
+    return NextResponse.redirect(new URL(getDashboardForRole(role), request.url));
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/faculty/:path*', '/student/:path*', '/alumni/:path*'],
+  matcher: [
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/admin/:path*',
+    '/faculty/:path*',
+    '/student/:path*',
+    '/alumni/:path*',
+  ],
 };
