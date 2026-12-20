@@ -84,6 +84,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const signingInRef = useRef(false);
+  const activeUserIdRef = useRef<string | null>(null);
 
   const getCachedProfile = (): User | null => {
     try {
@@ -140,9 +141,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const refreshGroupsInBackground = (userData: User) => {
     void getMyGroups(userData)
       .then((groups) => {
-        const updated = { ...userData, groups };
-        setUser((prev) => (prev && prev.uid === userData.uid ? updated : prev));
-        setCachedProfile(updated, true);
+        const nextIds = groups.map((g) => g.id).sort().join(',');
+        setUser((prev) => {
+          if (!prev || prev.uid !== userData.uid) return prev;
+          const prevIds = (prev.groups || []).map((g) => g.id).sort().join(',');
+          if (prevIds === nextIds) return prev; // Keep exact same reference to avoid page reloads
+          const updated = { ...prev, groups };
+          setCachedProfile(updated, true);
+          return updated;
+        });
       })
       .catch(() => {
         // Non-fatal
@@ -166,7 +173,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!skipCache) {
         const cached = getCachedProfile();
         if (cached && cached.uid === userId && cached.email) {
-          setUser(cached);
+          activeUserIdRef.current = cached.uid;
+          setUser((prev) => (prev && prev.uid === cached.uid ? prev : cached));
           if (shouldRefreshGroups()) {
             refreshGroupsInBackground(cached);
           }
@@ -195,6 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const userData = mapProfileToUser(profile);
+      activeUserIdRef.current = userData.uid;
       setCachedProfile(userData, false);
       setUser(userData);
 
@@ -237,6 +246,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const cachedUser = getCachedProfile();
         if (cachedUser && cachedUser.uid === session.user.id) {
+          activeUserIdRef.current = cachedUser.uid;
           setUser(cachedUser);
           if (shouldRefreshGroups()) {
             refreshGroupsInBackground(cachedUser);
@@ -263,6 +273,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!mounted) return;
 
       if (event === 'SIGNED_OUT') {
+        activeUserIdRef.current = null;
         setUser(null);
         clearCache();
         setIsLoading(false);
@@ -270,7 +281,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (event === 'SIGNED_IN' && session?.user) {
-        if (signingInRef.current) return;
+        // Ignore redundant SIGNED_IN events fired on tab refocus for the same user
+        if (signingInRef.current || activeUserIdRef.current === session.user.id) return;
         const uid = session.user.id;
         setTimeout(() => {
           if (mounted) {
@@ -282,21 +294,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     });
 
-    const handleVisibilityChange = () => {
-      if (!mounted || document.visibilityState !== 'visible') return;
-      const cachedUser = getCachedProfile();
-      if (cachedUser && shouldRefreshGroups()) {
-        refreshGroupsInBackground(cachedUser);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
     return () => {
       mounted = false;
       clearTimeout(safetyTimeout);
       subscription.unsubscribe();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -375,6 +376,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             groups: [],
           };
 
+      activeUserIdRef.current = userData.uid;
       setCachedProfile(userData, false);
       setUser(userData);
 
@@ -392,6 +394,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
+    activeUserIdRef.current = null;
     setUser(null);
     clearCache();
     try {
