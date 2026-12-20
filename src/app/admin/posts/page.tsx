@@ -58,13 +58,13 @@ export default function AdminViewPostsPage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground mb-4">
-            This is the admin view for all posts. Currently, all posts are visible on the main <Link href={"/feed" as any} className="text-primary hover:underline">Activity Feed</Link>.
+            This is the admin view for all posts. Currently, all posts are visible on the main <Link href={"/events" as any} className="text-primary hover:underline">Events &amp; Feed</Link>.
           </p>
           <p className="text-muted-foreground">
             Future enhancements could include specific admin actions here like bulk operations, detailed analytics, or content moderation tools.
           </p>
-            <Link href={"/feed" as any}>
-              <Button className="mt-4">View Activity Feed</Button>
+            <Link href={"/events" as any}>
+              <Button className="mt-4">View Events &amp; Feed</Button>
             </Link>
         </CardContent>
       </Card>
