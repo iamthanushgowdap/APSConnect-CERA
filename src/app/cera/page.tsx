@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Trash2, Volume2, VolumeX, FileText } from "lucide-react";
+import { Trash2, Volume2, VolumeX, FileText } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { AquariumPrompt } from "@/components/cera/aquarium-prompt";
 import { sanitizeHtml } from "@/lib/sanitize-html";
@@ -31,11 +31,130 @@ const formatPlainText = (text: string) =>
   text
     .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
     .replace(/\*(.*?)\*/g, "<em>$1</em>")
-    .replace(/`(.*?)`/g, '<code class="rounded bg-black/10 px-1.5 py-0.5 font-mono text-xs">$1</code>')
+    .replace(/`(.*?)`/g, '<code class="rounded bg-[#0b4757]/10 px-1.5 py-0.5 font-mono text-xs">$1</code>')
     .replace(/\n/g, "<br>");
 
 const isHtmlResponse = (text: string) =>
   /<(?:style|div|table|section|article|ul|ol)\b/i.test(text);
+
+const formatSemester = (sem?: string | null) => {
+  if (!sem) return null;
+  const trimmed = String(sem).trim();
+  if (!trimmed) return null;
+  return /^\d+$/.test(trimmed) ? `Sem ${trimmed}` : trimmed;
+};
+
+/**
+ * Scoped stylesheet that harmonizes all CERA backend HTML cards
+ * (assignments, fees, timetable, attendance, subjects, faculty, events)
+ * into a single frosted-glass aqua card matching the aquarium UI,
+ * and hides the harsh OS scrollbar.
+ */
+const AQUA_CARD_STYLES = `
+  .cera-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 71, 87, 0.25) transparent;
+  }
+  .cera-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .cera-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .cera-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(11, 71, 87, 0.22);
+    border-radius: 9999px;
+  }
+  .cera-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(11, 71, 87, 0.4);
+  }
+
+  .cera-aqua-scope {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Transform inner solid white cards into single frosted aqua glass cards */
+  .cera-aqua-scope > div,
+  .cera-aqua-scope .assignment-card,
+  .cera-aqua-scope .fee-card,
+  .cera-aqua-scope .timetable-card,
+  .cera-aqua-scope .attendance-card,
+  .cera-aqua-scope .event-card,
+  .cera-aqua-scope .subject-card,
+  .cera-aqua-scope .faculty-card,
+  .cera-aqua-scope .cera-smart-help {
+    background: rgba(255, 255, 255, 0.62) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 18px 40px -22px rgba(0, 65, 85, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    color: #06303b !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Soften nested item cards so they feel airy and glassy */
+  .cera-aqua-scope .assignment-item,
+  .cera-aqua-scope .fee-detail-card,
+  .cera-aqua-scope .event-item,
+  .cera-aqua-scope .subject-item,
+  .cera-aqua-scope .faculty-item,
+  .cera-aqua-scope .period-item {
+    background: rgba(255, 255, 255, 0.48) !important;
+    border: 1px solid rgba(11, 71, 87, 0.1) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+  }
+
+  .cera-aqua-scope hr {
+    border-color: rgba(11, 71, 87, 0.12) !important;
+  }
+
+  .cera-aqua-scope a.assignment-redirect,
+  .cera-aqua-scope a.fee-redirect,
+  .cera-aqua-scope a.timetable-redirect,
+  .cera-aqua-scope a.attendance-redirect {
+    background: #0b4757 !important;
+    color: #ffffff !important;
+    border-radius: 9999px !important;
+    padding: 8px 18px !important;
+    box-shadow: 0 8px 18px -8px rgba(11, 71, 87, 0.6) !important;
+    border: none !important;
+    text-decoration: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+  }
+
+  .cera-aqua-scope a.assignment-redirect:hover,
+  .cera-aqua-scope a.fee-redirect:hover,
+  .cera-aqua-scope a.timetable-redirect:hover,
+  .cera-aqua-scope a.attendance-redirect:hover {
+    background: #083542 !important;
+  }
+
+  .cera-aqua-scope table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 13px !important;
+  }
+  .cera-aqua-scope th {
+    background: rgba(11, 71, 87, 0.08) !important;
+    color: #06303b !important;
+  }
+  .cera-aqua-scope td,
+  .cera-aqua-scope th {
+    border-color: rgba(11, 71, 87, 0.12) !important;
+  }
+`;
 
 function ProfileSummaryCard({ raw }: { raw: string }) {
   let profile: Record<string, any> = {};
@@ -46,14 +165,14 @@ function ProfileSummaryCard({ raw }: { raw: string }) {
   }
   const data = profile.data || profile;
   return (
-    <div className="w-full max-w-md rounded-2xl border border-white/70 bg-white/80 p-4 text-[#06303b] shadow-lg backdrop-blur-md">
+    <div className="w-full max-w-md rounded-[20px] border border-white/75 bg-white/60 p-4 text-[#06303b] shadow-[0_18px_40px_-22px_rgba(0,65,85,0.45),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-3 border-b border-[#0b4757]/10 pb-3">
         <div className="min-w-0">
           <h4 className="truncate text-base font-semibold">
             {data.full_name || data.name || "Your Profile"}
           </h4>
           <p className="truncate text-xs text-[#2c6878]">
-            {[data.branch, data.semester ? `Sem ${data.semester}` : null, data.usn]
+            {[data.branch, formatSemester(data.semester), data.usn]
               .filter(Boolean)
               .join(" • ")}
           </p>
@@ -63,14 +182,14 @@ function ProfileSummaryCard({ raw }: { raw: string }) {
         </span>
       </div>
       {data.email && (
-        <p className="mt-2.5 truncate text-xs text-[#0b4757]/80">
+        <p className="mt-2.5 truncate text-xs text-[#0b4757]/85">
           <strong>Email:</strong> {data.email}
         </p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           href="/profile/settings"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b4757] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#083542]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#0b4757] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#083542]"
         >
           <FileText className="h-3.5 w-3.5" />
           Profile &amp; Resume
@@ -98,15 +217,6 @@ export default function CERAPage() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isSending]);
-
-  const dashboardHref =
-    user?.role === "admin"
-      ? "/admin"
-      : user?.role === "faculty"
-        ? "/faculty"
-        : user?.role === "alumni"
-          ? "/alumni"
-          : "/student";
 
   const speakIfEnabled = (answer: string) => {
     if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -155,7 +265,12 @@ export default function CERAPage() {
 
       const data = await res.json();
 
-      if (data?.success && data.answer && typeof data.answer === "object" && data.answer.type === "profile_card") {
+      if (
+        data?.success &&
+        data.answer &&
+        typeof data.answer === "object" &&
+        data.answer.type === "profile_card"
+      ) {
         setMessages((prev) => [
           ...prev,
           {
@@ -201,7 +316,7 @@ export default function CERAPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="flex h-[100dvh] w-full items-center justify-center bg-[#7fd3e3] text-[#0b4757]">
+      <div className="fixed inset-0 z-10 flex h-[100dvh] w-full items-center justify-center bg-[#7fd3e3] text-[#0b4757]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0b4757]/25 border-t-[#0b4757]" />
           <p className="text-sm font-medium">Loading CERA...</p>
@@ -210,66 +325,39 @@ export default function CERAPage() {
     );
   }
 
-  const header = (
-    <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border border-white/60 bg-white/45 px-3 py-2 shadow-[0_8px_24px_-16px_rgba(0,60,80,.45)] backdrop-blur-xl sm:px-4">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <Link
-          href={dashboardHref as any}
-          aria-label="Back to dashboard"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/60 text-[#0b4757] transition hover:bg-white/90"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
-        <img
-          src="/chatbot-icon.png"
-          alt="CERA"
-          className="h-8 w-8 shrink-0 rounded-full border border-white/80 object-cover sm:h-9 sm:w-9"
-        />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-[#06303b] sm:text-base">
-            CERA Assistant
-          </p>
-          <p className="truncate text-[11px] text-[#2c6878]">
-            {[user.displayName || "Student", user.branch, user.semester ? `Sem ${user.semester}` : null]
-              .filter(Boolean)
-              .join(" • ")}
-          </p>
-        </div>
-      </div>
+  const actionsSlot = (
+    <>
+      <button
+        type="button"
+        onClick={() => setTtsEnabled((v) => !v)}
+        aria-label={ttsEnabled ? "Disable voice" : "Enable voice"}
+        title={ttsEnabled ? "Voice On" : "Voice Off"}
+        className={`grid h-9 w-9 place-items-center rounded-full transition ${
+          ttsEnabled
+            ? "bg-[#0b4757]/15 text-[#0b4757]"
+            : "text-[#0b4757]/70 hover:bg-white/50 hover:text-[#0b4757]"
+        }`}
+      >
+        {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+      </button>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      {messages.length > 0 && (
         <button
           type="button"
-          onClick={() => setTtsEnabled((v) => !v)}
-          aria-label={ttsEnabled ? "Disable voice" : "Enable voice"}
-          title={ttsEnabled ? "Voice On" : "Voice Off"}
-          className={`grid h-9 w-9 place-items-center rounded-full transition ${
-            ttsEnabled
-              ? "bg-[#0b4757] text-white"
-              : "bg-white/60 text-[#0b4757] hover:bg-white/90"
-          }`}
+          onClick={() => {
+            setMessages([]);
+            if (typeof window !== "undefined" && "speechSynthesis" in window) {
+              window.speechSynthesis.cancel();
+            }
+          }}
+          aria-label="Clear chat"
+          title="Clear chat"
+          className="grid h-9 w-9 place-items-center rounded-full text-[#0b4757]/70 transition hover:bg-white/50 hover:text-[#0b4757]"
         >
-          {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          <Trash2 className="h-4 w-4" />
         </button>
-
-        {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setMessages([]);
-              if (typeof window !== "undefined" && "speechSynthesis" in window) {
-                window.speechSynthesis.cancel();
-              }
-            }}
-            aria-label="Clear chat"
-            title="Clear chat"
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/60 text-[#0b4757] transition hover:bg-white/90"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-    </div>
+      )}
+    </>
   );
 
   const suggestionsSlot = (
@@ -280,7 +368,7 @@ export default function CERAPage() {
           type="button"
           disabled={isSending}
           onClick={() => void sendQuery(item.query)}
-          className="rounded-full border border-white/65 bg-white/45 px-3 py-1.5 text-xs font-medium text-[#06303b] shadow-sm backdrop-blur-md transition hover:bg-white/75 active:scale-95 disabled:opacity-50 sm:px-3.5 sm:text-[13px]"
+          className="rounded-full border border-white/70 bg-white/45 px-3 py-1.5 text-xs font-medium text-[#06303b] shadow-sm backdrop-blur-md transition hover:bg-white/75 active:scale-95 disabled:opacity-50 sm:px-3.5 sm:text-[13px]"
         >
           {item.label}
         </button>
@@ -289,7 +377,7 @@ export default function CERAPage() {
   );
 
   const messagesSlot = (
-    <div className="flex flex-col gap-3 px-0.5 sm:gap-4">
+    <div className="flex flex-col gap-3 px-1 sm:gap-4 sm:px-2">
       {messages.map((msg) => {
         const isUser = msg.sender === "user";
         const isCard = !isUser && msg.type === "text" && isHtmlResponse(msg.text);
@@ -303,12 +391,12 @@ export default function CERAPage() {
               <img
                 src="/chatbot-icon.png"
                 alt="CERA"
-                className="hidden h-7 w-7 shrink-0 rounded-full border border-white/80 object-cover sm:block"
+                className="hidden h-7 w-7 shrink-0 rounded-full border border-white/80 object-cover shadow-sm sm:block"
               />
             )}
 
             {isUser ? (
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#0b4757] px-4 py-2.5 text-sm text-white shadow-md sm:max-w-[70%] sm:text-[15px]">
+              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#0b4757]/90 px-4 py-2.5 text-sm text-white shadow-[0_10px_24px_-12px_rgba(0,60,80,0.6)] backdrop-blur-md sm:max-w-[70%] sm:text-[15px]">
                 {msg.text}
               </div>
             ) : msg.type === "profile_card" ? (
@@ -316,12 +404,13 @@ export default function CERAPage() {
                 <ProfileSummaryCard raw={msg.text} />
               </div>
             ) : isCard ? (
-              <div className="w-full max-w-[96%] overflow-x-auto rounded-2xl rounded-bl-sm border border-white/75 bg-white/85 p-2 shadow-lg backdrop-blur-md sm:max-w-[85%] sm:p-3">
-                <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.text) }} />
-              </div>
+              <div
+                className="cera-aqua-scope w-full max-w-[96%] sm:max-w-[88%]"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.text) }}
+              />
             ) : (
               <div
-                className="max-w-[88%] rounded-2xl rounded-bl-sm border border-white/70 bg-white/75 px-4 py-2.5 text-sm text-[#06303b] shadow-md backdrop-blur-md sm:max-w-[75%] sm:text-[15px]"
+                className="max-w-[88%] rounded-2xl rounded-bl-sm border border-white/75 bg-white/60 px-4 py-2.5 text-sm text-[#06303b] shadow-[0_12px_28px_-16px_rgba(0,60,80,0.45),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-xl sm:max-w-[75%] sm:text-[15px]"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatPlainText(msg.text)) }}
               />
             )}
@@ -334,9 +423,9 @@ export default function CERAPage() {
           <img
             src="/chatbot-icon.png"
             alt="CERA"
-            className="hidden h-7 w-7 shrink-0 rounded-full border border-white/80 object-cover sm:block"
+            className="hidden h-7 w-7 shrink-0 rounded-full border border-white/80 object-cover shadow-sm sm:block"
           />
-          <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-white/70 bg-white/75 px-4 py-3 text-xs font-medium text-[#0b4757] shadow-md backdrop-blur-md">
+          <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-white/75 bg-white/60 px-4 py-3 text-xs font-medium text-[#0b4757] shadow-md backdrop-blur-xl">
             <span className="h-2 w-2 animate-bounce rounded-full bg-[#0b4757]/60 [animation-delay:-0.2s]" />
             <span className="h-2 w-2 animate-bounce rounded-full bg-[#0b4757]/60 [animation-delay:-0.1s]" />
             <span className="h-2 w-2 animate-bounce rounded-full bg-[#0b4757]/60" />
@@ -349,19 +438,22 @@ export default function CERAPage() {
   );
 
   return (
-    <AquariumPrompt
-      title={`Hi ${user.displayName?.split(" ")[0] || "there"}, what's on your mind?`}
-      subtitle="Ask about timetable, assignments, attendance, fees, subjects, faculty, or events."
-      placeholder="Ask CERA anything..."
-      fish={26}
-      value={inputText}
-      onValueChange={setInputText}
-      onSubmit={(q) => void sendQuery(q)}
-      isSending={isSending}
-      hasMessages={messages.length > 0}
-      header={header}
-      messagesSlot={messagesSlot}
-      suggestionsSlot={suggestionsSlot}
-    />
+    <>
+      <style>{AQUA_CARD_STYLES}</style>
+      <AquariumPrompt
+        title={`Hi ${user.displayName?.split(" ")[0] || "there"}, what's on your mind?`}
+        subtitle="Ask about timetable, assignments, attendance, fees, subjects, faculty, or events."
+        placeholder="Ask CERA anything..."
+        fish={26}
+        value={inputText}
+        onValueChange={setInputText}
+        onSubmit={(q) => void sendQuery(q)}
+        isSending={isSending}
+        hasMessages={messages.length > 0}
+        messagesSlot={messagesSlot}
+        suggestionsSlot={suggestionsSlot}
+        actionsSlot={actionsSlot}
+      />
+    </>
   );
 }

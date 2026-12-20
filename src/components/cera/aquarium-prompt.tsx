@@ -39,6 +39,8 @@ export type AquariumPromptProps = {
   messagesSlot?: ReactNode;
   /** Optional quick suggestion chips rendered near the prompt */
   suggestionsSlot?: ReactNode;
+  /** Optional icon buttons rendered inside the prompt dock next to Send */
+  actionsSlot?: ReactNode;
   className?: string;
 };
 
@@ -180,6 +182,7 @@ export function AquariumPrompt({
   header,
   messagesSlot,
   suggestionsSlot,
+  actionsSlot,
   className = "",
 }: AquariumPromptProps) {
   const reduced = !!useReducedMotion();
@@ -608,7 +611,7 @@ export function AquariumPrompt({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onPointerDown={onWaterDown}
-      className={`relative flex h-[100dvh] w-full flex-col overflow-hidden bg-[#7fd3e3] ${className}`}
+      className={`fixed inset-0 z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#7fd3e3] pt-[84px] sm:pt-[88px] ${className}`}
     >
       <canvas
         ref={canvasRef}
@@ -616,8 +619,8 @@ export function AquariumPrompt({
         className="pointer-events-none absolute inset-0 h-full w-full [image-rendering:pixelated]"
       />
 
-      {/* Top Header */}
-      {header && <div className="relative z-20 shrink-0 px-3 pt-3 sm:px-6 sm:pt-4">{header}</div>}
+      {/* Top Header (optional) */}
+      {header && <div className="relative z-20 shrink-0 px-3 pt-2 sm:px-6 sm:pt-3">{header}</div>}
 
       {/* Main Content Area: Centered Hero OR Scrollable Conversation */}
       <div
@@ -626,7 +629,7 @@ export function AquariumPrompt({
         }`}
       >
         {hasMessages ? (
-          <div className="mx-auto min-h-0 w-full max-w-4xl flex-1 overflow-y-auto py-3 sm:py-4">
+          <div className="cera-scroll mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto py-3 sm:py-4">
             {messagesSlot}
           </div>
         ) : (
@@ -664,6 +667,7 @@ export function AquariumPrompt({
               disabled={isSending}
               className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-[#06303b] outline-none placeholder:text-[#2c6878]/75 sm:h-11 sm:text-[16px]"
             />
+            {actionsSlot && <div className="flex shrink-0 items-center gap-1">{actionsSlot}</div>}
             <motion.button
               ref={sendRef}
               type="submit"
