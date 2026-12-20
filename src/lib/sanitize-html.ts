@@ -101,5 +101,16 @@ export function sanitizeHtml(dirty: string): string {
   };
 
   walk(doc.body);
-  return doc.body.innerHTML;
+
+  // DOMParser places leading <style> tags inside doc.head instead of doc.body.
+  // Preserve sanitized <style> blocks so CERA card CSS renders properly.
+  const headStyles = Array.from(doc.head.querySelectorAll('style'))
+    .map((styleEl) => {
+      const css = sanitizeStyleText(styleEl.textContent || '');
+      return css.trim() ? `<style>${css}</style>` : '';
+    })
+    .filter(Boolean)
+    .join('');
+
+  return `${headStyles}${doc.body.innerHTML}`;
 }
