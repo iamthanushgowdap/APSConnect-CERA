@@ -142,47 +142,6 @@ export const getUserProfiles = async (filters?: { role?: string }): Promise<User
   return data || [];
 };
 
-// Posts operations
-export const getPosts = async (limit = 50, offset = 0) => {
-  const { data, error } = await supabase
-    .from('posts')
-    .select('*, user_profiles(full_name)')
-    .order('created_at', { ascending: false })
-    .range(offset, offset + limit - 1);
-
-  if (error) {
-    console.error('Error fetching posts:', error);
-    return [];
-  }
-
-  return data || [];
-};
-
-export const createPost = async (post: {
-  title: string;
-  content: string;
-  author_id: string;
-  author_name: string;
-  author_avatar?: string;
-  category?: string;
-  tags?: string[];
-  attachments?: any[];
-  metadata?: any;
-}) => {
-  const { data, error } = await supabase
-    .from('posts')
-    .insert([post])
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating post:', error);
-    throw error;
-  }
-
-  return data;
-};
-
 export const createFaculty = async (facultyData: {
   email: string;
   password: string;
