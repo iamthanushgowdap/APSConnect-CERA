@@ -36,128 +36,115 @@ type OrbitPanel =
       h: number;
     };
 
-// Exact APS College of Engineering departments & campus photo panels orbiting the central frame
+// Exact APS College of Engineering departments & campus photo panels orbiting the central emblem.
+// Spaced evenly around 360° with alternating vertical heights and zero empty cards.
 const ORBIT_PANELS: OrbitPanel[] = [
   {
     kind: "card",
-    phi: -18,
-    arc: 33,
-    y: -36,
-    h: 84,
+    phi: 0,
+    arc: 36,
+    y: -38,
+    h: 82,
     code: "CS",
     title: "CSE",
-    sub: "Intake of 120.",
+    sub: "Intake 120",
     bgImage: "https://apset.co.in/assets/eng/lab-cloud.jpg",
   },
   {
-    kind: "card",
-    phi: -4,
-    arc: 29,
-    y: 92,
-    h: 74,
-    code: "AI",
-    title: "AI/ML",
-    sub: "Intelligent systems.",
-  },
-  {
-    kind: "card",
-    phi: 44,
-    arc: 35,
-    y: 36,
-    h: 76,
-    code: "CY",
-    title: "Cyber",
-    sub: "Security & crypto.",
-  },
-  {
     kind: "tile",
-    phi: -48,
-    arc: 28,
-    y: 78,
-    h: 88,
+    phi: 34,
+    arc: 25,
+    y: 74,
+    h: 78,
     image: "https://apset.co.in/assets/eng/cse-lab-2.jpg",
     label: "Hands-on lab session",
   },
   {
+    kind: "card",
+    phi: 64,
+    arc: 35,
+    y: -28,
+    h: 78,
+    code: "AI",
+    title: "AI/ML",
+    sub: "AI & ML",
+  },
+  {
     kind: "tile",
-    phi: 74,
-    arc: 28,
-    y: -48,
-    h: 82,
+    phi: 96,
+    arc: 25,
+    y: 72,
+    h: 76,
     image: "https://apset.co.in/assets/eng/lab-programming.jpg",
     label: "Programming lab",
   },
   {
     kind: "card",
-    phi: -102,
-    arc: 27,
-    y: -28,
-    h: 86,
-    code: "IS",
-    title: "ISE",
-    sub: "Software & data.",
+    phi: 126,
+    arc: 36,
+    y: -34,
+    h: 78,
+    code: "CY",
+    title: "Cyber",
+    sub: "Security",
   },
   {
     kind: "card",
-    phi: 112,
-    arc: 29,
-    y: 72,
-    h: 78,
-    code: "EC",
-    title: "ECE",
-    sub: "Since 1997.",
+    phi: 162,
+    arc: 38,
+    y: 66,
+    h: 80,
+    code: "IS",
+    title: "ISE",
+    sub: "Info Science",
   },
   {
     kind: "tile",
-    phi: -136,
+    phi: 196,
+    arc: 25,
+    y: -36,
+    h: 78,
+    image: "https://apset.co.in/assets/eng/faculty.jpg",
+    label: "Faculty",
+  },
+  {
+    kind: "card",
+    phi: 226,
+    arc: 36,
+    y: 66,
+    h: 78,
+    code: "EC",
+    title: "ECE",
+    sub: "Since 1997",
+  },
+  {
+    kind: "tile",
+    phi: 258,
     arc: 24,
-    y: 72,
+    y: -32,
     h: 76,
     image: "https://apset.co.in/assets/eng/lab-computer.jpg",
     label: "Computer laboratory",
   },
   {
     kind: "card",
-    phi: 152,
-    arc: 25,
-    y: -34,
-    h: 82,
+    phi: 290,
+    arc: 35,
+    y: 68,
+    h: 78,
     code: "PG",
     title: "MBA",
-    sub: "Management.",
+    sub: "Postgrad",
   },
   {
     kind: "card",
-    phi: -168,
-    arc: 24,
-    y: -22,
-    h: 80,
+    phi: 325,
+    arc: 36,
+    y: -32,
+    h: 78,
     code: "CA",
     title: "MCA",
-    sub: "Applications.",
-  },
-  {
-    kind: "tile",
-    phi: 178,
-    arc: 24,
-    y: 76,
-    h: 78,
-    image: "https://apset.co.in/assets/eng/faculty.jpg",
-    label: "Faculty",
-  },
-  {
-    kind: "glass",
-    phi: -76,
-    arc: 16,
-    y: -60,
-    h: 64,
-  },
-  {
-    kind: "glass",
-    phi: 132,
-    arc: 15,
-    y: 120,
-    h: 58,
+    sub: "Applications",
   },
 ];
 
@@ -248,17 +235,17 @@ const HERO_CSS = `
 }
 .oeh-pn .oeh-badge-sq {
   position: absolute;
-  left: 16px;
+  left: 13px;
   top: 50%;
-  width: 28px;
-  height: 28px;
-  margin-top: -14px;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
   border-radius: 7px;
   display: grid;
   place-items: center;
   background: #141414;
   color: #fbfaf7;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -268,23 +255,29 @@ const HERO_CSS = `
 }
 .oeh-pn b {
   position: absolute;
-  left: 54px;
-  font-size: 17px;
+  left: 48px;
+  right: 12px;
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: -0.025em;
   color: #141414;
   line-height: 20px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dark .oeh-pn b {
   color: #f5f3ee;
 }
 .oeh-pn small {
   position: absolute;
-  left: 54px;
-  font-size: 10.5px;
+  left: 48px;
+  right: 12px;
+  font-size: 10px;
   color: #6f6e6a;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dark .oeh-pn small {
   color: #a3a19b;
@@ -380,10 +373,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
   const stageRef = useRef<HTMLDivElement>(null);
   const spinRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const [radius, setRadius] = useState(325);
-  const [hovered, setHovered] = useState(false);
-  const hoverRef = useRef(false);
-  hoverRef.current = hovered;
+  const [radius, setRadius] = useState(285);
 
   // Responsive radius for laptop vs tablet (mobile uses dedicated crisp scroll strip)
   useLayoutEffect(() => {
@@ -461,7 +451,7 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!hoverRef.current && !document.hidden) {
+      if (!document.hidden) {
         angle = (angle + dt * SPEED) % 360;
         place(angle);
       }
@@ -559,8 +549,6 @@ export function OrbitEngineeringHero({ ringSeconds = 48 }: { ringSeconds?: numbe
         {/* Desktop & Tablet: 3D Curved Glass Orbit Stage with Flanking Floating Cards & Pulse Connectors */}
         <div
           ref={stageRef}
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
           className="relative mt-2 sm:mt-4 lg:mt-0 hidden sm:flex items-center justify-center h-[300px] md:h-[330px] lg:h-[345px] w-full"
         >
           {/* Animated SVG Pulse Connectors (Desktop lg+) */}
