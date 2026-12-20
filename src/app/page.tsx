@@ -9,8 +9,8 @@ import { OrbitEngineeringHero } from "@/components/engineering/orbit-eng-hero";
 import {
   OutcomesInkChapter,
   RevealBlock,
-  StickyGalleryShowcase,
 } from "@/components/engineering/eng-motion";
+import { TiltedGridHero } from "@/components/engineering/tilted-grid-gallery";
 import {
   AT_A_GLANCE,
   CAMPUS_GALLERY,
@@ -287,12 +287,53 @@ export default function EngineeringHomePage() {
         <OutcomesInkChapter items={WHY_APS} naacStats={NAAC_DATA.stats} />
       </section>
 
-      {/* 6. Split-Screen Sticky Campus Gallery */}
+      {/* 6. Curved 3D Campus Gallery */}
       <section
         id="gallery"
-        className="bg-[#FBFAF7] dark:bg-[#10100F] border-b border-[#E6E3DD] dark:border-[#242320]"
+        className="bg-[#FBFAF7] dark:bg-[#10100F] border-b border-[#E6E3DD] dark:border-[#242320] py-16 sm:py-20 lg:py-24"
       >
-        <StickyGalleryShowcase photos={CAMPUS_GALLERY} />
+        <TiltedGridHero
+          images={CAMPUS_GALLERY.map((photo) => ({
+            src: photo.src,
+            alt: photo.alt,
+          }))}
+          speed={4}
+          tileHeight={36}
+          aspectRatio={16 / 10}
+          gap={6}
+          axis={57}
+          curve={78}
+          fade={11}
+          className="h-[440px] sm:h-[520px] lg:h-[580px] w-full"
+        >
+          <div className="relative z-10 flex h-full flex-col items-center justify-between py-6 sm:py-8 text-center px-4">
+            <div className="space-y-2.5 max-w-2xl">
+              <p className="inline-flex items-center gap-2 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
+                <span>Anantha Gnana Gangothri</span>
+                <span className="h-[1px] w-6 bg-[#141414] dark:bg-[#F5F3EE]" />
+              </p>
+              <h2 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.04em] leading-[1.0] text-[#121212] dark:text-[#F5F3EE]">
+                Inside the <em className="italic font-normal">campus.</em>
+              </h2>
+            </div>
+
+            <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+              Classrooms, computing laboratories, cloud sessions, and faculty at the Somanahalli campus along Kanakapura Main Road.
+            </p>
+          </div>
+        </TiltedGridHero>
+
+        {/* Exact Gallery Captions Index */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11.5px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+            {CAMPUS_GALLERY.map((photo, idx) => (
+              <span key={photo.src} className="whitespace-nowrap">
+                {String(idx + 1).padStart(2, "0")} · {photo.caption}
+              </span>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* 7. Founder Heritage Editorial Spread */}
