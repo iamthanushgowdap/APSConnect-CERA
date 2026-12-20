@@ -1521,7 +1521,9 @@ export default function CERAPage() {
 
       <div className="chat-list">
         {messages.map((message) => {
-          const isHTMLCard = message.sender === 'cera' && message.text.includes('<style>');
+          const isHTMLCard =
+            message.sender === 'cera' &&
+            /<(?:style|div|table|section|article|ul|ol)\b/i.test(message.text);
           
           return (
             <div key={message.id} className={`message ${message.sender === 'cera' ? 'incoming' : 'outgoing'}`}>
@@ -1532,8 +1534,16 @@ export default function CERAPage() {
 
                 {message.type === 'profile_card' ? (
                   <ProfileCard message={message} onGenerateResume={handleGenerateResume} isGeneratingResume={isGeneratingResume} />
+                ) : isHTMLCard ? (
+                  <div
+                    className="text cera-html-card w-full"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(message.text) }}
+                  />
                 ) : (
-                  <p className="text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(isHTMLCard ? message.text : formatMessage(message.text)) }}></p>
+                  <p
+                    className="text"
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatMessage(message.text)) }}
+                  />
                 )}
 
                 {message.sender === 'cera' && ('speechSynthesis' in window) && canShowTtsButton(message) && (

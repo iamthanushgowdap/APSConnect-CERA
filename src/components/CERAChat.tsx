@@ -329,8 +329,9 @@ const CERAChat = () => {
       alignment = 'justify-center';
     }
 
-    // Check if the message contains HTML (starts with <div>)
-    const isHtmlContent = isCera && message.text.trim().startsWith('<div');
+    // Detect HTML cards whether they start with <style>, <div>, <table>, etc.
+    const isHtmlContent =
+      isCera && /<(?:style|div|table|section|article|ul|ol)\b/i.test(message.text);
 
     return (
       <div className={`flex ${alignment} my-2 w-full`}>
