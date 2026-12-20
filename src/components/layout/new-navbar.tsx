@@ -21,7 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { LogOut, LayoutDashboard, Settings, Newspaper, Home, UserCircle, Sun, Moon, BookOpen, CalendarClock, BarChart3, FilePlus2, Users, Users as UsersIcon, Bell } from "lucide-react";
 import { supabase } from '@/lib/supabase';
 import { getInitials } from "@/components/content/post-item-utils";
-import { SimpleRotatingSpinner } from "@/components/ui/loading-spinners";
+import { SimpleRotatingSpinner, DefaultSpinner } from "@/components/ui/loading-spinners";
 import { NOTIFICATION_STORAGE_KEY } from "@/types";
 import { ProfileService } from '@/lib/profile-service';
 import GlassSurface from '@/components/ui/GlassSurface';
@@ -129,7 +129,8 @@ export function NewNavbar() {
         const result = await supabase
           .from('site_settings')
           .select('collegelogourl, collegename')
-          .single();
+          .limit(1)
+          .maybeSingle();
         const data = result.data;
         const error = result.error;
 
@@ -224,27 +225,27 @@ export function NewNavbar() {
   };
 
   return (
-    <header className="sticky top-4 z-50 w-[92%] mx-[4%] rounded-3xl overflow-hidden backdrop-blur-xl bg-white/20 border border-white/30 shadow-2xl">
-      <div className="container flex h-16 max-w-screen-2xl items-center px-4">
-          <div className="flex items-center space-x-4 ml-[4%]">
-            <Link href={getDashboardLink()} className="flex items-center space-x-3" aria-label="Go to APSConnect Homepage">
+    <header className="sticky top-3 sm:top-4 z-50 w-[94%] sm:w-[92%] mx-auto max-w-7xl rounded-2xl sm:rounded-3xl backdrop-blur-xl bg-white/80 dark:bg-zinc-900/75 border border-black/10 dark:border-white/15 shadow-lg">
+      <div className="flex h-14 sm:h-16 w-full items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+          <div className="flex items-center space-x-3 shrink-0 min-w-0">
+            <Link href={getDashboardLink()} className="flex items-center space-x-2.5 min-w-0" aria-label="Go to APSConnect Homepage">
               {collegeLogoUrl && (
                 <img
                   src={collegeLogoUrl}
                   alt="College Logo"
-                  className="h-10 w-auto max-w-[120px] object-contain"
+                  className="h-8 sm:h-10 w-auto max-w-[90px] sm:max-w-[120px] object-contain shrink-0"
                 />
               )}
-              <span className="font-bold text-lg text-foreground dark:text-white">
+              <span className="font-bold text-base sm:text-lg text-foreground dark:text-white truncate">
                 {collegeName || 'APSConnect'}
               </span>
             </Link>
             {user && user.role === 'admin' && (
               <Link
                 href="/admin"
-                className={`transition-colors hover:text-primary relative flex items-center ${
+                className={`hidden lg:flex transition-colors hover:text-primary relative items-center ${
                   pathname === '/admin' ? "text-primary" : "text-foreground/60"
-                } text-xs sm:text-sm`}
+                } text-xs sm:text-sm whitespace-nowrap`}
                 suppressHydrationWarning
               >
                 <LayoutDashboard className="mr-1.5 h-4 w-4" />
@@ -253,42 +254,40 @@ export function NewNavbar() {
             )}
           </div>
 
-          <nav className="hidden md:flex flex-1 items-center justify-center space-x-2 sm:space-x-4 md:space-x-6 text-sm font-medium">
-            {SiteConfig.mainNav
+          <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-6 text-sm font-medium min-w-0 px-2">
+            {!isLoading && SiteConfig.mainNav
               .filter(item => !(user && user.role === 'admin' && item.title === 'Admin Dashboard'))
               .map((item) => {
-              if (isLoading) {
-                if (item.title === "Student Dashboard") { /* Always render Student Dashboard when loading */ } else { return null; }
-              } else {
                 if (item.hideWhenLoggedIn && user) return null;
                 if (item.protected && !user) return null;
                 if (item.adminOnly && (!user || user.role !== 'admin')) return null;
                 if (item.facultyOnly && (!user || user.role !== 'faculty')) return null;
                 if (item.alumniOnly && (!user || user.role !== 'alumni')) return null;
                 if (item.studentOnly && (!user || user.role !== 'student')) return null;
-              }
               return (
                   <Link
                       key={item.href}
                       href={item.href as any}
-                      className={`transition-colors hover:text-primary relative flex items-center ${
-                        pathname === item.href ? "text-primary" : "text-foreground/60"
-                      } text-xs sm:text-sm`}
+                      className={`transition-colors hover:text-primary relative flex items-center whitespace-nowrap ${
+                        pathname === item.href ? "text-primary font-semibold" : "text-foreground/70"
+                      } text-xs lg:text-sm`}
                       suppressHydrationWarning
                   >
-                      {item.icon && <item.icon className="mr-1.5 h-4 w-4" />}
+                      {item.icon && <item.icon className="mr-1.5 h-4 w-4 shrink-0" />}
                       {item.title}
                   </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center space-x-1 sm:space-x-2 ml-auto">
+          <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
             {isLoading ? (
-               <SimpleRotatingSpinner className="h-8 w-8 text-primary" />
+               <div className="flex items-center justify-center h-9 w-9">
+                 <DefaultSpinner className="h-5 w-5 text-primary" />
+               </div>
             ) : user ? (
               <>
-              <Suspense fallback={<SimpleRotatingSpinner className="h-5 w-5" />}>
+              <Suspense fallback={<DefaultSpinner className="h-4 w-4 text-muted-foreground" />}>
                 <ThemeToggleButton />
               </Suspense>
 
@@ -382,7 +381,7 @@ export function NewNavbar() {
                 <Button asChild size="sm" suppressHydrationWarning>
                   <Link href="/register" suppressHydrationWarning>Register</Link>
                 </Button>
-                <Suspense fallback={<SimpleRotatingSpinner className="h-5 w-5" />}>
+                <Suspense fallback={<DefaultSpinner className="h-4 w-4 text-muted-foreground" />}>
                   <ThemeToggleButton />
                 </Suspense>
               </>
