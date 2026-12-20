@@ -10,6 +10,7 @@ import {
   OutcomesInkChapter,
   RevealBlock,
 } from "@/components/engineering/eng-motion";
+import { EditorialCard } from "@/components/engineering/editorial-card";
 import { TiltedGridHero } from "@/components/engineering/tilted-grid-gallery";
 import {
   AT_A_GLANCE,
@@ -105,75 +106,85 @@ export default function EngineeringHomePage() {
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Featured CSE Card spanning 7 cols */}
           <RevealBlock className="lg:col-span-7">
-            <Link
-              href={featuredProg.href as any}
-              className="group h-full flex flex-col justify-between overflow-hidden rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614] transition-colors hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45"
-            >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ECE9E2] dark:bg-[#22211E]">
-                <img
-                  src="https://apset.co.in/assets/eng/cse-lab-2.jpg"
-                  alt="Computer Science & Engineering lab session"
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-                <span className="absolute left-4 top-4 font-mono text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#FBFAF7]/95 text-[#121212] border border-[#E6E3DD]">
-                  01 · {featuredProg.tag}
-                </span>
-              </div>
-
-              <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-                <div className="space-y-2.5 max-w-md">
-                  <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] leading-tight">
-                    {featuredProg.name}
-                  </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
-                    {featuredProg.description}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#121212] dark:text-[#F5F3EE] whitespace-nowrap shrink-0">
-                  Explore
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                    strokeWidth={1.6}
+            <EditorialCard className="h-full" lift={-6}>
+              <Link
+                href={featuredProg.href as any}
+                className="h-full flex flex-col justify-between"
+              >
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#ECE9E2] dark:bg-[#22211E]">
+                  <img
+                    src="https://apset.co.in/assets/eng/cse-lab-2.jpg"
+                    alt="Computer Science & Engineering lab session"
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                   />
-                </span>
-              </div>
-            </Link>
+                  <div className="absolute inset-0 bg-[#141413]/15 group-hover:bg-[#141413]/5 transition-colors duration-500" />
+                  <span className="absolute left-4 top-4 font-mono text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#FBFAF7]/95 text-[#121212] border border-[#E6E3DD] backdrop-blur-sm">
+                    01 · {featuredProg.tag}
+                  </span>
+                  <span className="absolute right-4 bottom-4 font-mono text-[11px] font-medium px-2.5 py-1 rounded-[6px] bg-[#141413]/85 text-[#FBFAF7] backdrop-blur-sm">
+                    Intake 120
+                  </span>
+                </div>
+
+                <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                  <div className="space-y-2.5 max-w-md">
+                    <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] leading-tight">
+                      {featuredProg.name}
+                    </h3>
+                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+                      {featuredProg.description}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 h-9 px-4 rounded-[8px] border border-[#E4E0D8] dark:border-[#2C2B27] bg-[#FBFAF7] dark:bg-[#22211E] text-xs sm:text-sm font-medium text-[#121212] dark:text-[#F5F3EE] whitespace-nowrap shrink-0 transition-colors group-hover:bg-[#141414] group-hover:text-[#FBFAF7] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212]">
+                    Explore
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                      strokeWidth={1.7}
+                    />
+                  </span>
+                </div>
+              </Link>
+            </EditorialCard>
           </RevealBlock>
 
           {/* 4 Remaining B.E. Branches in balanced 2x2 Bento stack spanning 5 cols */}
           <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
             {secondaryProgs.map((prog, idx) => (
               <RevealBlock key={prog.href} delay={(idx + 1) * 0.05} className="h-full">
-                <Link
-                  href={prog.href as any}
-                  className="group h-full flex flex-col justify-between p-6 rounded-[14px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614] transition-colors hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] text-[#121212] dark:text-[#F5F3EE] border border-[#E6E3DD] dark:border-[#32312D]">
-                        {prog.tag}
-                      </span>
-                      <span className="font-display italic text-xl text-[#8B8A87] leading-none">
-                        0{idx + 2}
+                <EditorialCard className="h-full" lift={-5}>
+                  <Link
+                    href={prog.href as any}
+                    className="h-full flex flex-col justify-between p-6"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] text-[#121212] dark:text-[#F5F3EE] border border-[#E6E3DD] dark:border-[#32312D] transition-colors group-hover:bg-[#141414] group-hover:text-[#FBFAF7] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212]">
+                          {prog.tag}
+                        </span>
+                        <span className="font-display italic text-2xl text-[#C5C2BA] dark:text-[#45433D] leading-none transition-colors duration-300 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
+                          0{idx + 2}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-xl font-medium tracking-[-0.025em] leading-snug text-[#121212] dark:text-[#F5F3EE]">
+                        {prog.name}
+                      </h3>
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
+                        {prog.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 pt-3 border-t border-[#F0EDE7] dark:border-[#242320] flex items-center justify-between text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
+                      <span>View branch</span>
+                      <span className="h-6 w-6 rounded-[6px] border border-[#E4E0D8] dark:border-[#302E2A] grid place-items-center transition-colors group-hover:bg-[#141414] group-hover:text-[#FBFAF7] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212]">
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          strokeWidth={1.6}
+                        />
                       </span>
                     </div>
-                    <h3 className="font-display text-xl font-medium tracking-[-0.025em] leading-snug text-[#121212] dark:text-[#F5F3EE]">
-                      {prog.name}
-                    </h3>
-                    <p className="text-xs sm:text-[13px] leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B]">
-                      {prog.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-[#F0EDE7] dark:border-[#242320] flex items-center justify-between text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
-                    <span>View branch</span>
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                      strokeWidth={1.6}
-                    />
-                  </div>
-                </Link>
+                  </Link>
+                </EditorialCard>
               </RevealBlock>
             ))}
           </div>
@@ -244,38 +255,41 @@ export default function EngineeringHomePage() {
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
             >
               {filteredDepts.map((dept) => (
-                <Link
-                  key={dept.slug}
-                  href={`/departments/${dept.slug}` as any}
-                  className="group flex flex-col justify-between p-5 rounded-[10px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#181816] hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45 transition-colors"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
-                      <span>{dept.shortName}</span>
-                      {dept.stats[0] && (
-                        <span>
-                          {dept.stats[0].label === "Established"
-                            ? `Est. ${dept.stats[0].value}`
-                            : `${dept.stats[0].value} ${dept.stats[0].label}`}
+                <EditorialCard key={dept.slug} lift={-4}>
+                  <Link
+                    href={`/departments/${dept.slug}` as any}
+                    className="h-full flex flex-col justify-between p-5 sm:p-6"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                        <span className="px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] border border-[#E6E3DD] dark:border-[#32312D] text-[#121212] dark:text-[#F5F3EE] transition-colors group-hover:bg-[#141414] group-hover:text-[#FBFAF7] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212]">
+                          {dept.shortName}
                         </span>
-                      )}
+                        {dept.stats[0] && (
+                          <span className="tabular-nums">
+                            {dept.stats[0].label === "Established"
+                              ? `Est. ${dept.stats[0].value}`
+                              : `${dept.stats[0].value} ${dept.stats[0].label}`}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
+                        {dept.name}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B] line-clamp-2">
+                        {dept.summary}
+                      </p>
                     </div>
-                    <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
-                      {dept.name}
-                    </h3>
-                    <p className="text-xs leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B] line-clamp-2">
-                      {dept.summary}
-                    </p>
-                  </div>
 
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
-                    Open department
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
-                      strokeWidth={1.6}
-                    />
-                  </span>
-                </Link>
+                    <span className="mt-5 pt-3 border-t border-[#F0EDE7] dark:border-[#242320] flex items-center justify-between text-xs font-medium text-[#121212] dark:text-[#F5F3EE]">
+                      <span>Open department</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                        strokeWidth={1.6}
+                      />
+                    </span>
+                  </Link>
+                </EditorialCard>
               ))}
             </motion.div>
           </AnimatePresence>
@@ -338,7 +352,7 @@ export default function EngineeringHomePage() {
 
       {/* 7. Founder Heritage Editorial Spread */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24">
-        <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center border border-[#E6E3DD] dark:border-[#2A2926] rounded-[16px] bg-white dark:bg-[#161614] p-7 sm:p-12 lg:p-14">
+        <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center border border-[#E4E0D8] dark:border-[#2B2926] rounded-[18px] bg-white dark:bg-[#171614] shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_24px_50px_-30px_rgba(20,18,15,0.2)] dark:shadow-[0_24px_50px_-28px_rgba(0,0,0,0.65)] p-7 sm:p-12 lg:p-14">
           <div className="lg:col-span-3 flex flex-col items-start gap-4">
             <img
               src={SITE_INFO.logoUrl}

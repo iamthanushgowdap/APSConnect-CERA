@@ -346,19 +346,23 @@ export function OutcomesInkChapter({
             <RevealBlock
               key={item.title}
               delay={idx * 0.06}
-              className={`py-8 sm:py-10 border-b border-white/15 lg:border-b-0 ${
+              className={`group relative py-8 sm:py-10 border-b border-white/15 lg:border-b-0 transition-colors duration-300 hover:bg-white/[0.035] ${
                 idx % 2 === 1 ? "sm:pl-8 sm:border-l" : "sm:pr-8"
               } ${
                 idx > 0 ? "lg:border-l lg:pl-8" : "lg:pl-0"
               } ${idx < 3 ? "lg:pr-8" : "lg:pr-0"}`}
             >
-              <span className="font-display italic text-4xl sm:text-5xl text-white/35 leading-none block">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] origin-left scale-x-0 bg-[#F5F3EE] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+              />
+              <span className="font-display italic text-4xl sm:text-5xl text-white/35 leading-none block transition-all duration-300 group-hover:text-white/90 group-hover:translate-x-1">
                 {String(idx + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-6 text-lg font-medium tracking-[-0.015em] text-[#F5F3EE]">
                 {item.title}
               </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#A8A59E]">
+              <p className="mt-2.5 text-sm leading-relaxed text-[#A8A59E] transition-colors group-hover:text-[#D1CEC6]">
                 {item.description}
               </p>
             </RevealBlock>

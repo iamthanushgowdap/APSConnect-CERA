@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { EngShell } from "@/components/engineering/eng-shell";
 import { RevealBlock } from "@/components/engineering/eng-motion";
+import { EditorialCard } from "@/components/engineering/editorial-card";
 import { FacultyCard } from "@/components/engineering/faculty-card";
 import { getDepartmentBySlug } from "@/data/aps-engineering";
 
@@ -325,19 +326,18 @@ export default function DepartmentDetailPage() {
                 )}
 
                 {dept.laboratories && dept.laboratories.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {dept.laboratories.map((lab, idx) => (
-                      <div
-                        key={lab}
-                        className="flex items-baseline gap-3 p-4 rounded-[10px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614]"
-                      >
-                        <span className="font-mono text-[11px] text-[#8B8A87] shrink-0">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
-                          {lab}
-                        </span>
-                      </div>
+                      <EditorialCard key={lab} lift={-3} className="rounded-[12px]">
+                        <div className="flex items-baseline gap-3.5 p-4 sm:p-5">
+                          <span className="font-display italic text-xl text-[#8B8A87] shrink-0 transition-colors group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className="text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
+                            {lab}
+                          </span>
+                        </div>
+                      </EditorialCard>
                     ))}
                   </div>
                 )}

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { EngShell } from "@/components/engineering/eng-shell";
 import { RevealBlock } from "@/components/engineering/eng-motion";
+import { EditorialCard } from "@/components/engineering/editorial-card";
 import {
   DEPARTMENT_CATEGORIES,
   DEPARTMENTS,
@@ -111,45 +112,47 @@ export default function DepartmentsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {group.items.map((dept, idx) => (
                     <RevealBlock key={dept.slug} delay={idx * 0.04} className="h-full">
-                      <Link
-                        href={`/departments/${dept.slug}` as any}
-                        className="group h-full flex flex-col justify-between rounded-[12px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614] p-6 transition-colors hover:border-[#141414]/45 dark:hover:border-[#F5F3EE]/45"
-                      >
-                        <div className="space-y-3.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] border border-[#E6E3DD] dark:border-[#32312D] text-[#121212] dark:text-[#F5F3EE]">
-                              {dept.shortName}
-                            </span>
-                            {dept.stats[0] && (
-                              <span className="text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
-                                {dept.stats[0].label === "Established"
-                                  ? `Est. ${dept.stats[0].value}`
-                                  : `${dept.stats[0].value} ${dept.stats[0].label}`}
+                      <EditorialCard className="h-full" lift={-5}>
+                        <Link
+                          href={`/departments/${dept.slug}` as any}
+                          className="h-full flex flex-col justify-between p-6"
+                        >
+                          <div className="space-y-3.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[11px] font-medium px-2 py-0.5 rounded-[5px] bg-[#F4F2ED] dark:bg-[#242320] border border-[#E6E3DD] dark:border-[#32312D] text-[#121212] dark:text-[#F5F3EE] transition-colors group-hover:bg-[#141414] group-hover:text-[#FBFAF7] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212]">
+                                {dept.shortName}
                               </span>
-                            )}
+                              {dept.stats[0] && (
+                                <span className="text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
+                                  {dept.stats[0].label === "Established"
+                                    ? `Est. ${dept.stats[0].value}`
+                                    : `${dept.stats[0].value} ${dept.stats[0].label}`}
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="font-display text-2xl font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
+                              {dept.name}
+                            </h3>
+
+                            <p className="text-sm text-[#6F6E6A] dark:text-[#A3A19B] leading-relaxed line-clamp-3">
+                              {dept.summary}
+                            </p>
                           </div>
 
-                          <h3 className="font-display text-2xl font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
-                            {dept.name}
-                          </h3>
-
-                          <p className="text-sm text-[#6F6E6A] dark:text-[#A3A19B] leading-relaxed line-clamp-3">
-                            {dept.summary}
-                          </p>
-                        </div>
-
-                        <div className="mt-6 pt-4 border-t border-[#F0EDE7] dark:border-[#262522] flex items-center justify-between text-xs sm:text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
-                          <span>
-                            {dept.faculty.length > 0
-                              ? `${dept.faculty.length} faculty members`
-                              : "View details"}
-                          </span>
-                          <ArrowRight
-                            className="h-4 w-4 transition-transform group-hover:translate-x-1"
-                            strokeWidth={1.6}
-                          />
-                        </div>
-                      </Link>
+                          <div className="mt-6 pt-4 border-t border-[#F0EDE7] dark:border-[#262522] flex items-center justify-between text-xs sm:text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
+                            <span>
+                              {dept.faculty.length > 0
+                                ? `${dept.faculty.length} faculty members`
+                                : "View details"}
+                            </span>
+                            <ArrowRight
+                              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                              strokeWidth={1.6}
+                            />
+                          </div>
+                        </Link>
+                      </EditorialCard>
                     </RevealBlock>
                   ))}
                 </div>

@@ -76,7 +76,7 @@ export default function NaacPage() {
                   href={doc.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-4 py-4 sm:py-5 hover:opacity-70 transition-opacity"
+                  className="group relative flex items-center justify-between gap-4 py-4 sm:py-5 px-3 -mx-3 rounded-[8px] transition-colors duration-200 hover:bg-white dark:hover:bg-[#171614]"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <FileText
