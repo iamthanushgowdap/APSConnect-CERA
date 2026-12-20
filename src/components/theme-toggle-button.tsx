@@ -16,11 +16,13 @@ export function ThemeToggleButton() {
   useEffect(() => {
     const loadTheme = async () => {
       try {
-        // First check localStorage for immediate response
-        const savedTheme = localStorage.getItem('theme');
+        // First check localStorage for immediate response (matches inline head script)
+        const savedTheme = localStorage.getItem('theme') || localStorage.getItem('color-theme');
         if (savedTheme) {
           setCurrentTheme(savedTheme);
           document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+          localStorage.setItem('theme', savedTheme);
+          localStorage.removeItem('color-theme');
           setIsLoading(false);
           return;
         }
@@ -41,7 +43,7 @@ export function ThemeToggleButton() {
           .from('user_preferences')
           .select('theme')
           .eq('user_id', user.uid)
-          .single();
+          .maybeSingle();
 
         if (data?.theme) {
           setCurrentTheme(data.theme);
@@ -78,6 +80,7 @@ export function ThemeToggleButton() {
     try {
       // Update localStorage immediately for instant response
       localStorage.setItem('theme', newTheme);
+      localStorage.removeItem('color-theme');
 
       // Update DOM immediately
       document.documentElement.classList.toggle('dark', newTheme === 'dark');

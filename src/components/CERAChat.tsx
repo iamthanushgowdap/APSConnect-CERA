@@ -140,7 +140,7 @@ const CERAChat = () => {
         // If theme was changed, update the global app theme
         if (preferences.theme && typeof window !== 'undefined') {
           // Update localStorage to trigger theme toggle button
-          localStorage.setItem('color-theme', preferences.theme);
+          localStorage.setItem('theme', preferences.theme);
 
           // Update DOM directly for immediate effect
           document.documentElement.classList.toggle('dark', preferences.theme === 'dark');

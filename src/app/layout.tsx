@@ -42,22 +42,19 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
-                function setTheme(theme) {
+                try {
+                  var theme = localStorage.getItem('theme') || localStorage.getItem('color-theme');
+                  if (!theme) {
+                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                  }
                   if (theme === 'dark') {
                     document.documentElement.classList.add('dark');
                   } else {
                     document.documentElement.classList.remove('dark');
                   }
-                  localStorage.setItem('color-theme', theme);
-                }
-                var preferredTheme = localStorage.getItem('color-theme');
-                if (preferredTheme) {
-                  setTheme(preferredTheme);
-                } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                  setTheme('dark');
-                } else {
-                  setTheme('light');
-                }
+                  localStorage.setItem('theme', theme);
+                  localStorage.removeItem('color-theme');
+                } catch (e) {}
               })();
             `,
           }}
