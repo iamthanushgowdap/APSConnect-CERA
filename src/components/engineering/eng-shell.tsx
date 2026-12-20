@@ -4,7 +4,16 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Mail, MapPin, Menu, Moon, Phone, Sun, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Mail,
+  MapPin,
+  Menu,
+  Moon,
+  Phone,
+  Sun,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import {
   FOOTER_INSTITUTIONS,
@@ -16,8 +25,7 @@ import { ScrollProgressRule } from "@/components/engineering/eng-motion";
 const NAV_LINKS = [
   { label: "Programmes", href: "/#programmes", match: "hash-programmes" },
   { label: "Departments", href: "/departments", match: "/departments" },
-  { label: "Timeline", href: "/#heritage", match: "hash-heritage" },
-  { label: "Gallery", href: "/#gallery", match: "hash-gallery" },
+  { label: "Campus", href: "/#gallery", match: "hash-gallery" },
   { label: "NAAC", href: "/naac", match: "/naac" },
 ];
 
@@ -26,9 +34,21 @@ export function EngShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  useEffect(() => {
+    const sentinel = document.getElementById("eng-scroll-sentinel");
+    if (!sentinel) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setScrolled(!entry.isIntersecting),
+      { threshold: 0 }
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
   }, []);
 
   const toggleTheme = () => {
@@ -56,142 +76,171 @@ export function EngShell({ children }: { children: React.ReactNode }) {
   const portalLabel = user ? "Dashboard" : "Portal Login";
 
   return (
-    <div className="eng-scope min-h-[100dvh] flex flex-col antialiased">
+    <div className="min-h-[100dvh] flex flex-col bg-[#FBFAF7] dark:bg-[#10100F] text-[#121212] dark:text-[#F5F3EE] font-sans antialiased selection:bg-[#141414] selection:text-[#FBFAF7] dark:selection:bg-[#F5F3EE] dark:selection:text-[#121212]">
       <ScrollProgressRule />
 
-      {/* Swiss Grid Header: flush-left brand with red square mark + right-aligned plain nav */}
-      <header className="sticky top-0 z-50 eng-paper border-b eng-rule">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+      {/* Top hairline admissions notice */}
+      <div className="bg-[#141414] dark:bg-[#1A1917] text-[#F5F3EE] border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11.5px] sm:text-xs">
+          <p className="text-[#E5E3DD] leading-snug">{SITE_INFO.announcement}</p>
+          <Link
+            href="/#contact"
+            className="inline-flex items-center gap-1 text-[#F5F3EE] underline underline-offset-4 decoration-white/40 hover:decoration-white whitespace-nowrap shrink-0 self-start sm:self-auto"
+          >
+            Admission enquiry
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </Link>
+        </div>
+      </div>
+
+      {/* Sentinel for clean scroll state without scroll listeners */}
+      <div id="eng-scroll-sentinel" className="h-px w-full pointer-events-none" />
+
+      {/* Orbit-inspired 3-zone floating architectural header */}
+      <header
+        className={`sticky top-0 z-50 transition-colors duration-300 ${
+          scrolled
+            ? "bg-[#FBFAF7]/90 dark:bg-[#10100F]/90 backdrop-blur-md border-b border-[#E8E5DF] dark:border-[#262522]"
+            : "bg-[#FBFAF7]/70 dark:bg-[#10100F]/70 backdrop-blur-sm border-b border-transparent"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+          {/* Left: Brand Lockup */}
           <Link
             href="/"
-            className="flex items-center gap-3 min-w-0 shrink-0"
+            className="flex items-center gap-2.5 min-w-0 shrink-0 group"
             aria-label="APS College of Engineering Home"
           >
             <img
               src={SITE_INFO.logoUrl}
               alt="APS College of Engineering logo"
-              className="h-8 w-auto sm:h-9 object-contain shrink-0 eng-logo-ink"
+              className="h-8 w-auto sm:h-9 object-contain shrink-0 brightness-0 dark:brightness-0 dark:invert"
             />
-            <span className="eng-display text-[15px] sm:text-[17px] font-bold tracking-[-0.025em] leading-[1.05] eng-ink whitespace-nowrap">
+            <span className="font-display text-[15px] sm:text-lg lg:text-[20px] font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-none whitespace-nowrap">
               {SITE_INFO.collegeName}
             </span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-8">
-            <nav aria-label="Primary navigation" className="flex items-center gap-7">
-              {NAV_LINKS.map((item) => {
-                const isActive =
-                  (item.match === "/departments" && pathname?.startsWith("/departments")) ||
-                  (item.match === "/naac" && pathname === "/naac");
+          {/* Center: Floating Segmented Tray (Desktop) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-0.5 h-10 p-1 rounded-[10px] bg-[#F4F2ED] dark:bg-[#181816] border border-[#E6E3DD] dark:border-[#2A2926]"
+          >
+            {NAV_LINKS.map((item) => {
+              const isActive =
+                (item.match === "/departments" && pathname?.startsWith("/departments")) ||
+                (item.match === "/naac" && pathname === "/naac");
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href as any}
-                    className={`relative text-[15px] font-medium whitespace-nowrap transition-colors ${
-                      isActive ? "eng-mark-text" : "eng-ink hover:opacity-65"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href as any}
+                  className={`relative h-8 px-4 rounded-[7px] inline-flex items-center justify-center text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap transition-colors ${
+                    isActive
+                      ? "text-[#121212] dark:text-[#F5F3EE]"
+                      : "text-[#5C5B57] dark:text-[#A3A19B] hover:text-[#121212] dark:hover:text-[#F5F3EE]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="eng-nav-active"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#252421] shadow-[0_1px_2px_rgba(0,0,0,0.06)] border border-[#E8E5DF] dark:border-white/10"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className="h-10 w-10 grid place-items-center eng-paper-2 eng-ink transition-opacity hover:opacity-75"
-              >
-                {isDark ? (
-                  <Sun className="h-4 w-4" strokeWidth={1.75} />
-                ) : (
-                  <Moon className="h-4 w-4" strokeWidth={1.75} />
-                )}
-              </button>
-
-              <Link
-                href={portalHref as any}
-                className="eng-btn-primary text-sm whitespace-nowrap min-h-[40px] px-5"
-              >
-                {portalLabel}
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex lg:hidden items-center gap-2 shrink-0">
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-10 w-10 grid place-items-center eng-paper-2 eng-ink"
+              className="h-9 w-9 grid place-items-center rounded-[8px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#FDFCFA] dark:bg-[#181816] text-[#121212] dark:text-[#F5F3EE] hover:bg-[#F1EFEA] dark:hover:bg-[#242320] transition-colors"
             >
               {isDark ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} />
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
               ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} />
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
               )}
             </button>
+
+            <Link
+              href={portalHref as any}
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap hover:opacity-90 active:scale-[0.98] transition group"
+            >
+              {portalLabel}
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={1.75}
+              />
+            </Link>
+
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
               aria-label="Toggle menu"
               aria-expanded={menuOpen}
-              className="h-10 w-10 grid place-items-center eng-btn-primary p-0 min-h-[40px]"
+              className="lg:hidden h-9 w-9 grid place-items-center rounded-[8px] border border-[#E6E3DD] dark:border-[#2A2926] bg-[#FDFCFA] dark:bg-[#181816] text-[#121212] dark:text-[#F5F3EE]"
             >
               {menuOpen ? (
-                <X className="h-4 w-4" strokeWidth={1.75} />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               ) : (
-                <Menu className="h-4 w-4" strokeWidth={1.75} />
+                <Menu className="h-4 w-4" strokeWidth={1.5} />
               )}
             </button>
           </div>
         </div>
 
-        {/* Mobile / tablet drawer */}
+        {/* Mobile / Tablet Navigation Drawer */}
         <AnimatePresence>
           {menuOpen && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:hidden eng-paper border-b eng-rule"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:hidden overflow-hidden border-b border-[#E6E3DD] dark:border-[#2A2926] bg-[#FBFAF7] dark:bg-[#141413]"
             >
-              <div className="px-4 sm:px-6 py-4 space-y-1 eng-divide">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-1">
                 {NAV_LINKS.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href as any}
                     onClick={() => setMenuOpen(false)}
-                    className="block py-3.5 text-lg eng-display font-medium eng-ink border-b last:border-b-0"
+                    className="flex items-center justify-between py-3 text-base font-display text-[#121212] dark:text-[#F5F3EE] border-b border-[#ECE9E2] dark:border-[#262522] last:border-b-0"
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    <ArrowUpRight className="h-4 w-4 text-[#8B8A87]" strokeWidth={1.5} />
                   </Link>
                 ))}
                 <Link
                   href="/#contact"
                   onClick={() => setMenuOpen(false)}
-                  className="block py-3.5 text-lg eng-display font-medium eng-ink border-b"
+                  className="flex items-center justify-between py-3 text-base font-display text-[#121212] dark:text-[#F5F3EE] border-b border-[#ECE9E2] dark:border-[#262522]"
                 >
-                  Admissions and visit
+                  <span>Visit &amp; Contact</span>
+                  <ArrowUpRight className="h-4 w-4 text-[#8B8A87]" strokeWidth={1.5} />
                 </Link>
-                <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="pt-3 flex flex-col sm:flex-row gap-2">
                   <Link
                     href={portalHref as any}
                     onClick={() => setMenuOpen(false)}
-                    className="eng-btn-primary text-sm w-full"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 h-11 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-sm font-medium"
                   >
                     {portalLabel}
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
                   </Link>
                   <a
                     href={SITE_INFO.phoneHref}
-                    className="eng-paper-2 eng-ink min-h-[48px] px-4 inline-flex items-center justify-center gap-2 text-sm font-medium"
+                    className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-[8px] border border-[#E6E3DD] dark:border-[#2A2926] text-sm text-[#121212] dark:text-[#F5F3EE]"
                   >
-                    <Phone className="h-4 w-4" strokeWidth={1.6} />
-                    <span>{SITE_INFO.phone}</span>
+                    <Phone className="h-4 w-4" strokeWidth={1.5} />
+                    {SITE_INFO.phone}
                   </a>
                 </div>
               </div>
@@ -200,83 +249,105 @@ export function EngShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </header>
 
-      {/* Main content container */}
+      {/* Main content container (div avoids nesting inside RootLayout's <main>) */}
       <div className="flex-1">{children}</div>
 
-      {/* Swiss Poster Footer */}
-      <footer className="eng-paper-2 eng-ink">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 sm:pt-20 pb-12 space-y-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-8 space-y-5">
-              <img
-                src={SITE_INFO.logoUrl}
-                alt="APS College of Engineering logo"
-                className="h-12 w-auto object-contain eng-logo-ink"
-              />
-              <p className="eng-display text-3xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.035em] leading-[0.98]">
-                {SITE_INFO.collegeName}
-              </p>
-              <p className="text-sm sm:text-base eng-muted max-w-[54ch]">
-                An institution of the {SITE_INFO.trustName}. Educating Bengaluru since 1935.
+      {/* Editorial Footer */}
+      <footer className="border-t border-[#E6E3DD] dark:border-[#262522] bg-[#F5F3EE] dark:bg-[#0C0C0B] text-[#121212] dark:text-[#F5F3EE]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 pb-12 space-y-14">
+          {/* Oversized Display Top Band */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-12 border-b border-[#DFDCD5] dark:border-[#262522]">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={SITE_INFO.logoUrl}
+                  alt="APS College of Engineering logo"
+                  className="h-10 w-auto object-contain shrink-0 brightness-0 dark:brightness-0 dark:invert"
+                />
+                <span className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                  {SITE_INFO.accreditationLine}
+                </span>
+              </div>
+              <p className="font-display text-4xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.04em] leading-[0.98]">
+                APS College <br className="hidden sm:block" />
+                <em className="italic font-normal">of Engineering.</em>
               </p>
             </div>
 
-            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:justify-end gap-4 items-start sm:items-center">
-              <Link href={portalHref as any} className="eng-btn-primary text-sm whitespace-nowrap">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Link
+                href={portalHref as any}
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-6 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-sm font-medium whitespace-nowrap hover:opacity-90 transition"
+              >
                 APSConnect Portal
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </Link>
               <a
                 href={SITE_INFO.directionsHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="eng-btn-secondary text-sm whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-6 rounded-[8px] border border-[#D8D4CC] dark:border-[#32312D] bg-[#FBFAF7] dark:bg-[#161614] text-[#121212] dark:text-[#F5F3EE] text-sm font-medium whitespace-nowrap hover:bg-white dark:hover:bg-[#1E1E1B] transition"
               >
                 Get directions
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
               </a>
             </div>
           </div>
 
+          {/* 4-Column Hairline Directory */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 text-sm">
+            {/* Campus Office */}
             <div className="lg:col-span-4 space-y-4">
-              <p className="font-semibold eng-ink">Campus office</p>
-              <div className="space-y-3 eng-ink-2">
+              <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                Campus office
+              </p>
+              <div className="space-y-3 text-[#4A4945] dark:text-[#B5B2AB]">
                 <p className="flex items-start gap-2.5 leading-relaxed">
-                  <MapPin className="h-4 w-4 shrink-0 mt-1 eng-ink" strokeWidth={1.6} />
+                  <MapPin className="h-4 w-4 shrink-0 mt-1 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
                   <span>{SITE_INFO.address}</span>
                 </p>
                 <p className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 eng-ink" strokeWidth={1.6} />
-                  <a href={SITE_INFO.phoneHref} className="eng-link">
+                  <Phone className="h-4 w-4 shrink-0 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+                  <a href={SITE_INFO.phoneHref} className="hover:text-[#121212] dark:hover:text-white">
                     {SITE_INFO.phone}
                   </a>
                 </p>
                 <p className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 shrink-0 eng-ink" strokeWidth={1.6} />
-                  <a href={SITE_INFO.emailHref} className="eng-link break-all">
+                  <Mail className="h-4 w-4 shrink-0 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+                  <a href={SITE_INFO.emailHref} className="hover:text-[#121212] dark:hover:text-white break-all">
                     {SITE_INFO.email}
                   </a>
                 </p>
               </div>
             </div>
 
+            {/* Explore */}
             <div className="lg:col-span-2 space-y-3">
-              <p className="font-semibold eng-ink">College</p>
-              <ul className="space-y-2 eng-ink-2">
-                <li><Link href="/#programmes" className="eng-link">Programmes</Link></li>
-                <li><Link href="/departments" className="eng-link">All departments</Link></li>
-                <li><Link href="/#heritage" className="eng-link">Heritage</Link></li>
-                <li><Link href="/#why" className="eng-link">Why APS</Link></li>
-                <li><Link href="/#gallery" className="eng-link">Campus gallery</Link></li>
-                <li><Link href="/naac" className="eng-link">NAAC and IQAC</Link></li>
+              <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                Explore
+              </p>
+              <ul className="space-y-2 text-[#4A4945] dark:text-[#B5B2AB]">
+                <li><Link href="/#programmes" className="hover:text-[#121212] dark:hover:text-white">Programmes</Link></li>
+                <li><Link href="/departments" className="hover:text-[#121212] dark:hover:text-white">All Departments</Link></li>
+                <li><Link href="/#why" className="hover:text-[#121212] dark:hover:text-white">Why APS</Link></li>
+                <li><Link href="/naac" className="hover:text-[#121212] dark:hover:text-white">NAAC &amp; IQAC</Link></li>
+                <li><Link href="/#gallery" className="hover:text-[#121212] dark:hover:text-white">Campus Gallery</Link></li>
+                <li><Link href="/#contact" className="hover:text-[#121212] dark:hover:text-white">Visit Campus</Link></li>
               </ul>
             </div>
 
+            {/* B.E. Branches */}
             <div className="lg:col-span-3 space-y-3">
-              <p className="font-semibold eng-ink">B.E. branches</p>
-              <ul className="space-y-2 eng-ink-2">
+              <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                B.E. Branches
+              </p>
+              <ul className="space-y-2 text-[#4A4945] dark:text-[#B5B2AB]">
                 {HOME_PROGRAMMES.map((prog) => (
                   <li key={prog.href}>
-                    <Link href={prog.href as any} className="eng-link">
+                    <Link
+                      href={prog.href as any}
+                      className="hover:text-[#121212] dark:hover:text-white"
+                    >
                       {prog.name}
                     </Link>
                   </li>
@@ -284,16 +355,19 @@ export function EngShell({ children }: { children: React.ReactNode }) {
               </ul>
             </div>
 
+            {/* The Trust & Sister Institutions */}
             <div className="lg:col-span-3 space-y-3">
-              <p className="font-semibold eng-ink">Acharya Patashala</p>
-              <ul className="space-y-2 eng-ink-2">
+              <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
+                Acharya Patashala
+              </p>
+              <ul className="space-y-2 text-[#4A4945] dark:text-[#B5B2AB]">
                 {FOOTER_INSTITUTIONS.trust.map((item) => (
                   <li key={item.href}>
                     <a
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="eng-link"
+                      className="hover:text-[#121212] dark:hover:text-white"
                     >
                       {item.label}
                     </a>
@@ -305,7 +379,7 @@ export function EngShell({ children }: { children: React.ReactNode }) {
                       href={inst.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="eng-link"
+                      className="hover:text-[#121212] dark:hover:text-white"
                     >
                       {inst.label}
                     </a>
@@ -315,8 +389,11 @@ export function EngShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="pt-8 border-t eng-rule flex flex-wrap items-center gap-x-5 gap-y-2 text-xs eng-muted">
-            <span className="font-semibold eng-ink">Pre-University and Schools</span>
+          {/* Pre-University & Schools Strip (exact full institutional list) */}
+          <div className="pt-8 border-t border-[#E6E3DD] dark:border-[#22211E] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6F6E6A] dark:text-[#A3A19B]">
+            <span className="font-mono text-[#121212] dark:text-[#F5F3EE]">
+              Pre-University &amp; Schools:
+            </span>
             {[
               ...FOOTER_INSTITUTIONS.preUniversity,
               ...FOOTER_INSTITUTIONS.schools,
@@ -326,14 +403,15 @@ export function EngShell({ children }: { children: React.ReactNode }) {
                 href={inst.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="eng-link"
+                className="hover:text-[#121212] dark:hover:text-white transition-colors"
               >
                 {inst.label}
               </a>
             ))}
           </div>
 
-          <div className="pt-6 border-t eng-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs eng-muted">
+          {/* All Trust Campuses & Copyright */}
+          <div className="pt-6 border-t border-[#DFDCD5] dark:border-[#262522] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#6F6E6A] dark:text-[#A3A19B]">
             <p>{SITE_INFO.copyright}</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {FOOTER_INSTITUTIONS.campuses.map((c) => (
@@ -342,9 +420,10 @@ export function EngShell({ children }: { children: React.ReactNode }) {
                   href={c.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="eng-link"
+                  className="inline-flex items-center gap-1 hover:text-[#121212] dark:hover:text-white"
                 >
                   {c.name}
+                  <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
                 </a>
               ))}
             </div>
