@@ -9,14 +9,29 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
-import { ShieldCheck, UserCheck, Info, AlertTriangle, Search, ArrowLeft, Calendar, TrendingUp, CheckCircle, XCircle, Clock } from 'lucide-react';
+import {
+  ShieldCheck,
+  UserCheck,
+  Info,
+  AlertTriangle,
+  Search,
+  ArrowLeft,
+  Calendar,
+  TrendingUp,
+  CheckCircle,
+  XCircle,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  ChevronsUpDown,
+  User as UserIcon,
+} from 'lucide-react';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
-import { ScreenTimeCard } from "@/components/screen-time-card";
-import { format } from 'date-fns';
-import ParticleBackground from "@/components/ui/particle-background";
+import { ScreenTimeCard } from '@/components/screen-time-card';
+import { format, isToday, isYesterday, parseISO, isValid } from 'date-fns';
+import ParticleBackground from '@/components/ui/particle-background';
 
 interface SubjectAttendance {
   subject: string;
@@ -34,16 +49,44 @@ interface AttendanceStats {
   absentCount: number;
   overallPercentage: number;
   thisMonthAttendance: number;
-  trend: 'up' | 'down' | 'stable';
 }
 
-const STATUS_COLORS = {
-  present: '#22c55e',
-  absent: '#ef4444',
-  late: '#f59e0b'
-};
+interface DateGroup {
+  dateKey: string;
+  displayDate: string;
+  dayLabel: string;
+  relativeTag: string | null;
+  records: AttendanceRecord[];
+  present: number;
+  absent: number;
+  late: number;
+  percentage: number;
+}
 
-const CHART_COLORS = ['#22c55e', '#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6'];
+function parseDateSafe(raw: string): Date | null {
+  if (!raw) return null;
+  const iso = parseISO(raw);
+  if (isValid(iso)) return iso;
+  const fallback = new Date(raw);
+  return isValid(fallback) ? fallback : null;
+}
+
+function normalizeDateKey(raw: string): string {
+  const d = parseDateSafe(raw);
+  if (!d) return raw || 'unknown';
+  return format(d, 'yyyy-MM-dd');
+}
+
+function safeFormat(raw: string, pattern: string, fallback = raw): string {
+  const d = parseDateSafe(raw);
+  return d ? format(d, pattern) : fallback;
+}
+
+function parsePeriodOrder(period?: string): number {
+  if (!period) return 999;
+  const match = String(period).match(/\d+/);
+  return match ? parseInt(match[0], 10) : 999;
+}
 
 export default function StudentAttendancePage() {
   const { user, isLoading: authLoading } = useAuth();
@@ -52,11 +95,11 @@ export default function StudentAttendancePage() {
   const [pageLoading, setPageLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'this_month' | 'last_month'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'present' | 'absent' | 'late'>('all');
+  const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set());
 
   const goToDashboard = () => {
     if (!user) return;
-    
-    // Navigate to role-specific dashboard
     switch (user.role) {
       case 'admin':
         router.push('/admin');
@@ -64,8 +107,6 @@ export default function StudentAttendancePage() {
       case 'faculty':
         router.push('/faculty');
         break;
-      case 'student':
-      case 'alumni':
       default:
         router.push('/student');
         break;
@@ -74,95 +115,164 @@ export default function StudentAttendancePage() {
 
   const fetchAttendanceData = useCallback(async () => {
     if (!user?.uid) return;
-
     try {
       const records = await getAttendance({ student_uid: user.uid });
-      console.log('📈 Retrieved', records.length, 'attendance records');
-
-      // Sort by date descending
-      const sortedRecords = records.sort((a, b) =>
-        new Date(b.date).getTime() - new Date(a.date).getTime()
-      );
-
+      const sortedRecords = [...records].sort((a, b) => {
+        const da = parseDateSafe(a.date)?.getTime() ?? 0;
+        const db = parseDateSafe(b.date)?.getTime() ?? 0;
+        if (db !== da) return db - da;
+        return parsePeriodOrder(a.period) - parsePeriodOrder(b.period);
+      });
       setAttendanceRecords(sortedRecords);
     } catch (error) {
-      console.error('❌ Error fetching attendance data:', error);
+      console.error('Error fetching attendance data:', error);
       setAttendanceRecords([]);
     }
-  }, [user?.usn]);
-
-  useEffect(() => {
-  }, [user, authLoading]);
+  }, [user?.uid]);
 
   useEffect(() => {
     const loadData = async () => {
-      if (!authLoading) {
-        if (user && (user.role === 'student' || user.role === 'pending')) {
-          if (user.uid) {
-            await fetchAttendanceData();
-          }
-          setPageLoading(false);
-        } else {
-          router.push(user ? '/dashboard' : '/login');
+      if (authLoading) return;
+      if (user && (user.role === 'student' || user.role === 'pending')) {
+        if (user.uid) {
+          await fetchAttendanceData();
         }
+        setPageLoading(false);
+      } else {
+        router.push(user ? '/dashboard' : '/login');
       }
     };
-
-    loadData();
+    void loadData();
   }, [user, authLoading, router, fetchAttendanceData]);
 
-  // Filter records based on search and period
+  // Filter records by period, status, and search term
   const filteredRecords = useMemo(() => {
     let records = [...attendanceRecords];
 
-    // Filter by period
     if (selectedPeriod !== 'all') {
       const now = new Date();
       const currentMonth = now.getMonth();
       const currentYear = now.getFullYear();
 
-      records = records.filter(record => {
-        const recordDate = new Date(record.date);
-        const recordMonth = recordDate.getMonth();
-        const recordYear = recordDate.getFullYear();
+      records = records.filter((record) => {
+        const recordDate = parseDateSafe(record.date);
+        if (!recordDate) return false;
+        const m = recordDate.getMonth();
+        const y = recordDate.getFullYear();
 
         if (selectedPeriod === 'this_month') {
-          return recordMonth === currentMonth && recordYear === currentYear;
-        } else if (selectedPeriod === 'last_month') {
-          const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-          const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-          return recordMonth === lastMonth && recordYear === lastMonthYear;
+          return m === currentMonth && y === currentYear;
         }
-        return true;
+        const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+        const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+        return m === lastMonth && y === lastMonthYear;
       });
     }
 
-    // Filter by search term
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      records = records.filter(record =>
-        record.subject.toLowerCase().includes(term) ||
-        record.status.toLowerCase().includes(term)
+    if (selectedStatus !== 'all') {
+      records = records.filter((r) => r.status?.toLowerCase() === selectedStatus);
+    }
+
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase().trim();
+      records = records.filter(
+        (record) =>
+          (record.subject || '').toLowerCase().includes(term) ||
+          (record.status || '').toLowerCase().includes(term) ||
+          (record.marked_by_name || '').toLowerCase().includes(term) ||
+          (record.notes || '').toLowerCase().includes(term) ||
+          safeFormat(record.date, 'MMM dd, yyyy').toLowerCase().includes(term)
       );
     }
 
     return records;
-  }, [attendanceRecords, searchTerm, selectedPeriod]);
+  }, [attendanceRecords, searchTerm, selectedPeriod, selectedStatus]);
 
-  // Calculate attendance statistics
-  const attendanceStats: AttendanceStats = useMemo(() => {
-    const totalClasses = attendanceRecords.length;
-    const presentCount = attendanceRecords.filter(r => r.status === 'present').length;
-    const absentCount = totalClasses - presentCount;
+  // Date-wise hierarchical grouping (newest date first, periods sorted ascending)
+  const dateGroups: DateGroup[] = useMemo(() => {
+    const map = new Map<string, AttendanceRecord[]>();
 
-    const thisMonthRecords = attendanceRecords.filter(record => {
-      const recordDate = new Date(record.date);
-      const now = new Date();
-      return recordDate.getMonth() === now.getMonth() && recordDate.getFullYear() === now.getFullYear();
+    filteredRecords.forEach((record) => {
+      const key = normalizeDateKey(record.date);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(record);
     });
 
-    const thisMonthPresent = thisMonthRecords.filter(r => r.status === 'present').length;
-    const thisMonthAttendance = thisMonthRecords.length > 0 ? (thisMonthPresent / thisMonthRecords.length) * 100 : 0;
+    return Array.from(map.entries())
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([dateKey, recs]) => {
+        const sortedRecs = [...recs].sort(
+          (a, b) => parsePeriodOrder(a.period) - parsePeriodOrder(b.period)
+        );
+        const present = sortedRecs.filter((r) => r.status === 'present').length;
+        const absent = sortedRecs.filter((r) => r.status === 'absent').length;
+        const late = sortedRecs.filter((r) => (r.status as string) === 'late').length;
+        const total = sortedRecs.length;
+        const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
+
+        const d = parseDateSafe(dateKey);
+        let relativeTag: string | null = null;
+        if (d) {
+          if (isToday(d)) relativeTag = 'Today';
+          else if (isYesterday(d)) relativeTag = 'Yesterday';
+        }
+
+        return {
+          dateKey,
+          displayDate: d ? format(d, 'dd MMM yyyy') : dateKey,
+          dayLabel: d ? format(d, 'EEEE') : '',
+          relativeTag,
+          records: sortedRecs,
+          present,
+          absent,
+          late,
+          percentage,
+        };
+      });
+  }, [filteredRecords]);
+
+  // Auto-expand the 2 most recent dates whenever the list first loads
+  useEffect(() => {
+    if (dateGroups.length > 0 && expandedDates.size === 0) {
+      setExpandedDates(new Set(dateGroups.slice(0, 2).map((g) => g.dateKey)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateGroups.length]);
+
+  const toggleDate = (dateKey: string) => {
+    setExpandedDates((prev) => {
+      const next = new Set(prev);
+      if (next.has(dateKey)) next.delete(dateKey);
+      else next.add(dateKey);
+      return next;
+    });
+  };
+
+  const allExpanded =
+    dateGroups.length > 0 && dateGroups.every((g) => expandedDates.has(g.dateKey));
+
+  const toggleExpandAll = () => {
+    if (allExpanded) {
+      setExpandedDates(new Set());
+    } else {
+      setExpandedDates(new Set(dateGroups.map((g) => g.dateKey)));
+    }
+  };
+
+  // Overall stats
+  const attendanceStats: AttendanceStats = useMemo(() => {
+    const totalClasses = attendanceRecords.length;
+    const presentCount = attendanceRecords.filter((r) => r.status === 'present').length;
+    const absentCount = totalClasses - presentCount;
+
+    const now = new Date();
+    const thisMonthRecords = attendanceRecords.filter((record) => {
+      const d = parseDateSafe(record.date);
+      return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    });
+    const thisMonthPresent = thisMonthRecords.filter((r) => r.status === 'present').length;
+    const thisMonthAttendance =
+      thisMonthRecords.length > 0 ? (thisMonthPresent / thisMonthRecords.length) * 100 : 0;
 
     return {
       totalClasses,
@@ -170,145 +280,104 @@ export default function StudentAttendancePage() {
       absentCount,
       overallPercentage: totalClasses > 0 ? (presentCount / totalClasses) * 100 : 0,
       thisMonthAttendance,
-      trend: 'stable' // Could be calculated based on recent performance
     };
   }, [attendanceRecords]);
 
-  // Calculate subject-wise attendance
+  // Subject-wise breakdown
   const subjectWiseAttendance: SubjectAttendance[] = useMemo(() => {
     const subjectMap = new Map<string, AttendanceRecord[]>();
-
-    filteredRecords.forEach(record => {
-      if (!subjectMap.has(record.subject)) {
-        subjectMap.set(record.subject, []);
-      }
+    filteredRecords.forEach((record) => {
+      if (!subjectMap.has(record.subject)) subjectMap.set(record.subject, []);
       subjectMap.get(record.subject)!.push(record);
     });
 
-    return Array.from(subjectMap.entries()).map(([subject, records]) => {
-      const present = records.filter(r => r.status === 'present').length;
-      const absent = records.filter(r => r.status === 'absent').length;
-      const total = records.length;
-      const percentage = total > 0 ? (present / total) * 100 : 0;
+    return Array.from(subjectMap.entries())
+      .map(([subject, records]) => {
+        const present = records.filter((r) => r.status === 'present').length;
+        const absent = records.filter((r) => r.status === 'absent').length;
+        const total = records.length;
+        const percentage = total > 0 ? (present / total) * 100 : 0;
 
-      // Determine status based on percentage
-      let status: SubjectAttendance['status'] = 'poor';
-      if (percentage >= 85) status = 'excellent';
-      else if (percentage >= 75) status = 'good';
-      else if (percentage >= 60) status = 'average';
+        let status: SubjectAttendance['status'] = 'poor';
+        if (percentage >= 85) status = 'excellent';
+        else if (percentage >= 75) status = 'good';
+        else if (percentage >= 60) status = 'average';
 
-      // Get last attendance date for this subject
-      const lastRecord = records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-      const lastAttendance = lastRecord ? format(new Date(lastRecord.date), 'MMM dd') : undefined;
+        const lastRecord = [...records].sort(
+          (a, b) =>
+            (parseDateSafe(b.date)?.getTime() ?? 0) -
+            (parseDateSafe(a.date)?.getTime() ?? 0)
+        )[0];
 
-      return {
-        subject,
-        present,
-        absent,
-        total,
-        percentage: Math.round(percentage * 10) / 10,
-        lastAttendance,
-        status
-      };
-    }).sort((a, b) => b.percentage - a.percentage);
+        return {
+          subject,
+          present,
+          absent,
+          total,
+          percentage: Math.round(percentage * 10) / 10,
+          lastAttendance: lastRecord ? safeFormat(lastRecord.date, 'MMM dd') : undefined,
+          status,
+        };
+      })
+      .sort((a, b) => b.percentage - a.percentage);
   }, [filteredRecords]);
 
-  // Prepare data for charts
-  const chartData = useMemo(() => {
-    return subjectWiseAttendance.map(subject => ({
-      subject: subject.subject.length > 15 ? subject.subject.substring(0, 15) + '...' : subject.subject,
-      attendance: subject.percentage,
-      present: subject.present,
-      absent: subject.absent
-    }));
-  }, [subjectWiseAttendance]);
-
-  const statusData = useMemo(() => {
-    const present = attendanceStats.presentCount;
-    const absent = attendanceStats.absentCount;
-    return [
-      { name: 'Present', value: present, color: STATUS_COLORS.present },
-      { name: 'Absent', value: absent, color: STATUS_COLORS.absent }
-    ].filter(item => item.value > 0);
-  }, [attendanceStats]);
-
-  // Prepare data for attendance trend chart
+  // Trend chart data (last 30 days)
   const attendanceTrendData = useMemo(() => {
     const last30Days = Array.from({ length: 30 }, (_, i) => {
       const date = new Date();
       date.setDate(date.getDate() - (29 - i));
-      return date.toISOString().split('T')[0];
+      return format(date, 'yyyy-MM-dd');
     });
 
-    return last30Days.map(date => {
-      const dayRecords = attendanceRecords.filter(record => record.date === date);
-      const present = dayRecords.filter(r => r.status === 'present').length;
-      const total = dayRecords.length;
-      const percentage = total > 0 ? (present / total) * 100 : 0; // Default to 0 instead of null
-
-      return {
-        date: format(new Date(date), 'MMM dd'),
-        attendance: percentage, // Now always a number
-        classes: total,
-        present: present
-      };
-    }).filter(item => item.classes > 0); // Only show days with classes
+    return last30Days
+      .map((dateKey) => {
+        const dayRecords = attendanceRecords.filter(
+          (record) => normalizeDateKey(record.date) === dateKey
+        );
+        const present = dayRecords.filter((r) => r.status === 'present').length;
+        const total = dayRecords.length;
+        return {
+          date: safeFormat(dateKey, 'MMM dd'),
+          attendance: total > 0 ? (present / total) * 100 : 0,
+          classes: total,
+          present,
+        };
+      })
+      .filter((item) => item.classes > 0);
   }, [attendanceRecords]);
-
-  // Prepare data for monthly attendance comparison
-  const monthlyAttendanceData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const currentYear = new Date().getFullYear();
-
-    return months.map((month, index) => {
-      const monthRecords = attendanceRecords.filter(record => {
-        const recordDate = new Date(record.date);
-        return recordDate.getMonth() === index && recordDate.getFullYear() === currentYear;
-      });
-
-      const present = monthRecords.filter(r => r.status === 'present').length;
-      const total = monthRecords.length;
-      const percentage = total > 0 ? Math.round((present / total) * 100) : 0;
-
-      return {
-        month: month,
-        attendance: percentage,
-        classes: total,
-        present: present
-      };
-    }).filter(item => item.classes > 0); // Only show months with data
-  }, [attendanceRecords]);
-
-  // Prepare data for subject performance donut chart (top 5 subjects)
-  const subjectPerformanceData = useMemo(() => {
-    return subjectWiseAttendance
-      .slice(0, 5) // Top 5 subjects
-      .map((subject, index) => ({
-        name: subject.subject.length > 15 ? subject.subject.substring(0, 15) + '...' : subject.subject,
-        value: subject.percentage,
-        present: subject.present,
-        total: subject.total,
-        color: CHART_COLORS[index % CHART_COLORS.length]
-      }));
-  }, [subjectWiseAttendance]);
 
   const getStatusBadge = (status: string) => {
-    const variants = {
-      present: 'default',
-      absent: 'destructive',
-      late: 'secondary'
-    } as const;
-
+    const normalized = status?.toLowerCase();
+    if (normalized === 'present') {
+      return (
+        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20">
+          Present
+        </Badge>
+      );
+    }
+    if (normalized === 'absent') {
+      return (
+        <Badge className="bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30 hover:bg-red-500/20">
+          Absent
+        </Badge>
+      );
+    }
     return (
-      <Badge variant={variants[status as keyof typeof variants] || 'outline'}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
+      <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/20">
+        {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'}
       </Badge>
     );
   };
 
-  const getSubjectStatusColor = (status: SubjectAttendance['status']) => {
-    // Return only glass effect styling, no status-specific colors
-    return 'text-foreground';
+  const getPercentageBadgeClass = (pct: number) => {
+    if (pct >= 75) {
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+    }
+    if (pct >= 60) {
+      return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    }
+    return 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30';
   };
 
   if (pageLoading || authLoading) {
@@ -335,7 +404,9 @@ export default function StudentAttendancePage() {
           <CardContent>
             <p className="text-muted-foreground">You do not have permission to view this page.</p>
             <Link href="/dashboard">
-              <Button variant="outline" className="mt-6">Go to Dashboard</Button>
+              <Button variant="outline" className="mt-6">
+                Go to Dashboard
+              </Button>
             </Link>
           </CardContent>
         </Card>
@@ -358,7 +429,9 @@ export default function StudentAttendancePage() {
               Your account is pending approval. Attendance data will be available once approved.
             </p>
             <Link href="/student">
-              <Button variant="outline" className="mt-6">Back to Dashboard</Button>
+              <Button variant="outline" className="mt-6">
+                Back to Dashboard
+              </Button>
             </Link>
           </CardContent>
         </Card>
@@ -381,7 +454,9 @@ export default function StudentAttendancePage() {
               Your profile is not fully configured. Please contact administration to complete your profile.
             </p>
             <Link href="/student">
-              <Button variant="outline" className="mt-6">Back to Dashboard</Button>
+              <Button variant="outline" className="mt-6">
+                Back to Dashboard
+              </Button>
             </Link>
           </CardContent>
         </Card>
@@ -390,183 +465,268 @@ export default function StudentAttendancePage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 relative overflow-hidden">
-      {/* Particle background animation */}
+    <div className="container mx-auto max-w-6xl px-3 sm:px-6 lg:px-8 py-5 sm:py-8 relative overflow-hidden">
       <ParticleBackground />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 relative z-10">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center">
-            <UserCheck className="mr-3 h-7 w-7" />
-            My Attendance
+      <div className="flex items-start sm:items-center justify-between gap-3 mb-5 sm:mb-7 relative z-10">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-primary flex items-center gap-2 sm:gap-3">
+            <UserCheck className="h-6 w-6 sm:h-7 sm:w-7 shrink-0" />
+            <span className="truncate">My Attendance</span>
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Track your attendance across all subjects and periods
+          <p className="text-xs sm:text-base text-muted-foreground mt-1">
+            Date-wise records and subject analytics across all periods
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={goToDashboard} aria-label="Go back">
-          <ArrowLeft className="h-5 w-5" />
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={goToDashboard}
+          aria-label="Go back"
+          className="shrink-0"
+        >
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
       </div>
 
-      {/* Quick Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 relative z-10">
-        <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Classes</p>
-                <p className="text-2xl font-bold">{attendanceStats.totalClasses}</p>
+      {/* Quick Stats Cards (2x2 on mobile/tablet, 4-in-a-row on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-6 sm:mb-8 relative z-10">
+        <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Total Classes</p>
+                <p className="text-xl sm:text-2xl font-bold mt-0.5">{attendanceStats.totalClasses}</p>
               </div>
-              <Calendar className="h-8 w-8 text-blue-500" />
+              <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-blue-500 shrink-0" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Present</p>
-                <p className="text-2xl font-bold text-green-600">{attendanceStats.presentCount}</p>
+        <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Present</p>
+                <p className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  {attendanceStats.presentCount}
+                </p>
               </div>
-              <CheckCircle className="h-8 w-8 text-green-500" />
+              <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-emerald-500 shrink-0" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Absent</p>
-                <p className="text-2xl font-bold text-red-600">{attendanceStats.absentCount}</p>
+        <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Absent</p>
+                <p className="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400 mt-0.5">
+                  {attendanceStats.absentCount}
+                </p>
               </div>
-              <XCircle className="h-8 w-8 text-red-500" />
+              <XCircle className="h-6 w-6 sm:h-8 sm:w-8 text-red-500 shrink-0" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Overall Rate</p>
+                <p
+                  className={`text-xl sm:text-2xl font-bold mt-0.5 ${
+                    attendanceStats.overallPercentage >= 75
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : attendanceStats.overallPercentage >= 60
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {attendanceStats.overallPercentage.toFixed(1)}%
+                </p>
+              </div>
+              <TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Analytics Screen Time Card */}
-      <div className="mb-8 relative z-10 flex justify-center">
-        <ScreenTimeCard
-          totalHours={Math.floor(attendanceStats.overallPercentage)} // Main percentage number (e.g., 81)
-          totalMinutes={Math.round((attendanceStats.overallPercentage % 1) * 100)} // Decimal part (e.g., 82 for 81.82%)
-          barData={attendanceTrendData.slice(-7).map(item => item.attendance / 100)} // 7-day attendance trend
-          timeLabels={attendanceTrendData.slice(-7).map(item => item.date)}
-          topApps={[
-            {
-              icon: <div className="w-4 h-4 rounded-full bg-gradient-to-r from-green-400 to-green-600 flex items-center justify-center text-xs font-bold text-white">
-                📊
-              </div>,
-              name: "Overall",
-              duration: `${Math.round(attendanceStats.overallPercentage)}%`,
-              color: '#22c55e'
-            },
-            {
-              icon: <div className="w-4 h-4 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 flex items-center justify-center text-xs font-bold text-white">
-                📅
-              </div>,
-              name: "This Month",
-              duration: `${Math.round(attendanceStats.thisMonthAttendance)}%`,
-              color: '#3b82f6'
-            },
-            {
-              icon: <div className="w-4 h-4 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 flex items-center justify-center text-xs font-bold text-white">
-                📚
-              </div>,
-              name: "Best Subject",
-              duration: subjectWiseAttendance.length > 0 ? `${Math.round(subjectWiseAttendance[0].percentage)}%` : "N/A",
-              color: '#10b981'
-            },
-            {
-              icon: <div className="w-4 h-4 rounded-full bg-gradient-to-r from-orange-400 to-orange-600 flex items-center justify-center text-xs font-bold text-white">
-                🎯
-              </div>,
-              name: "Weekly Avg",
-              duration: attendanceTrendData.length > 0 ? `${Math.round(attendanceTrendData.slice(-7).reduce((sum, item) => sum + item.attendance, 0) / Math.min(7, attendanceTrendData.length))}%` : "N/A",
-              color: '#f97316'
-            }
-          ]}
-        />
+      {/* Analytics Card */}
+      <div className="mb-6 sm:mb-8 relative z-10 flex justify-center">
+        <div className="w-full max-w-2xl">
+          <ScreenTimeCard
+            totalHours={Math.floor(attendanceStats.overallPercentage)}
+            totalMinutes={Math.round((attendanceStats.overallPercentage % 1) * 100)}
+            barData={attendanceTrendData.slice(-7).map((item) => item.attendance / 100)}
+            timeLabels={attendanceTrendData.slice(-7).map((item) => item.date)}
+            topApps={[
+              {
+                icon: (
+                  <div className="w-4 h-4 rounded-full bg-gradient-to-r from-green-400 to-green-600 flex items-center justify-center text-[10px] font-bold text-white">
+                    📊
+                  </div>
+                ),
+                name: 'Overall',
+                duration: `${Math.round(attendanceStats.overallPercentage)}%`,
+                color: '#22c55e',
+              },
+              {
+                icon: (
+                  <div className="w-4 h-4 rounded-full bg-gradient-to-r from-blue-400 to-blue-600 flex items-center justify-center text-[10px] font-bold text-white">
+                    📅
+                  </div>
+                ),
+                name: 'This Month',
+                duration: `${Math.round(attendanceStats.thisMonthAttendance)}%`,
+                color: '#3b82f6',
+              },
+              {
+                icon: (
+                  <div className="w-4 h-4 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 flex items-center justify-center text-[10px] font-bold text-white">
+                    📚
+                  </div>
+                ),
+                name: 'Best Subject',
+                duration:
+                  subjectWiseAttendance.length > 0
+                    ? `${Math.round(subjectWiseAttendance[0].percentage)}%`
+                    : 'N/A',
+                color: '#10b981',
+              },
+              {
+                icon: (
+                  <div className="w-4 h-4 rounded-full bg-gradient-to-r from-orange-400 to-orange-600 flex items-center justify-center text-[10px] font-bold text-white">
+                    🎯
+                  </div>
+                ),
+                name: 'Weekly Avg',
+                duration:
+                  attendanceTrendData.length > 0
+                    ? `${Math.round(
+                        attendanceTrendData
+                          .slice(-7)
+                          .reduce((sum, item) => sum + item.attendance, 0) /
+                          Math.min(7, attendanceTrendData.length)
+                      )}%`
+                    : 'N/A',
+                color: '#f97316',
+              },
+            ]}
+          />
+        </div>
       </div>
 
       {/* Subject-wise Breakdown */}
-      <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl mb-8 relative z-10">
-        <CardHeader>
-          <CardTitle>Subject-wise Breakdown</CardTitle>
-          <CardDescription>Detailed attendance for each subject</CardDescription>
+      <Card className="shadow-xl border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl mb-6 sm:mb-8 relative z-10">
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
+          <CardTitle className="text-lg sm:text-xl">Subject-wise Breakdown</CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Detailed attendance percentage for each subject
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 sm:p-6 pt-0">
           {subjectWiseAttendance.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {subjectWiseAttendance.map((subject) => (
                 <div
                   key={subject.subject}
-                  className={`p-4 rounded-lg border border-white/20 bg-white/10 dark:bg-black/10 backdrop-blur-sm shadow-lg ${getSubjectStatusColor(subject.status)}`}
+                  className="p-3.5 sm:p-4 rounded-xl border border-white/20 bg-white/10 dark:bg-black/15 backdrop-blur-sm shadow-sm transition hover:border-primary/40"
                 >
-                  <div className="flex justify-between items-start mb-2">
-                    <h4 className="font-semibold text-sm">{subject.subject}</h4>
-                    <Badge variant="outline" className="text-xs">
+                  <div className="flex justify-between items-start gap-2 mb-2.5">
+                    <h4 className="font-semibold text-sm leading-snug line-clamp-2">
+                      {subject.subject}
+                    </h4>
+                    <Badge
+                      variant="outline"
+                      className={`text-xs shrink-0 ${getPercentageBadgeClass(subject.percentage)}`}
+                    >
                       {subject.percentage}%
                     </Badge>
                   </div>
-
                   <div className="space-y-2">
                     <Progress value={subject.percentage} className="h-2" />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>{subject.present}P / {subject.absent}A</span>
-                      {subject.lastAttendance && (
-                        <span>Last: {subject.lastAttendance}</span>
-                      )}
+                    <div className="flex justify-between items-center text-xs text-muted-foreground">
+                      <span>
+                        <strong className="text-emerald-600 dark:text-emerald-400">
+                          {subject.present}P
+                        </strong>{' '}
+                        /{' '}
+                        <strong className="text-red-600 dark:text-red-400">
+                          {subject.absent}A
+                        </strong>{' '}
+                        ({subject.total} total)
+                      </span>
+                      {subject.lastAttendance && <span>Last: {subject.lastAttendance}</span>}
                     </div>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-10 text-muted-foreground">
-              <Info className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No subject-wise attendance data available</p>
+            <div className="text-center py-8 text-muted-foreground">
+              <Info className="h-10 w-10 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">No subject-wise attendance data available.</p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Search and Filters */}
-      <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl mb-8 relative z-10">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
-            Search & Filter
+      {/* Search & Filters */}
+      <Card className="shadow-xl border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl mb-6 sm:mb-8 relative z-10">
+        <CardHeader className="p-4 sm:p-6 pb-3">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <Search className="h-4 w-4 sm:h-5 sm:w-5" />
+            Search &amp; Filter
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <Input
-                type="search"
-                placeholder="Search by subject or status..."
-                className="w-full"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <div className="flex gap-2">
+        <CardContent className="p-4 sm:p-6 pt-0 space-y-3">
+          <Input
+            type="search"
+            placeholder="Search by subject, date, faculty, or notes..."
+            className="w-full"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Period filter */}
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {[
                 { value: 'all', label: 'All Time' },
                 { value: 'this_month', label: 'This Month' },
-                { value: 'last_month', label: 'Last Month' }
+                { value: 'last_month', label: 'Last Month' },
               ].map((period) => (
                 <Button
                   key={period.value}
                   variant={selectedPeriod === period.value ? 'default' : 'outline'}
                   size="sm"
+                  className="text-xs sm:text-sm h-8 sm:h-9"
                   onClick={() => setSelectedPeriod(period.value as typeof selectedPeriod)}
                 >
                   {period.label}
+                </Button>
+              ))}
+            </div>
+
+            {/* Status filter */}
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {[
+                { value: 'all', label: 'All Status' },
+                { value: 'present', label: 'Present' },
+                { value: 'absent', label: 'Absent' },
+                { value: 'late', label: 'Late' },
+              ].map((st) => (
+                <Button
+                  key={st.value}
+                  variant={selectedStatus === st.value ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className="text-xs h-8 border border-border/50"
+                  onClick={() => setSelectedStatus(st.value as typeof selectedStatus)}
+                >
+                  {st.label}
                 </Button>
               ))}
             </div>
@@ -574,54 +734,194 @@ export default function StudentAttendancePage() {
         </CardContent>
       </Card>
 
-      {/* Detailed Records Table */}
-      <Card className="shadow-2xl border-white/10 bg-white/5 dark:bg-black/5 backdrop-blur-xl relative z-10">
-        <CardHeader>
-          <CardTitle>Attendance Records</CardTitle>
-          <CardDescription>
-            Detailed view of all your attendance records
-            {searchTerm && ` (filtered by "${searchTerm}")`}
-          </CardDescription>
+      {/* Date-wise Hierarchical Attendance Records */}
+      <Card className="shadow-xl border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl relative z-10">
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg sm:text-xl">Attendance Records</CardTitle>
+              <CardDescription className="text-xs sm:text-sm mt-0.5">
+                Date-wise hierarchical view ({dateGroups.length}{' '}
+                {dateGroups.length === 1 ? 'day' : 'days'}, {filteredRecords.length}{' '}
+                {filteredRecords.length === 1 ? 'period' : 'periods'})
+                {searchTerm && ` • filtered by "${searchTerm}"`}
+              </CardDescription>
+            </div>
+            {dateGroups.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleExpandAll}
+                className="self-start sm:self-auto gap-1.5 text-xs h-8"
+              >
+                <ChevronsUpDown className="h-3.5 w-3.5" />
+                {allExpanded ? 'Collapse All' : 'Expand All'}
+              </Button>
+            )}
+          </div>
         </CardHeader>
-        <CardContent>
-          {filteredRecords.length > 0 ? (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Subject</TableHead>
-                    <TableHead>Period</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Marked By</TableHead>
-                    <TableHead>Notes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRecords.map((record) => (
-                    <TableRow key={record.id}>
-                      <TableCell className="font-medium">
-                        {format(new Date(record.date), 'MMM dd, yyyy')}
-                      </TableCell>
-                      <TableCell>{record.subject}</TableCell>
-                      <TableCell>{record.period}</TableCell>
-                      <TableCell>{getStatusBadge(record.status)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {record.marked_by_name || 'System'}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
-                        {record.notes || 'No notes'}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+
+        <CardContent className="p-3 sm:p-6 pt-0">
+          {dateGroups.length > 0 ? (
+            <div className="space-y-3">
+              {dateGroups.map((group) => {
+                const isOpen = expandedDates.has(group.dateKey);
+                return (
+                  <div
+                    key={group.dateKey}
+                    className="rounded-xl border border-white/20 bg-background/60 dark:bg-black/20 backdrop-blur-md overflow-hidden shadow-sm"
+                  >
+                    {/* Date Header Row (Collapsible) */}
+                    <button
+                      type="button"
+                      onClick={() => toggleDate(group.dateKey)}
+                      aria-expanded={isOpen}
+                      className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-3 sm:px-5 sm:py-3.5 text-left hover:bg-muted/40 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                          {isOpen ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm sm:text-base">
+                              {group.displayDate}
+                            </span>
+                            {group.dayLabel && (
+                              <span className="text-xs text-muted-foreground">
+                                {group.dayLabel}
+                              </span>
+                            )}
+                            {group.relativeTag && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                {group.relativeTag}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] sm:text-xs text-muted-foreground">
+                            {group.records.length}{' '}
+                            {group.records.length === 1 ? 'period' : 'periods'} recorded
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Daily Summary Pills */}
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pl-9 sm:pl-0">
+                        <Badge
+                          variant="outline"
+                          className="text-[11px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+                        >
+                          {group.present} Present
+                        </Badge>
+                        {group.absent > 0 && (
+                          <Badge
+                            variant="outline"
+                            className="text-[11px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25"
+                          >
+                            {group.absent} Absent
+                          </Badge>
+                        )}
+                        {group.late > 0 && (
+                          <Badge
+                            variant="outline"
+                            className="text-[11px] bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                          >
+                            {group.late} Late
+                          </Badge>
+                        )}
+                        <Badge
+                          variant="outline"
+                          className={`text-[11px] font-semibold ${getPercentageBadgeClass(group.percentage)}`}
+                        >
+                          {group.percentage}%
+                        </Badge>
+                      </div>
+                    </button>
+
+                    {/* Nested Period Records */}
+                    {isOpen && (
+                      <div className="border-t border-border/50 px-3 py-2.5 sm:px-5 sm:py-3 space-y-2 bg-muted/15">
+                        {/* Desktop Column Labels */}
+                        <div className="hidden md:grid md:grid-cols-12 gap-3 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <div className="col-span-2">Period</div>
+                          <div className="col-span-4">Subject</div>
+                          <div className="col-span-2">Status</div>
+                          <div className="col-span-2">Marked By</div>
+                          <div className="col-span-2">Notes</div>
+                        </div>
+
+                        {group.records.map((record) => (
+                          <div
+                            key={record.id}
+                            className="rounded-lg border border-border/40 bg-background/80 p-3 md:py-2.5 md:px-3 transition hover:border-primary/30"
+                          >
+                            {/* Mobile / Small Tablet Card Row */}
+                            <div className="md:hidden space-y-1.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-medium text-sm leading-snug">
+                                    {record.subject}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <Clock className="h-3 w-3 shrink-0" />
+                                    {record.period || 'Period N/A'}
+                                  </p>
+                                </div>
+                                <div className="shrink-0">{getStatusBadge(record.status)}</div>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/30 text-[11px] text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <UserIcon className="h-3 w-3 shrink-0" />
+                                  {record.marked_by_name || 'System'}
+                                </span>
+                                {record.notes && (
+                                  <span className="truncate max-w-[200px] italic">
+                                    {record.notes}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Tablet Landscape / Laptop Row */}
+                            <div className="hidden md:grid md:grid-cols-12 gap-3 items-center text-sm">
+                              <div className="col-span-2 text-muted-foreground font-medium flex items-center gap-1.5">
+                                <Clock className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{record.period || 'N/A'}</span>
+                              </div>
+                              <div className="col-span-4 font-medium truncate" title={record.subject}>
+                                {record.subject}
+                              </div>
+                              <div className="col-span-2">{getStatusBadge(record.status)}</div>
+                              <div
+                                className="col-span-2 text-xs text-muted-foreground truncate"
+                                title={record.marked_by_name || 'System'}
+                              >
+                                {record.marked_by_name || 'System'}
+                              </div>
+                              <div
+                                className="col-span-2 text-xs text-muted-foreground truncate"
+                                title={record.notes || 'No notes'}
+                              >
+                                {record.notes || '—'}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="text-center py-10 text-muted-foreground">
               <Info className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>
-                {searchTerm || selectedPeriod !== 'all'
+              <p className="text-sm sm:text-base">
+                {searchTerm || selectedPeriod !== 'all' || selectedStatus !== 'all'
                   ? 'No attendance records match your filters.'
                   : 'No attendance records found.'}
               </p>
