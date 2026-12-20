@@ -360,45 +360,54 @@ export default function EngineeringHomePage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="border-t border-[#141414]/15 dark:border-white/15 grid grid-cols-1 md:grid-cols-2"
+              className="border-t border-[#141414]/15 dark:border-white/15 divide-y divide-[#E4E0D8] dark:divide-[#262522]"
             >
               {filteredDepts.map((dept, idx) => (
                 <Link
                   key={dept.slug}
                   href={`/departments/${dept.slug}` as any}
-                  className={`group flex items-start justify-between gap-5 py-6 sm:py-7 border-b border-[#DEDAD2] dark:border-[#2A2926] active:bg-black/[0.03] dark:active:bg-white/[0.04] transition-colors ${
-                    idx % 2 === 1 ? "md:pl-8 md:border-l" : "md:pr-8"
-                  }`}
+                  className="group flex items-center justify-between gap-4 sm:gap-8 py-5 sm:py-6 px-2 -mx-2 rounded-[10px] transition-colors duration-200 hover:bg-white/80 dark:hover:bg-white/[0.04] active:bg-white dark:active:bg-white/[0.06]"
                 >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono text-[#6F6E6A] dark:text-[#A3A19B]">
-                      <span className="text-[#121212] dark:text-[#F5F3EE] font-semibold">
-                        {dept.shortName}
-                      </span>
-                      {dept.stats[0] && (
-                        <span className="tabular-nums">
-                          {dept.stats[0].label === "Established"
+                  <div className="flex items-baseline gap-4 sm:gap-7 min-w-0">
+                    <span className="font-display italic text-lg sm:text-2xl text-[#B5B2A8] dark:text-[#4D4B45] leading-none shrink-0 tabular-nums transition-colors duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+
+                    <div className="min-w-0">
+                      <h3 className="font-display text-xl sm:text-2xl lg:text-[1.7rem] font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug truncate sm:whitespace-normal">
+                        {dept.name}
+                      </h3>
+                      <p className="sm:hidden mt-1 text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
+                        {dept.stats[0]
+                          ? dept.stats[0].label === "Established"
                             ? `Est. ${dept.stats[0].value}`
-                            : `${dept.stats[0].value} ${dept.stats[0].label}`}
-                        </span>
-                      )}
-                      {dept.faculty.length > 0 && (
-                        <span>· {dept.faculty.length} faculty</span>
-                      )}
+                            : `${dept.stats[0].value} ${dept.stats[0].label}`
+                          : dept.shortName}
+                        {dept.faculty.length > 0 ? ` · ${dept.faculty.length} faculty` : ""}
+                      </p>
                     </div>
-
-                    <h3 className="font-display text-xl sm:text-2xl font-medium tracking-[-0.025em] text-[#121212] dark:text-[#F5F3EE] leading-snug">
-                      {dept.name}
-                    </h3>
-
-                    <p className="text-xs sm:text-sm leading-relaxed text-[#6F6E6A] dark:text-[#A3A19B] line-clamp-2 max-w-[46ch]">
-                      {dept.summary}
-                    </p>
                   </div>
 
-                  <span className="mt-1 h-8 w-8 rounded-[6px] border border-[#DEDAD2] dark:border-[#32312D] grid place-items-center shrink-0 text-[#121212] dark:text-[#F5F3EE] transition-all duration-200 group-hover:bg-[#141414] group-hover:text-[#FBFAF7] group-hover:border-[#141414] dark:group-hover:bg-[#F5F3EE] dark:group-hover:text-[#121212] dark:group-hover:border-[#F5F3EE]">
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.6} />
-                  </span>
+                  <div className="flex items-center gap-6 lg:gap-10 shrink-0">
+                    <span className="hidden sm:inline-block text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] tabular-nums">
+                      {dept.stats[0]
+                        ? dept.stats[0].label === "Established"
+                          ? `Est. ${dept.stats[0].value}`
+                          : `${dept.stats[0].value} ${dept.stats[0].label}`
+                        : dept.shortName}
+                    </span>
+
+                    {dept.faculty.length > 0 && (
+                      <span className="hidden md:inline-block w-24 text-right text-xs font-mono text-[#8B8A87] tabular-nums">
+                        {dept.faculty.length} faculty
+                      </span>
+                    )}
+
+                    <ArrowUpRight
+                      className="h-5 w-5 text-[#6F6E6A] dark:text-[#A3A19B] transition-all duration-200 group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      strokeWidth={1.5}
+                    />
+                  </div>
                 </Link>
               ))}
             </motion.div>
