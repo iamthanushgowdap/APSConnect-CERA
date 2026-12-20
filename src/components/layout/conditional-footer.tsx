@@ -9,6 +9,11 @@ export function ConditionalFooter() {
   const { user } = useAuth();
   const pathname = usePathname();
 
+  // Keep /cera full-viewport for the aquarium chat UI
+  if (pathname === '/cera' || pathname?.startsWith('/cera/')) {
+    return null;
+  }
+
   // Show Footerdemo for pages before login (when no user) and for dashboards after login
   // Show regular Footer only for non-dashboard pages when user is logged in
   const isDashboard = pathname?.includes('/student') || pathname?.includes('/faculty') || pathname?.includes('/admin') || pathname?.includes('/alumni');
