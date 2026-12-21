@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
-import { ArcadeShell } from "@/components/engineering/arcade-shell";
+import { SiteShell } from "@/components/engineering/site-shell";
 import {
   DEPARTMENT_CATEGORIES,
   DEPARTMENTS,
@@ -37,7 +37,7 @@ export default function DepartmentsPage() {
   }, [selectedCategory]);
 
   return (
-    <ArcadeShell>
+    <SiteShell>
       {/* Header Band */}
       <section className="max-w-[1436px] mx-auto px-4 sm:px-7 lg:px-[46px] pt-16 sm:pt-24 pb-10 sm:pb-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -147,6 +147,6 @@ export default function DepartmentsPage() {
           </motion.div>
         </AnimatePresence>
       </section>
-    </ArcadeShell>
+    </SiteShell>
   );
 }

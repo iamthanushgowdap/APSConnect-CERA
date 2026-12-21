@@ -24,10 +24,14 @@ function Entry({ feature, index, selected, onSelect }) {
   const body = useRef(null);
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
-    const measure = () => setHeight(body.current.scrollHeight);
+    const el = body.current;
+    if (!el || !el.firstChild) return;
+    const measure = () => {
+      if (body.current) setHeight(body.current.scrollHeight);
+    };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(body.current.firstChild);
+    ro.observe(el.firstChild);
     return () => ro.disconnect();
   }, []);
   return (
@@ -93,6 +97,7 @@ export default function App() {
       },
       { threshold: 0.35 }
     );
+    if (!root.current) return;
     obs.observe(root.current);
     let frame;
     const tick = (now) => {

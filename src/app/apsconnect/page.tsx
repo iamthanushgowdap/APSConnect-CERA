@@ -49,36 +49,42 @@ const SplashScreen = () => (
 
 const DiveInScreen = ({ onDiveIn }: { onDiveIn: () => void }) => {
   const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
 
   useEffect(() => {
-    // Check initial theme
     const checkTheme = () => {
       setIsDarkTheme(document.documentElement.classList.contains('dark'));
     };
+    const checkViewport = () => {
+      setIsCompact(window.innerWidth < 768);
+    };
 
     checkTheme();
+    checkViewport();
 
-    // Listen for theme changes
     const observer = new MutationObserver(checkTheme);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class']
     });
+    window.addEventListener('resize', checkViewport, { passive: true });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', checkViewport);
+    };
   }, []);
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.8 }}
-      className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center relative overflow-hidden"
+      transition={{ duration: 0.6 }}
+      className="flex min-h-[100dvh] flex-col items-center justify-center bg-background p-4 text-center relative overflow-hidden"
     >
-      {/* Theme-based Background Effects */}
+      {/* Theme-based Background Effects (pointer-events-none so mobile/tablet taps always work) */}
       {isDarkTheme ? (
-        // Dark theme: LightRays effect
-        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1 }}>
+        <div className="pointer-events-none" style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
           <LightRays
             raysOrigin="top-center"
             raysColor="#ffffff"
@@ -88,35 +94,34 @@ const DiveInScreen = ({ onDiveIn }: { onDiveIn: () => void }) => {
             pulsating={true}
             fadeDistance={1}
             saturation={1}
-            followMouse={true}
+            followMouse={!isCompact}
             mouseInfluence={0.1}
             noiseAmount={0}
             distortion={0}
           />
         </div>
       ) : (
-        // Light theme: Ballpit 3D physics effect
-        <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1 }}>
+        <div className="pointer-events-none" style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
           <Ballpit
-            count={75}
+            count={isCompact ? 26 : 65}
             gravity={0.000001}
             friction={0.9998}
             wallBounce={0.95}
             followCursor={false}
             colors={[
-              0x3b82f6, // Blue (chart-1 equivalent)
-              0x0ea5e9, // Sky blue
-              0x8b5cf6, // Purple (chart-3 equivalent)
-              0x06b6d4, // Cyan
-              0x10b981, // Green (chart-4 equivalent)
-              0x000000  // Black (primary)
+              0x3b82f6,
+              0x0ea5e9,
+              0x8b5cf6,
+              0x06b6d4,
+              0x10b981,
+              0x000000
             ]}
           />
         </div>
       )}
 
-      <div className="gooey"></div>
-      <div style={{ position: 'relative', zIndex: 10 }}>
+      <div className="gooey pointer-events-none"></div>
+      <div className="relative z-20 pointer-events-auto px-2">
         <h1 className="mt-8 text-4xl font-medium tracking-[-0.03em] lg:text-5xl text-foreground" style={{ fontFamily: "'Display', 'Inter', Arial, sans-serif" }}>
           The All-In-One
           <br />
@@ -160,7 +165,7 @@ export default function HomePage() {
     const splashTimer = setTimeout(() => {
       setShowSplash(false);
       setShowDiveIn(true);
-    }, 2500); // Show splash for 2.5 seconds
+    }, 1200);
 
     return () => clearTimeout(splashTimer);
   }, []);
@@ -189,14 +194,10 @@ export default function HomePage() {
   };
 
   const handleDiveIn = () => {
-    if (!isLoading) {
-      if (user?.role) {
-        // User is logged in, redirect to appropriate dashboard based on role
-        router.push(getDashboardRoute(user.role));
-      } else {
-        // User is not logged in, send them to login
-        router.push('/login');
-      }
+    if (user?.role) {
+      router.push(getDashboardRoute(user.role));
+    } else {
+      router.push('/login');
     }
   };
 
@@ -289,13 +290,11 @@ export default function HomePage() {
   return (
     <AnimatePresence>
       {showSplash ? (
-        <SplashScreen />
-      ) : (isLoading || user) ? (
-        // While loading or if user exists, show a blank screen or a minimal loader after splash
-        // to avoid flashing the DiveIn screen before redirect.
-         <div className="fixed inset-0 bg-background" />
+        <SplashScreen key="splash" />
+      ) : user ? (
+        <div key="redirect" className="fixed inset-0 bg-background pointer-events-none" />
       ) : showDiveIn ? (
-        <DiveInScreen onDiveIn={handleDiveIn} />
+        <DiveInScreen key="divein" onDiveIn={handleDiveIn} />
       ) : (
         <div>
           {/* Demo Page Content */}

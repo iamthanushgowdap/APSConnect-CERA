@@ -1,17 +1,13 @@
-@font-face{font-family:'Inter Display';src:url('https://assets.21st.dev/42nd/studio/f4b76d64cf76511cee686aba28bb9c65fb8b01fc5cad0fd36e1433e048dbba8c/assets/inter-display.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-
-@font-face{font-family:'Inter Variable';src:url('https://assets.21st.dev/42nd/studio/f4b76d64cf76511cee686aba28bb9c65fb8b01fc5cad0fd36e1433e048dbba8c/assets/inter-variable.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
-
 @scope (.signup-and-sales-call-to-root) {
 :scope { isolation: isolate; display: block; }
 :where(:scope) :where(ol, ul) { list-style: revert; margin: revert; padding: revert; }
 :where(:scope) :where(h1, h2, h3, h4, h5, h6, p) { margin: revert; font-size: revert; font-weight: revert; }
 :where(:scope) :where(img, svg, video, canvas) { max-width: revert; }
 *{box-sizing:border-box}
-:scope{margin:0;background:#fff;color:#000;font-family:'Inter Variable',Arial,sans-serif;font-size:14px;line-height:20px}
+:scope{margin:0;background:#fff;color:#000;font-family:var(--font-inter), var(--font-geist-sans), Arial, sans-serif;font-size:14px;line-height:20px}
 .signup-cta{padding:80px 0;height:217.59375px;background:#fff}
 .cta-content{max-width:1436px;padding:0 46px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
-h1{font-family:'Inter Display',Arial,sans-serif;font-size:24px;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-family:var(--font-inter), var(--font-geist-sans), Arial, sans-serif;font-size:24px;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
 h1 span{color:#a2a2a2}
 .cta-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:50%}
 .button{display:flex;align-items:center;justify-content:center;flex:none;width:auto;min-width:130px;height:42px;padding:0 18px;border-radius:16px;background:#000;color:#fff;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;text-decoration:none;cursor:pointer;user-select:none;will-change:transform;transition:all .15s cubic-bezier(.4,0,.2,1)}

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, FileText, FlaskConical, Handshake } from "lucide-react";
-import { ArcadeShell } from "@/components/engineering/arcade-shell";
+import { SiteShell } from "@/components/engineering/site-shell";
 import { getDepartmentBySlug, type EngFacultyMember } from "@/data/aps-engineering";
 
 function getInitials(name: string): string {
@@ -15,7 +15,7 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function ArcadeFacultyCard({ member }: { member: EngFacultyMember }) {
+function DeptFacultyCard({ member }: { member: EngFacultyMember }) {
   const [imgFailed, setImgFailed] = useState(false);
   const showImage = Boolean(member.photoUrl) && !imgFailed;
 
@@ -143,7 +143,7 @@ export default function DepartmentDetailPage() {
 
   if (!dept) {
     return (
-      <ArcadeShell>
+      <SiteShell>
         <section className="max-w-xl mx-auto px-4 sm:px-6 py-28 text-center space-y-5">
           <h1 className="text-3xl sm:text-4xl font-normal tracking-[-0.03em] text-black">
             Department not found
@@ -158,12 +158,12 @@ export default function DepartmentDetailPage() {
             Back to departments
           </Link>
         </section>
-      </ArcadeShell>
+      </SiteShell>
     );
   }
 
   return (
-    <ArcadeShell>
+    <SiteShell>
       {/* Header Band */}
       <section className="max-w-[1436px] mx-auto px-4 sm:px-7 lg:px-[46px] pt-10 sm:pt-16 pb-12 sm:pb-16 space-y-8 border-b border-[#f3f4f6]">
         <Link
@@ -336,7 +336,7 @@ export default function DepartmentDetailPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
                   {dept.faculty.map((member) => (
-                    <ArcadeFacultyCard key={member.name} member={member} />
+                    <DeptFacultyCard key={member.name} member={member} />
                   ))}
                 </div>
               </section>
@@ -446,6 +446,6 @@ export default function DepartmentDetailPage() {
           </div>
         </div>
       </div>
-    </ArcadeShell>
+    </SiteShell>
   );
 }

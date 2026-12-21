@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import "@/sections/footer/style.css";
 
-const ArcadeFooter = dynamic(() => import("@/sections/footer/App.jsx"), {
+const SiteFooter = dynamic(() => import("@/sections/footer/App.jsx"), {
   ssr: false,
 });
 
@@ -30,7 +30,7 @@ export function ConditionalFooter() {
 
   return (
     <div className="footer-root">
-      <ArcadeFooter />
+      <SiteFooter />
     </div>
   );
 }

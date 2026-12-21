@@ -6,8 +6,8 @@ import "@/sections/navigation-ai-video/style.css";
 import "@/sections/customer-trust/style.css";
 import "@/sections/made-to-be-seen/style.css";
 import "@/sections/editable-on-brand-ai-video/style.css";
-import "@/sections/you-describe-arcade-builds/style.css";
-import "@/sections/arcade-wherever-you-work/style.css";
+import "@/sections/branch-highlights/style.css";
+import "@/sections/programme-bento/style.css";
 import "@/sections/customer-testimonial/style.css";
 import "@/sections/signup-and-sales-call-to/style.css";
 import "@/sections/footer/style.css";
@@ -28,12 +28,12 @@ const EditableOnBrandAiVideo = dynamic(
   () => import("@/sections/editable-on-brand-ai-video/App.jsx"),
   { ssr: false }
 );
-const YouDescribeArcadeBuilds = dynamic(
-  () => import("@/sections/you-describe-arcade-builds/App.jsx"),
+const BranchHighlights = dynamic(
+  () => import("@/sections/branch-highlights/App.jsx"),
   { ssr: false }
 );
-const ArcadeWhereverYouWork = dynamic(
-  () => import("@/sections/arcade-wherever-you-work/App.jsx"),
+const ProgrammeBento = dynamic(
+  () => import("@/sections/programme-bento/App.jsx"),
   { ssr: false }
 );
 const CustomerTestimonial = dynamic(
@@ -56,8 +56,8 @@ export default function HomePage() {
       <div className="customer-trust-root"><CustomerTrust /></div>
       <div className="made-to-be-seen-root"><MadeToBeSeen /></div>
       <div className="editable-on-brand-ai-video-root"><EditableOnBrandAiVideo /></div>
-      <div className="you-describe-arcade-builds-root"><YouDescribeArcadeBuilds /></div>
-      <div className="arcade-wherever-you-work-root"><ArcadeWhereverYouWork /></div>
+      <div className="branch-highlights-root"><BranchHighlights /></div>
+      <div className="programme-bento-root"><ProgrammeBento /></div>
       <div className="customer-testimonial-root"><CustomerTestimonial /></div>
       <div className="signup-and-sales-call-to-root"><SignupAndSalesCallTo /></div>
       <div className="footer-root"><Footer /></div>

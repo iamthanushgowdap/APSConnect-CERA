@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { animate } from "motion";
+import { MousePointer2, Orbit } from "lucide-react";
 
 const spring = (duration, bounce) => ({
   type: "spring",
@@ -125,19 +126,32 @@ function Icon({ kind }) {
   };
   if (kind === "ring")
     return (
-      <img
+      <span
         {...props}
-        src="https://assets.21st.dev/42nd/studio/c51c1568647ae116e591fe73706c927cfe0d7f567e6af5f936c708f8b9384fcd/assets/ring.svg"
-        alt=""
-      />
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Orbit style={{ width: "0.9em", height: "0.9em" }} strokeWidth={1.8} />
+      </span>
     );
   if (kind === "cursor")
     return (
-      <img
+      <span
         {...props}
-        src="https://assets.21st.dev/42nd/studio/c51c1568647ae116e591fe73706c927cfe0d7f567e6af5f936c708f8b9384fcd/assets/cursor.svg"
-        alt=""
-      />
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <MousePointer2
+          style={{ width: "0.82em", height: "0.82em", fill: "#000", color: "#000" }}
+          strokeWidth={1.6}
+        />
+      </span>
     );
   if (kind === "swatches")
     return (

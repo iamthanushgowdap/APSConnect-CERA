@@ -176,7 +176,7 @@ export const AnimatedLogoutButton: React.FC<AnimatedLogoutButtonProps> = ({
         border: '0',
         cursor: 'pointer',
         display: 'block',
-        fontFamily: '"Quicksand", sans-serif',
+        fontFamily: 'var(--font-inter), "Inter", sans-serif',
         fontSize: '14px',
         fontWeight: '500',
         height: '40px',

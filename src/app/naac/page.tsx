@@ -3,12 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
-import { ArcadeShell } from "@/components/engineering/arcade-shell";
+import { SiteShell } from "@/components/engineering/site-shell";
 import { NAAC_DATA } from "@/data/aps-engineering";
 
 export default function NaacPage() {
   return (
-    <ArcadeShell>
+    <SiteShell>
       {/* Header Band */}
       <section className="max-w-[1436px] mx-auto px-4 sm:px-7 lg:px-[46px] pt-10 sm:pt-16 pb-14 sm:pb-16 space-y-8 border-b border-[#f3f4f6]">
         <Link
@@ -85,6 +85,6 @@ export default function NaacPage() {
           </div>
         ))}
       </section>
-    </ArcadeShell>
+    </SiteShell>
   );
 }

@@ -1,12 +1,10 @@
-@font-face{font-family:Inter;src:url('https://assets.21st.dev/42nd/studio/f82e8879f04126ba26906c5aab6af2cd3a72dbafd3cd4eafb62b1a18ba3afea4/assets/6aa170c6bad7c5b0c573aab1_Inter-VariableFont_opsz,wght.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
-
 @scope (.footer-root) {
 :scope { isolation: isolate; display: block; }
 :where(:scope) :where(ol, ul) { list-style: revert; margin: revert; padding: revert; }
 :where(:scope) :where(h1, h2, h3, h4, h5, h6, p) { margin: revert; font-size: revert; font-weight: revert; }
 :where(:scope) :where(img, svg, video, canvas) { max-width: revert; }
 *{box-sizing:border-box}
-:scope{margin:0;background:#fff;color:#000;font-family:'Inter',Arial,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:scope{margin:0;background:#fff;color:#000;font-family:var(--font-inter), var(--font-geist-sans), Arial, sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 a{text-decoration:none}
 img{display:block;max-width:100%}
 .footer-section{padding:0 46px;width:100%;background:#fafafa}
@@ -16,11 +14,11 @@ img{display:block;max-width:100%}
 .brand-column{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
 .footer-brand{display:inline-flex;align-items:center;gap:12px;color:#000}
 .footer-brand img{width:auto;height:40px;object-fit:contain;filter:brightness(0)}
-.footer-brand-name{font-family:'Display','Inter',Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:-0.02em;color:#000}
+.footer-brand-name{font-family:'Display',var(--font-inter), var(--font-geist-sans), Arial, sans-serif;font-size:15px;font-weight:600;letter-spacing:-0.02em;color:#000}
 .footer-brand-desc{margin:0;font-size:13px;line-height:20px;color:#717171;max-width:30ch}
 .footer-contact{display:flex;flex-direction:column;gap:6px;padding-top:4px}
 .footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:14px;line-height:19px}
-.column-title{font-family:'Display','Inter',Arial,sans-serif;font-weight:600;font-size:13px;color:#000;margin-bottom:2px}
+.column-title{font-family:'Display',var(--font-inter), var(--font-geist-sans), Arial, sans-serif;font-weight:600;font-size:13px;color:#000;margin-bottom:2px}
 .footer-link{color:#666;transition:color .15s ease}
 .footer-link:hover{color:#000}
 .footer-bottom-group{display:flex;flex-direction:column}

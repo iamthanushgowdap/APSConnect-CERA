@@ -2,7 +2,6 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { CAMPUS_GALLERY } from "@/data/aps-engineering";
 import collegeLogo from "./college_logo.png";
 
 type OrbitPanel =
@@ -42,7 +41,7 @@ const ORBIT_PANELS: OrbitPanel[] = [
 
 const ORBIT_CSS = `
 .hov-scene {
-  perspective: 1800px;
+  perspective: 1600px;
   perspective-origin: 50% 54%;
 }
 .hov-world {
@@ -55,6 +54,7 @@ const ORBIT_CSS = `
 .hov-spin,
 .hov-pnl {
   transform-style: preserve-3d;
+  will-change: transform;
 }
 .hov-ring-path {
   position: absolute;
@@ -91,7 +91,7 @@ const ORBIT_CSS = `
 .hov-pn .ct {
   position: absolute;
   inset: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.32s ease;
 }
 .hov-bk .hov-pn .ct {
   opacity: 0;
@@ -99,46 +99,67 @@ const ORBIT_CSS = `
 .hov-bk .hov-pn,
 .hov-bk .hov-pn.tile {
   background: #f0f0f0 !important;
-  opacity: 0.35;
+  opacity: 0.32;
 }
 .hov-badge {
   position: absolute;
-  left: 12px;
+  left: 10px;
   top: 50%;
-  width: 28px;
-  height: 28px;
-  margin-top: -14px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  border-radius: 7px;
   display: grid;
   place-items: center;
   background: #000;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 .hov-pn b {
   position: absolute;
-  left: 48px;
-  right: 10px;
-  font-size: 15px;
+  left: 40px;
+  right: 8px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: #000;
-  line-height: 19px;
+  line-height: 17px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hov-pn small {
   position: absolute;
-  left: 48px;
-  right: 10px;
-  font-size: 10.5px;
+  left: 40px;
+  right: 8px;
+  font-size: 9.5px;
   color: #717171;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (min-width: 640px) {
+  .hov-badge {
+    left: 12px;
+    width: 28px;
+    height: 28px;
+    margin-top: -14px;
+    border-radius: 8px;
+    font-size: 9.5px;
+  }
+  .hov-pn b {
+    left: 48px;
+    right: 10px;
+    font-size: 15px;
+    line-height: 19px;
+  }
+  .hov-pn small {
+    left: 48px;
+    right: 10px;
+    font-size: 10.5px;
+  }
 }
 `;
 
@@ -148,7 +169,9 @@ function escapeAttr(val: string): string {
 
 function buildPanelInner(p: OrbitPanel, W: string, H: number): string {
   if (p.kind === "card") {
-    return `<div class="hov-pn card" style="width:${W}px;height:${H}px;"><div class="ct"><span class="hov-badge">${escapeAttr(p.code)}</span><b style="top:${H / 2 - 19}px">${escapeAttr(p.title)}</b><small style="top:${H / 2 + 4}px">${escapeAttr(p.sub)}</small></div></div>`;
+    const titleOffset = H < 62 ? 15 : 19;
+    const subOffset = H < 62 ? 3 : 4;
+    return `<div class="hov-pn card" style="width:${W}px;height:${H}px;"><div class="ct"><span class="hov-badge">${escapeAttr(p.code)}</span><b style="top:${H / 2 - titleOffset}px">${escapeAttr(p.title)}</b><small style="top:${H / 2 + subOffset}px">${escapeAttr(p.sub)}</small></div></div>`;
   }
   return `<div class="hov-pn tile" role="img" aria-label="${escapeAttr(p.label)}" style="width:${W}px;height:${H}px;background-image:url(${escapeAttr(p.image)});"></div>`;
 }
@@ -165,8 +188,9 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
     const update = () => {
       const w = el.clientWidth;
       if (w >= 900) setRadius(320);
-      else if (w >= 640) setRadius(255);
-      else setRadius(185);
+      else if (w >= 640) setRadius(250);
+      else if (w >= 420) setRadius(178);
+      else setRadius(152);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -180,9 +204,11 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
     if (!spin || !parent) return;
 
     const R = radius;
-    const MAXSTEP = 4.2;
+    const isSmall = R < 200;
+    const MAXSTEP = isSmall ? 5.2 : 4.2;
     const SPEED = 360 / ringSeconds;
-    const scaleY = R < 230 ? 0.78 : 1;
+    const scaleY = isSmall ? 0.68 : R < 260 ? 0.86 : 1;
+    const arcBoost = isSmall ? 1.18 : 1;
 
     spin.innerHTML = "";
     parent.querySelector(".hov-ring-path")?.remove();
@@ -193,19 +219,20 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
     parent.insertBefore(path, spin);
 
     const panels = ORBIT_PANELS.map((p) => {
+      const effArc = p.arc * arcBoost;
       const H = Math.round(p.h * scaleY);
       const y = Math.round(p.y * scaleY);
-      const n = Math.ceil(p.arc / MAXSTEP);
-      const d = p.arc / n;
+      const n = Math.ceil(effArc / MAXSTEP);
+      const d = effArc / n;
       const rad = Math.PI / 180;
-      const W = R * p.arc * rad;
+      const W = R * effArc * rad;
       const slice = W / n;
       const chord = 2 * R * Math.sin((d * rad) / 2) + 1.8;
       const el = document.createElement("div");
       el.className = "hov-pnl";
       let html = "";
       for (let i = 0; i < n; i++) {
-        const a = p.phi - p.arc / 2 + d * (i + 0.5);
+        const a = p.phi - effArc / 2 + d * (i + 0.5);
         html += `<div class="hov-st" style="width:${chord.toFixed(2)}px;height:${H}px;left:${(-chord / 2).toFixed(2)}px;top:${y - H / 2}px;transform:rotateY(${a.toFixed(3)}deg) translateZ(${(R * Math.cos((d * rad) / 2)).toFixed(2)}px)"><div style="position:absolute;top:0;left:${(-(i * slice) - (chord - slice) / 2).toFixed(2)}px">${buildPanelInner(p, W.toFixed(1), H)}</div></div>`;
       }
       el.innerHTML = html;
@@ -247,12 +274,12 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
   }, [radius, ringSeconds, reduce]);
 
   return (
-    <div ref={wrapRef} className="w-full max-w-[1000px] mx-auto relative z-10 mt-6 sm:mt-8">
+    <div ref={wrapRef} className="w-full max-w-[1000px] mx-auto relative z-10 mt-6 sm:mt-8 overflow-visible">
       <style>{ORBIT_CSS}</style>
 
-      {/* Desktop & Tablet: 3D curved department & campus photo orbit around college_logo.png */}
-      <div className="hov-scene relative hidden sm:flex items-center justify-center pointer-events-none">
-        <div className="hov-world relative w-full h-[330px] md:h-[360px] flex items-center justify-center">
+      {/* Live 3D curved department & campus photo orbit on MOBILE, TABLET, AND DESKTOP */}
+      <div className="hov-scene relative flex items-center justify-center pointer-events-none">
+        <div className="hov-world relative w-full h-[250px] sm:h-[320px] md:h-[360px] flex items-center justify-center">
           <div className="relative z-10 flex items-center justify-center">
             <img
               src={collegeLogo.src}
@@ -260,7 +287,7 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
               loading="eager"
               fetchPriority="high"
               draggable={false}
-              className="h-[210px] md:h-[250px] w-auto object-contain select-none brightness-0"
+              className="h-[145px] sm:h-[205px] md:h-[250px] w-auto object-contain select-none brightness-0"
             />
           </div>
           <div
@@ -272,32 +299,6 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
               <div className="hov-spin relative left-0 top-0" ref={spinRef} />
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Mobile: Crisp emblem + horizontal snap strip */}
-      <div className="sm:hidden flex flex-col items-center gap-6 py-4">
-        <img
-          src={collegeLogo.src}
-          alt="APS College of Engineering emblem"
-          loading="eager"
-          fetchPriority="high"
-          draggable={false}
-          className="h-[165px] w-auto object-contain select-none brightness-0"
-        />
-        <div className="w-screen -mx-6 px-6 overflow-x-auto flex gap-3 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {CAMPUS_GALLERY.slice(0, 4).map((photo) => (
-            <figure
-              key={photo.src}
-              className="w-[62vw] shrink-0 snap-center overflow-hidden rounded-2xl border border-black/[0.08]"
-            >
-              <img
-                src={photo.src}
-                alt={photo.alt}
-                className="w-full aspect-[16/10] object-cover"
-              />
-            </figure>
-          ))}
         </div>
       </div>
     </div>

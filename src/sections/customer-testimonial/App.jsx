@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MousePointer2 } from "lucide-react";
 
 const highlights = [
   {
@@ -72,91 +73,16 @@ const ghosts = [
   [0, 76, 16], [17.5, 76, 13.5], [32.5, 76, 10.5], [44.5, 76, 15], [79.5, 76, 12.5], [93.5, 76, 6.5],
 ];
 
-const flowClock = { value: 0 };
-
-function Gradient({ active, live }) {
-  const canvas = useRef(null);
-  const running = useRef(live);
-  running.current = live;
-
-  useEffect(() => {
-    const c = canvas.current;
-    const gl = c.getContext("webgl", { alpha: true, antialias: false });
-    if (!gl) return;
-    let raf;
-    let disposed = false;
-    let clock = flowClock.value;
-    let last = 0;
-    const program = gl.createProgram();
-    const shaders = [
-      [
-        gl.VERTEX_SHADER,
-        `attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`,
-      ],
-      [
-        gl.FRAGMENT_SHADER,
-        `precision mediump float;varying vec2 uv;uniform sampler2D image;uniform float t;uniform float flow;
-        vec3 ramp(float n){vec3 a=vec3(.988,1.,.365),b=vec3(.816,1.,.424),c=vec3(.616,1.,.537),d=vec3(.569,.878,.984);if(n<.6587)return a;if(n<.7067)return mix(a,b,(n-.6587)/.048);if(n<.7933)return mix(b,c,(n-.7067)/.0866);if(n<.9231)return mix(c,d,(n-.7933)/.1298);return d;}
-        void main(){vec2 v=uv+flow*.05*vec2(sin(uv.y*4.+t*.7),cos(uv.x*3.-t*.6));v.x+=flow*t*.02;v=1.-abs(1.-mod(v,2.));vec4 col=texture2D(image,v);vec3 rgb=mix(col.rgb*12.92,1.055*pow(col.rgb,vec3(1./2.4))-.055,step(.0031308,col.rgb));float n=clamp(dot(rgb,vec3(.2126,.7152,.0722))-flow*.06*sin(t*.5),0.,1.);gl_FragColor=vec4(ramp(n)*col.a,col.a);}`,
-      ],
-    ];
-    for (const [type, code] of shaders) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, code);
-      gl.compileShader(s);
-      gl.attachShader(program, s);
-    }
-    gl.linkProgram(program);
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-      gl.STATIC_DRAW
-    );
-    const p = gl.getAttribLocation(program, "p");
-    gl.enableVertexAttribArray(p);
-    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const im = new Image();
-    im.crossOrigin = "anonymous";
-    im.src =
-      "https://assets.21st.dev/42nd/studio/2020694c956093731b5e6ab5d70f83249f0acdea4ed2a10336814a573a4d4c36/assets/gradient.webp";
-    im.onload = () => {
-      if (disposed) return;
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-        gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
-      for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
-        gl.texParameteri(gl.TEXTURE_2D, key, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-      const tick = (now) => {
-        const dt = last ? Math.min(now - last, 50) : 0;
-        last = now;
-        if (running.current) clock += dt / 1000;
-        flowClock.value = clock;
-        c.width = Math.round(c.clientWidth * devicePixelRatio);
-        c.height = Math.round(c.clientHeight * devicePixelRatio);
-        gl.viewport(0, 0, c.width, c.height);
-        gl.uniform1f(gl.getUniformLocation(program, "t"), clock * 2.6);
-        const f = Math.min(1, clock / 2);
-        gl.uniform1f(gl.getUniformLocation(program, "flow"), f * f * (3 - 2 * f));
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    };
-    return () => {
-      disposed = true;
-      cancelAnimationFrame(raf);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    };
-  }, []);
-
+function Gradient({ active }) {
   return (
-    <canvas
-      ref={canvas}
+    <div
+      aria-hidden="true"
       className="gradient-canvas"
-      style={{ opacity: active ? 1 : 0 }}
+      style={{
+        opacity: active ? 1 : 0,
+        background:
+          "linear-gradient(120deg, #fcff5d 0%, #d0ff6c 34%, #9df89c 68%, #91e0fb 100%)",
+      }}
     />
   );
 }
@@ -208,10 +134,14 @@ export default function App() {
   }
 
   useEffect(() => {
-    const r = new ResizeObserver(() =>
-      setSize({ w: visual.current.clientWidth, h: visual.current.clientHeight })
-    );
-    r.observe(visual.current);
+    const vEl = visual.current;
+    const sEl = section.current;
+    if (!vEl || !sEl) return;
+    const r = new ResizeObserver(() => {
+      if (!visual.current) return;
+      setSize({ w: visual.current.clientWidth, h: visual.current.clientHeight });
+    });
+    r.observe(vEl);
     const io = new IntersectionObserver(
       ([e]) => {
         onScreen.current = e.isIntersecting;
@@ -219,7 +149,7 @@ export default function App() {
       },
       { threshold: 0.4 }
     );
-    io.observe(section.current);
+    io.observe(sEl);
     const vis = () => setLive(onScreen.current && !document.hidden);
     document.addEventListener("visibilitychange", vis);
     return () => {
@@ -253,7 +183,7 @@ export default function App() {
           setGeneration((g) => g + 1);
         }
       }
-      if (bar.current) {
+      if (bar.current?.parentElement) {
         bar.current.style.transform = `translateX(${(Math.max(0, s.elapsed) / 7000) * (bar.current.parentElement.offsetWidth - 2)}px)`;
       }
       id = requestAnimationFrame(tick);
@@ -313,7 +243,7 @@ export default function App() {
                   style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%" }}
                 >
                   <div className="spotlight-glow">
-                    {index === i && <Gradient active live={live && !reduced} />}
+                    {index === i && <Gradient active />}
                   </div>
                   <span className="spotlight-label">{c.label}</span>
                   {index === i && (
@@ -334,10 +264,17 @@ export default function App() {
                   style={{ transform: `translateY(${cy}px)` }}
                 >
                   <span className={"cursor-idle " + (!live ? "paused" : "")}>
-                    <img
+                    <MousePointer2
                       key={generation}
-                      src="https://assets.21st.dev/42nd/studio/2020694c956093731b5e6ab5d70f83249f0acdea4ed2a10336814a573a4d4c36/assets/cursor.svg"
-                      alt=""
+                      size={22}
+                      strokeWidth={1.6}
+                      style={{
+                        fill: "#000",
+                        color: "#fff",
+                        transform: "rotate(-12deg)",
+                        filter:
+                          "drop-shadow(0 2px 2px rgba(17,24,39,0.12)) drop-shadow(0 6px 8px rgba(17,24,39,0.08))",
+                      }}
                     />
                   </span>
                 </span>
