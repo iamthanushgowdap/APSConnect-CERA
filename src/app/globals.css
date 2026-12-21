@@ -1,11 +1,28 @@
 
-@import url('https://fonts.googleapis.com/css?family=Montserrat:wght@400;600;700');
+@font-face {
+  font-family: 'Inter';
+  src: url('https://assets.21st.dev/42nd/studio/f48805fb9498e89855a9b273b7cc10a16aecc0f53186935f4b5271040549d3f2/assets/inter.ttf');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Display';
+  src: url('https://assets.21st.dev/42nd/studio/f48805fb9498e89855a9b273b7cc10a16aecc0f53186935f4b5271040549d3f2/assets/display.woff2');
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  body {
+    font-family: 'Inter', var(--font-geist-sans), Arial, sans-serif;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Display', 'Inter', var(--font-geist-sans), Arial, sans-serif;
+  }
   :root {
     --background: 210 17% 95%; /* Light Gray #ecf0f1 */
     --foreground: 220 20% 15%; /* Dark Gray for text on light background */

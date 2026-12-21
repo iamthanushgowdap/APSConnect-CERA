@@ -13,15 +13,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PasswordInput } from '@/components/ui/password-input';
+import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, User } from "@/components/auth-provider";
-import { ShootingStars } from "@/components/ui/shooting-stars";
+import { DotMatrixAuthShell } from "@/components/ui/modern-login-signup";
 
 type LoginFormValues = {
   email: string;
   password: string;
 };
+
+const INPUT_CLS =
+  "h-11 w-full rounded-lg border border-black/15 dark:border-[#333] bg-white dark:bg-black px-3.5 text-sm text-black dark:text-white placeholder:text-[#8a8a8a] dark:placeholder:text-[#666] focus-visible:ring-1 focus-visible:ring-black/30 dark:focus-visible:ring-[#666] focus-visible:border-black/40 dark:focus-visible:border-[#666]";
 
 export default function LoginPage() {
   const { toast } = useToast();
@@ -99,7 +102,7 @@ export default function LoginPage() {
 
       toast({
         title: "Login Successful",
-        description: `Welcome back${loggedInUser.displayName ? `, ${loggedInUser.displayName}` : ''}!`,
+        description: `Welcome back${loggedInUser.displayName ? `, ${loggedInUser.displayName}` : ""}!`,
         duration: 2500,
       });
 
@@ -108,7 +111,9 @@ export default function LoginPage() {
     } catch (error: any) {
       toast({
         title: "Login Failed",
-        description: error?.message || "Invalid credentials or an unexpected error occurred. Please try again.",
+        description:
+          error?.message ||
+          "Invalid credentials or an unexpected error occurred. Please try again.",
         variant: "destructive",
         duration: 4000,
       });
@@ -117,203 +122,97 @@ export default function LoginPage() {
   }
 
   return (
-    <>
-      <ShootingStars />
-      <div
-        className="container mx-auto px-4 py-8 pt-28 pb-32 min-h-screen"
-        style={{ backgroundColor: 'hsl(var(--background))', fontFamily: "'Poppins', sans-serif" }}
-      >
-        <div className="flex justify-center">
-          <div
-            className="background relative"
-            style={{
-              width: '100%',
-              maxWidth: '360px',
-              margin: '0 auto',
-            }}
+    <DotMatrixAuthShell
+      title="Sign in to APSConnect"
+      subtitle="Enter your email address or USN to continue."
+      footer={
+        <span>
+          APS College of Engineering &middot;{" "}
+          <Link
+            href="/"
+            className="text-black/70 dark:text-[#a3a3a3] underline underline-offset-2 hover:text-black dark:hover:text-white"
           >
-            <div
-              className="shape"
-              style={{
-                height: '120px',
-                width: '120px',
-                position: 'absolute',
-                borderRadius: '50%',
-                background: 'linear-gradient(#1845ad, #23a2f6)',
-                left: '-40px',
-                top: '-40px',
-                pointerEvents: 'none',
-              }}
-            />
-            <div
-              className="shape"
-              style={{
-                height: '120px',
-                width: '120px',
-                position: 'absolute',
-                borderRadius: '50%',
-                background: 'linear-gradient(to right, #ff512f, #f09819)',
-                right: '-30px',
-                bottom: '-40px',
-                pointerEvents: 'none',
-              }}
-            />
+            Back to campus site
+          </Link>
+        </span>
+      }
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                  Email or USN
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    type="text"
+                    autoComplete="username"
+                    placeholder="name@example.com or 1AP23CS001"
+                    className={INPUT_CLS}
+                    suppressHydrationWarning
+                  />
+                </FormControl>
+                <FormMessage className="text-xs text-[#f87171]" />
+              </FormItem>
+            )}
+          />
 
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              style={{
-                width: '100%',
-                minHeight: '440px',
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                position: 'relative',
-                borderRadius: '10px',
-                backdropFilter: 'blur(15px)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-                padding: '35px 30px',
-                color: 'hsl(var(--foreground))',
-                fontFamily: "'Poppins', sans-serif",
-                zIndex: 10,
-              }}
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                    Password
+                  </FormLabel>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs text-[#717171] dark:text-[#8a8a8a] hover:text-black dark:hover:text-white transition-colors"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <FormControl>
+                  <PasswordInput
+                    {...field}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    className={INPUT_CLS}
+                    suppressHydrationWarning
+                  />
+                </FormControl>
+                <FormMessage className="text-xs text-[#f87171]" />
+              </FormItem>
+            )}
+          />
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="mt-2 w-full h-11 rounded-lg bg-black dark:bg-[#ededed] text-white dark:text-black text-sm font-medium transition-opacity hover:opacity-85 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isLoading ? "Signing in..." : "Sign In"}
+          </button>
+
+          <div className="h-px w-full bg-black/[0.08] dark:bg-[#262626] my-4" />
+
+          <p className="text-center text-sm text-[#666] dark:text-[#8a8a8a]">
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/register"
+              className="text-black dark:text-white font-medium hover:underline underline-offset-2"
             >
-              <h3
-                style={{
-                  fontSize: '30px',
-                  fontWeight: '600',
-                  lineHeight: '38px',
-                  textAlign: 'center',
-                  marginBottom: '24px',
-                }}
-              >
-                Login Here
-              </h3>
-
-              <Form {...form}>
-                <div style={{ marginTop: '16px' }}>
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel
-                          style={{
-                            display: 'block',
-                            fontSize: '15px',
-                            fontWeight: '500',
-                            color: 'hsl(var(--foreground))',
-                            marginBottom: '8px',
-                          }}
-                        >
-                          Email or USN
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type="text"
-                            autoComplete="username"
-                            placeholder="Email address or USN"
-                            style={{
-                              display: 'block',
-                              height: '48px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '4px',
-                              padding: '0 12px',
-                              fontSize: '14px',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none',
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel
-                          style={{
-                            display: 'block',
-                            fontSize: '15px',
-                            fontWeight: '500',
-                            color: 'hsl(var(--foreground))',
-                            marginBottom: '8px',
-                          }}
-                        >
-                          Password
-                        </FormLabel>
-                        <FormControl>
-                          <PasswordInput
-                            {...field}
-                            autoComplete="current-password"
-                            placeholder="Password"
-                            style={{
-                              display: 'block',
-                              height: '48px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '4px',
-                              padding: '0 12px',
-                              fontSize: '14px',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none',
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  style={{
-                    marginTop: '32px',
-                    width: '100%',
-                    backgroundColor: 'hsl(var(--primary))',
-                    color: 'hsl(var(--primary-foreground))',
-                    padding: '13px 0',
-                    fontSize: '16px',
-                    fontWeight: '600',
-                    borderRadius: '6px',
-                    border: 'none',
-                    cursor: isLoading ? 'not-allowed' : 'pointer',
-                    opacity: isLoading ? 0.7 : 1,
-                  }}
-                >
-                  {isLoading ? "Logging in..." : "Log In"}
-                </button>
-
-                <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '14px' }}>
-                  <p style={{ color: 'hsl(var(--foreground))', marginBottom: '10px' }}>
-                    Don&apos;t have an account?{" "}
-                    <Link href="/register" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold', textDecoration: 'underline' }}>
-                      Register here
-                    </Link>
-                  </p>
-                  <p style={{ color: 'hsl(var(--foreground))' }}>
-                    <Link href="/forgot-password" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold', textDecoration: 'underline' }}>
-                      Forgot password?
-                    </Link>
-                  </p>
-                </div>
-              </Form>
-            </form>
-          </div>
-        </div>
-      </div>
-    </>
+              Sign Up
+            </Link>
+          </p>
+        </form>
+      </Form>
+    </DotMatrixAuthShell>
   );
 }

@@ -1,22 +1,71 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  FileText,
-  FlaskConical,
-  Handshake,
-} from "lucide-react";
-import { EngShell } from "@/components/engineering/eng-shell";
-import { RevealBlock } from "@/components/engineering/eng-motion";
-import { EditorialCard } from "@/components/engineering/editorial-card";
-import { FacultyCard } from "@/components/engineering/faculty-card";
-import { getDepartmentBySlug } from "@/data/aps-engineering";
+import { ArrowLeft, ArrowUpRight, FileText, FlaskConical, Handshake } from "lucide-react";
+import { ArcadeShell } from "@/components/engineering/arcade-shell";
+import { getDepartmentBySlug, type EngFacultyMember } from "@/data/aps-engineering";
 
-function LinkLedger({
+function getInitials(name: string): string {
+  const cleaned = name.replace(/\b(Dr|Prof|Mr|Mrs|Ms)\.?/gi, "").trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AF";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function ArcadeFacultyCard({ member }: { member: EngFacultyMember }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImage = Boolean(member.photoUrl) && !imgFailed;
+
+  return (
+    <article className="group flex flex-col rounded-[20px] bg-[#fafafa] border border-black/[0.06] overflow-hidden transition-[background-color,border-color] duration-200 hover:bg-[#f4f4f4] hover:border-black/[0.1]">
+      <div className="aspect-[4/5] w-full bg-[#f0f0f0] overflow-hidden flex items-center justify-center">
+        {showImage ? (
+          <img
+            src={member.photoUrl}
+            alt={member.name}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover object-top"
+          />
+        ) : (
+          <span className="text-3xl font-medium text-[#717171]">
+            {getInitials(member.name)}
+          </span>
+        )}
+      </div>
+
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+        <div>
+          <h3 className="text-[15px] sm:text-base font-medium tracking-[-0.015em] text-black leading-snug">
+            {member.name}
+          </h3>
+          {member.designation && (
+            <p className="mt-1 text-xs text-[#717171] leading-snug">
+              {member.designation}
+            </p>
+          )}
+        </div>
+
+        {member.profileUrl && (
+          <a
+            href={member.profileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-black hover:opacity-65 transition-opacity self-start pt-2 border-t border-black/[0.06] w-full"
+          >
+            <span>Profile PDF</span>
+            <ArrowUpRight className="h-3.5 w-3.5 ml-auto text-[#717171]" strokeWidth={1.6} />
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function LinkGrid({
   title,
   links,
   icon: Icon,
@@ -26,24 +75,26 @@ function LinkLedger({
   icon: React.ElementType;
 }) {
   return (
-    <div className="space-y-3.5">
-      <h3 className="text-sm font-mono text-[#6F6E6A] dark:text-[#A3A19B] flex items-center gap-2">
-        <Icon className="h-4 w-4 text-[#121212] dark:text-[#F5F3EE]" strokeWidth={1.5} />
+    <div className="space-y-4">
+      <h3 className="text-base font-medium text-black flex items-center gap-2">
+        <Icon className="h-4 w-4 text-[#484848]" strokeWidth={1.6} />
         <span>{title}</span>
       </h3>
-      <div className="border-t border-[#E6E3DD] dark:border-[#262522] divide-y divide-[#E6E3DD] dark:divide-[#262522]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {links.map((link) => (
           <a
             key={`${link.label}-${link.href}`}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between gap-4 py-3.5 text-sm text-[#121212] dark:text-[#F5F3EE] hover:opacity-70 transition-opacity"
+            className="group rounded-[18px] bg-[#fafafa] border border-black/[0.06] p-4 sm:p-5 flex items-start justify-between gap-3 transition-[background-color,border-color] duration-150 hover:bg-[#f4f4f4] hover:border-black/[0.1]"
           >
-            <span className="leading-snug">{link.label}</span>
+            <span className="text-sm font-medium text-black leading-snug">
+              {link.label}
+            </span>
             <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-[#6F6E6A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              strokeWidth={1.5}
+              className="h-4 w-4 shrink-0 mt-0.5 text-[#717171] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              strokeWidth={1.6}
             />
           </a>
         ))}
@@ -92,79 +143,76 @@ export default function DepartmentDetailPage() {
 
   if (!dept) {
     return (
-      <EngShell>
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 py-24 text-center space-y-5">
-          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#121212] dark:text-[#F5F3EE]">
-            Department not found.
+      <ArcadeShell>
+        <section className="max-w-xl mx-auto px-4 sm:px-6 py-28 text-center space-y-5">
+          <h1 className="text-3xl sm:text-4xl font-normal tracking-[-0.03em] text-black">
+            Department not found
           </h1>
-          <p className="text-sm sm:text-base text-[#6F6E6A] dark:text-[#A3A19B]">
+          <p className="text-sm sm:text-base text-[#717171]">
             The requested department page does not exist.
           </p>
           <Link
             href="/departments"
-            className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-[8px] bg-[#141414] dark:bg-[#F5F3EE] text-[#FBFAF7] dark:text-[#121212] text-sm font-medium"
+            className="inline-flex items-center justify-center h-11 px-6 rounded-[16px] bg-black text-white text-sm font-medium hover:opacity-80 transition-opacity"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-            Back to Departments
+            Back to departments
           </Link>
         </section>
-      </EngShell>
+      </ArcadeShell>
     );
   }
 
   return (
-    <EngShell>
-      {/* Editorial Header */}
-      <section className="border-b border-[#E6E3DD] dark:border-[#242320] bg-white dark:bg-[#141413]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12 sm:pb-16 space-y-8">
-          <Link
-            href="/departments"
-            className="inline-flex items-center gap-1.5 text-sm text-[#6F6E6A] dark:text-[#A3A19B] hover:text-[#121212] dark:hover:text-[#F5F3EE] transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-            All departments
-          </Link>
+    <ArcadeShell>
+      {/* Header Band */}
+      <section className="max-w-[1436px] mx-auto px-4 sm:px-7 lg:px-[46px] pt-10 sm:pt-16 pb-12 sm:pb-16 space-y-8 border-b border-[#f3f4f6]">
+        <Link
+          href="/departments"
+          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-[12px] bg-[#f4f4f4] text-sm font-medium text-[#484848] hover:bg-[#e7e7e7] hover:text-black transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
+          <span>All departments</span>
+        </Link>
 
-          <div className="space-y-4 max-w-4xl">
-            <p className="text-xs font-mono text-[#6F6E6A] dark:text-[#A3A19B] uppercase tracking-[0.16em]">
-              {dept.category}
+        <div className="space-y-4 max-w-4xl">
+          <h1 className="text-[34px] sm:text-[48px] lg:text-[56px] font-normal tracking-[-0.03em] leading-[1.06] text-black">
+            {dept.name}
+          </h1>
+          {dept.description && (
+            <p className="text-base sm:text-lg leading-relaxed text-[#717171] max-w-[68ch]">
+              {dept.description}
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-[-0.04em] leading-[1.03] text-[#121212] dark:text-[#F5F3EE]">
-              {dept.name}
-            </h1>
-            {dept.description && (
-              <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-[#5C5B57] dark:text-[#B5B2AB] max-w-[68ch]">
-                {dept.description}
-              </p>
-            )}
-          </div>
-
-          {dept.stats.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-7 border-t border-[#ECE9E2] dark:border-[#262522] max-w-2xl">
-              {dept.stats.map((stat) => (
-                <div key={stat.label}>
-                  <p className="font-display italic text-3xl sm:text-4xl text-[#121212] dark:text-[#F5F3EE] tabular-nums leading-none">
-                    {stat.value}
-                  </p>
-                  <p className="mt-1.5 text-xs sm:text-sm text-[#6F6E6A] dark:text-[#A3A19B]">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
-            </div>
           )}
         </div>
+
+        {dept.stats.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 max-w-2xl">
+            {dept.stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-[20px] bg-[#fafafa] border border-black/[0.06] p-5"
+              >
+                <p className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-black tabular-nums leading-none">
+                  {stat.value}
+                </p>
+                <p className="mt-2 text-xs sm:text-sm text-[#717171]">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Mobile / Tablet Jump Strip */}
+      {/* Mobile Jump Bar */}
       {sectionNav.length > 1 && (
-        <div className="lg:hidden sticky top-16 sm:top-[72px] z-40 border-b border-[#E6E3DD] dark:border-[#262522] bg-[#FBFAF7]/95 dark:bg-[#10100F]/95 backdrop-blur-sm">
-          <div className="px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-[#f3f4f6]">
+          <div className="px-4 sm:px-7 py-3 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {sectionNav.map((item) => (
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                className="text-xs font-medium text-[#5C5B57] dark:text-[#A3A19B] hover:text-[#121212] dark:hover:text-[#F5F3EE] whitespace-nowrap"
+                className="inline-flex items-center h-8 px-3 rounded-[10px] bg-[#f4f4f4] text-xs font-medium text-[#484848] whitespace-nowrap"
               >
                 {item.label}
               </a>
@@ -173,89 +221,81 @@ export default function DepartmentDetailPage() {
         </div>
       )}
 
-      {/* Split Layout: Sticky Left Index + Editorial Content Chapters */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      {/* Content */}
+      <div className="max-w-[1436px] mx-auto px-4 sm:px-7 lg:px-[46px] py-14 sm:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Sticky Desktop Chapter Sidebar */}
           {sectionNav.length > 1 && (
-            <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-28 space-y-5">
-              <p className="text-xs font-mono text-[#8B8A87]">On this page</p>
-              <nav aria-label="Department sections" className="space-y-1 border-l border-[#E6E3DD] dark:border-[#262522]">
-                {sectionNav.map((item, idx) => (
+            <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-10 space-y-2">
+              <p className="text-xs font-medium text-[#717171] px-3 pb-1">
+                On this page
+              </p>
+              <nav aria-label="Department sections" className="space-y-1">
+                {sectionNav.map((item) => (
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className="flex items-center gap-2.5 pl-4 py-2 text-sm text-[#5C5B57] dark:text-[#A3A19B] hover:text-[#121212] dark:hover:text-[#F5F3EE] transition-colors"
+                    className="block px-3 py-2 rounded-[12px] text-sm text-[#484848] hover:bg-[#f4f4f4] hover:text-black transition-colors"
                   >
-                    <span className="font-mono text-[10px] text-[#8B8A87]">
-                      0{idx + 1}
-                    </span>
-                    <span>{item.label}</span>
+                    {item.label}
                   </a>
                 ))}
               </nav>
             </aside>
           )}
 
-          {/* Content Chapters */}
           <div
             className={`${
               sectionNav.length > 1 ? "lg:col-span-9" : "lg:col-span-12"
             } space-y-16 sm:space-y-20`}
           >
-            {/* Vision & Mission */}
             {(dept.vision || (dept.mission && dept.mission.length > 0)) && (
-              <RevealBlock id="vision" className="scroll-mt-28 space-y-8">
+              <section id="vision" className="scroll-mt-20 space-y-8">
                 {dept.vision && (
-                  <div className="space-y-3">
-                    <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+                  <div className="rounded-[24px] bg-[#fafafa] border border-black/[0.06] p-6 sm:p-10 space-y-3">
+                    <h2 className="text-2xl sm:text-[28px] font-normal tracking-[-0.02em] text-black">
                       Vision
                     </h2>
-                    <blockquote className="font-display italic text-xl sm:text-2xl leading-relaxed text-[#121212] dark:text-[#F5F3EE] border-l-2 border-[#141414] dark:border-[#F5F3EE] pl-6">
+                    <p className="text-lg sm:text-xl leading-relaxed text-[#484848] max-w-[58ch]">
                       {dept.vision}
-                    </blockquote>
+                    </p>
                   </div>
                 )}
 
                 {dept.mission && dept.mission.length > 0 && (
-                  <div className="space-y-4">
-                    <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+                  <div className="space-y-5">
+                    <h2 className="text-2xl sm:text-[28px] font-normal tracking-[-0.02em] text-black">
                       Mission
                     </h2>
-                    <ul className="divide-y divide-[#ECE9E2] dark:divide-[#262522] border-y border-[#ECE9E2] dark:border-[#262522]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {dept.mission.map((item, idx) => (
-                        <li
+                        <div
                           key={idx}
-                          className="py-4 flex items-start gap-4 text-sm sm:text-base leading-relaxed text-[#4A4945] dark:text-[#B5B2AB]"
+                          className="rounded-[20px] bg-[#fafafa] border border-black/[0.06] p-5 sm:p-6 text-sm sm:text-[15px] leading-relaxed text-[#484848] space-y-2"
                         >
-                          <span className="font-display italic text-xl text-[#8B8A87] shrink-0 leading-none mt-0.5">
+                          <span className="inline-flex h-6 px-2 items-center rounded-[8px] bg-white border border-black/[0.06] text-xs font-medium text-black tabular-nums">
                             {String(idx + 1).padStart(2, "0")}
                           </span>
-                          <span>{item}</span>
-                        </li>
+                          <p>{item}</p>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 )}
-              </RevealBlock>
+              </section>
             )}
 
-            {/* PEOs & PSOs */}
             {((dept.peos && dept.peos.length > 0) || (dept.psos && dept.psos.length > 0)) && (
-              <RevealBlock
-                id="outcomes"
-                className="scroll-mt-28 grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-[#E6E3DD] dark:border-[#262522] pt-14"
-              >
+              <section id="outcomes" className="scroll-mt-20 grid grid-cols-1 md:grid-cols-2 gap-6">
                 {dept.peos && dept.peos.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+                    <h2 className="text-2xl sm:text-[28px] font-normal tracking-[-0.02em] text-black">
                       Program Educational Objectives
                     </h2>
-                    <ul className="space-y-3 text-sm leading-relaxed text-[#5C5B57] dark:text-[#B5B2AB]">
+                    <ul className="space-y-3 text-sm leading-relaxed text-[#484848]">
                       {dept.peos.map((item, idx) => (
                         <li
                           key={idx}
-                          className="p-4 rounded-[10px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614]"
+                          className="rounded-[18px] bg-[#fafafa] border border-black/[0.06] p-5"
                         >
                           {item}
                         </li>
@@ -265,14 +305,14 @@ export default function DepartmentDetailPage() {
                 )}
                 {dept.psos && dept.psos.length > 0 && (
                   <div className="space-y-4">
-                    <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+                    <h2 className="text-2xl sm:text-[28px] font-normal tracking-[-0.02em] text-black">
                       Program Specific Outcomes
                     </h2>
-                    <ul className="space-y-3 text-sm leading-relaxed text-[#5C5B57] dark:text-[#B5B2AB]">
+                    <ul className="space-y-3 text-sm leading-relaxed text-[#484848]">
                       {dept.psos.map((item, idx) => (
                         <li
                           key={idx}
-                          className="p-4 rounded-[10px] border border-[#E6E3DD] dark:border-[#2A2926] bg-white dark:bg-[#161614]"
+                          className="rounded-[18px] bg-[#fafafa] border border-black/[0.06] p-5"
                         >
                           {item}
                         </li>
@@ -280,126 +320,104 @@ export default function DepartmentDetailPage() {
                     </ul>
                   </div>
                 )}
-              </RevealBlock>
+              </section>
             )}
 
-            {/* Faculty */}
             {dept.faculty.length > 0 && (
-              <RevealBlock
-                id="faculty"
-                className="scroll-mt-28 space-y-6 border-t border-[#E6E3DD] dark:border-[#262522] pt-14"
-              >
+              <section id="faculty" className="scroll-mt-20 space-y-6">
                 <div className="space-y-1.5">
-                  <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+                  <h2 className="text-2xl sm:text-[32px] font-normal tracking-[-0.02em] text-black">
                     Faculty
                   </h2>
                   {dept.facultyNote && (
-                    <p className="text-sm text-[#6F6E6A] dark:text-[#A3A19B]">
-                      {dept.facultyNote}
-                    </p>
+                    <p className="text-sm text-[#717171]">{dept.facultyNote}</p>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
                   {dept.faculty.map((member) => (
-                    <FacultyCard key={member.name} member={member} />
+                    <ArcadeFacultyCard key={member.name} member={member} />
                   ))}
                 </div>
-              </RevealBlock>
+              </section>
             )}
 
-            {/* Laboratories & Facilities */}
             {((dept.laboratories && dept.laboratories.length > 0) || dept.facilitiesText) && (
-              <RevealBlock
-                id="labs"
-                className="scroll-mt-28 space-y-5 border-t border-[#E6E3DD] dark:border-[#262522] pt-14"
-              >
-                <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE] flex items-center gap-3">
-                  <FlaskConical className="h-6 w-6" strokeWidth={1.5} />
+              <section id="labs" className="scroll-mt-20 space-y-5">
+                <h2 className="text-2xl sm:text-[32px] font-normal tracking-[-0.02em] text-black flex items-center gap-3">
+                  <FlaskConical className="h-6 w-6 text-black" strokeWidth={1.6} />
                   <span>Laboratories &amp; Facilities</span>
                 </h2>
 
                 {dept.facilitiesText && (
-                  <p className="text-sm sm:text-base leading-relaxed text-[#5C5B57] dark:text-[#B5B2AB] max-w-[70ch]">
+                  <p className="text-sm sm:text-base leading-relaxed text-[#717171] max-w-[70ch]">
                     {dept.facilitiesText}
                   </p>
                 )}
 
                 {dept.laboratories && dept.laboratories.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {dept.laboratories.map((lab, idx) => (
-                      <EditorialCard key={lab} lift={-3} className="rounded-[12px]">
-                        <div className="flex items-baseline gap-3.5 p-4 sm:p-5">
-                          <span className="font-display italic text-xl text-[#8B8A87] shrink-0 transition-colors group-hover:text-[#121212] dark:group-hover:text-[#F5F3EE]">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <span className="text-sm font-medium text-[#121212] dark:text-[#F5F3EE]">
-                            {lab}
-                          </span>
-                        </div>
-                      </EditorialCard>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {dept.laboratories.map((lab) => (
+                      <div
+                        key={lab}
+                        className="rounded-[18px] bg-[#fafafa] border border-black/[0.06] p-4 sm:p-5 text-sm font-medium text-black"
+                      >
+                        {lab}
+                      </div>
                     ))}
                   </div>
                 )}
-              </RevealBlock>
+              </section>
             )}
 
-            {/* Curriculum, Materials & MOUs */}
             {sectionNav.some((s) => s.id === "curriculum") && (
-              <RevealBlock
-                id="curriculum"
-                className="scroll-mt-28 space-y-10 border-t border-[#E6E3DD] dark:border-[#262522] pt-14"
-              >
-                <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+              <section id="curriculum" className="scroll-mt-20 space-y-10">
+                <h2 className="text-2xl sm:text-[32px] font-normal tracking-[-0.02em] text-black">
                   Curriculum, Materials &amp; MOUs
                 </h2>
 
                 {dept.schemeAndSyllabus && dept.schemeAndSyllabus.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="Scheme & Syllabus"
                     links={dept.schemeAndSyllabus}
                     icon={FileText}
                   />
                 )}
                 {dept.courseMaterials && dept.courseMaterials.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="Course Materials"
                     links={dept.courseMaterials}
                     icon={FileText}
                   />
                 )}
                 {dept.questionPapers && dept.questionPapers.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="Previous Year Question Papers"
                     links={dept.questionPapers}
                     icon={FileText}
                   />
                 )}
                 {dept.mous && dept.mous.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="MOUs & Memberships"
                     links={dept.mous}
                     icon={Handshake}
                   />
                 )}
                 {dept.activitiesLinks && dept.activitiesLinks.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="Departmental Events & Activities"
                     links={dept.activitiesLinks}
                     icon={FileText}
                   />
                 )}
-              </RevealBlock>
+              </section>
             )}
 
-            {/* Research, Projects & Grants */}
             {((dept.researchText && dept.researchText.length > 0) ||
               (dept.researchLinks && dept.researchLinks.length > 0)) && (
-              <RevealBlock
-                id="research"
-                className="scroll-mt-28 space-y-6 border-t border-[#E6E3DD] dark:border-[#262522] pt-14"
-              >
-                <h2 className="font-display text-3xl sm:text-4xl font-medium tracking-[-0.03em] text-[#121212] dark:text-[#F5F3EE]">
+              <section id="research" className="scroll-mt-20 space-y-6">
+                <h2 className="text-2xl sm:text-[32px] font-normal tracking-[-0.02em] text-black">
                   Research, Projects &amp; Publications
                 </h2>
 
@@ -408,7 +426,7 @@ export default function DepartmentDetailPage() {
                     {dept.researchText.map((paragraph, idx) => (
                       <p
                         key={idx}
-                        className="text-sm sm:text-base leading-relaxed text-[#5C5B57] dark:text-[#B5B2AB]"
+                        className="text-sm sm:text-base leading-relaxed text-[#484848]"
                       >
                         {paragraph}
                       </p>
@@ -417,17 +435,17 @@ export default function DepartmentDetailPage() {
                 )}
 
                 {dept.researchLinks && dept.researchLinks.length > 0 && (
-                  <LinkLedger
+                  <LinkGrid
                     title="Publications & Documents"
                     links={dept.researchLinks}
                     icon={FileText}
                   />
                 )}
-              </RevealBlock>
+              </section>
             )}
           </div>
         </div>
       </div>
-    </EngShell>
+    </ArcadeShell>
   );
 }

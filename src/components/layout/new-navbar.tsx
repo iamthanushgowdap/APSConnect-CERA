@@ -49,7 +49,7 @@ export function NewNavbar() {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [notificationsDisabled, setNotificationsDisabled] = useState(false);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
-  const [collegeLogoUrl, setCollegeLogoUrl] = useState<string | undefined>(undefined);
+  const [collegeLogoUrl, setCollegeLogoUrl] = useState<string>('/college_logo.png');
   const [collegeName, setCollegeName] = useState<string>('APSConnect');
 
   const calculateUnreadNotifications = useCallback(async () => {
@@ -264,13 +264,20 @@ export function NewNavbar() {
       <div className="flex h-14 sm:h-16 w-full items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
           <div className="flex items-center space-x-3 shrink-0 min-w-0">
             <Link href={getDashboardLink()} className="flex items-center space-x-2.5 min-w-0" aria-label="Go to APSConnect Homepage">
-              {collegeLogoUrl && (
-                <img
-                  src={collegeLogoUrl}
-                  alt="College Logo"
-                  className="h-8 sm:h-10 w-auto max-w-[90px] sm:max-w-[120px] object-contain shrink-0"
-                />
-              )}
+              <img
+                src={collegeLogoUrl || '/college_logo.png'}
+                alt="College Logo"
+                onError={() => {
+                  if (collegeLogoUrl !== '/college_logo.png') {
+                    setCollegeLogoUrl('/college_logo.png');
+                  }
+                }}
+                className={`h-8 sm:h-9 w-auto max-w-[90px] sm:max-w-[120px] object-contain shrink-0 ${
+                  (collegeLogoUrl || '/college_logo.png') === '/college_logo.png'
+                    ? 'brightness-0 dark:invert'
+                    : ''
+                }`}
+              />
               <span className="font-bold text-base sm:text-lg text-foreground dark:text-white truncate">
                 {collegeName || 'APSConnect'}
               </span>

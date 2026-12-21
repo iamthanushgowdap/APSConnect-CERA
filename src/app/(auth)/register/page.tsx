@@ -1,4 +1,3 @@
-
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +7,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -18,83 +16,100 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { PasswordInput } from '@/components/ui/password-input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { createUserProfile, checkExistingUser, getBranches } from '@/lib/supabase-utils';
-import { supabase } from '@/lib/supabase';
+import { PasswordInput } from "@/components/ui/password-input";
+import { createUserProfile, checkExistingUser, getBranches } from "@/lib/supabase-utils";
+import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from '@/components/auth-provider';
-import type { Branch } from "@/types";
-import type { UserRole } from "@/types";
-import type { Semester } from "@/types";
+import { useAuth } from "@/components/auth-provider";
+import type { Branch, UserRole, Semester } from "@/types";
 import { defaultBranches, semesters } from "@/types";
-import { ShootingStars } from "@/components/ui/shooting-stars";
-
-const SITE_SETTINGS_STORAGE_KEY = 'apsconnect_site_settings_v1';
-
-interface SiteSettings {
-  enablestudentregistration?: boolean;
-}
+import { DotMatrixAuthShell } from "@/components/ui/modern-login-signup";
 
 const usnSuffixRegex = /^[0-9]{2}[A-Za-z]{2}[0-9]{3}$/;
-const BRANCH_STORAGE_KEY = 'apsconnect_managed_branches';
 
-const registerSchema = z.object({
-  displayName: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
-  confirmPassword: z.string(),
-  usnSuffix: z.string()
-    .length(7, { message: "USN Suffix must be 7 characters (e.g., 23CS001)." })
-    .regex(usnSuffixRegex, { message: "Format: YYBBBNNN (e.g., 23CS001 where YY is year, BB branch, NNN roll no)." })
-    .transform(val => {
-      return val.substring(0, 2) + val.substring(2, 4).toUpperCase() + val.substring(4, 7);
-    }),
-  branch: z.string({ required_error: "Please select your branch." }),
-  semester: z.string({ required_error: "Please select your semester." }),
-  pronouns: z.string().max(50, { message: "Pronouns cannot exceed 50 characters." }).optional().or(z.literal('')),
-}).refine(data => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+const registerSchema = z
+  .object({
+    displayName: z
+      .string()
+      .min(2, { message: "Name must be at least 2 characters." }),
+    email: z.string().email({ message: "Invalid email address." }),
+    password: z
+      .string()
+      .min(6, { message: "Password must be at least 6 characters." }),
+    confirmPassword: z.string(),
+    usnSuffix: z
+      .string()
+      .length(7, { message: "USN Suffix must be 7 characters (e.g., 23CS001)." })
+      .regex(usnSuffixRegex, {
+        message:
+          "Format: YYBBBNNN (e.g., 23CS001 where YY is year, BB branch, NNN roll no).",
+      })
+      .transform(
+        (val) =>
+          val.substring(0, 2) +
+          val.substring(2, 4).toUpperCase() +
+          val.substring(4, 7)
+      ),
+    branch: z.string().min(1, { message: "Please select your branch." }),
+    semester: z.string().min(1, { message: "Please select your semester." }),
+    pronouns: z
+      .string()
+      .max(50, { message: "Pronouns cannot exceed 50 characters." })
+      .optional()
+      .or(z.literal("")),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
+  });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
+
+const INPUT_CLS =
+  "h-11 w-full rounded-lg border border-black/15 dark:border-[#333] bg-white dark:bg-black px-3.5 text-sm text-black dark:text-white placeholder:text-[#8a8a8a] dark:placeholder:text-[#666] focus-visible:ring-1 focus-visible:ring-black/30 dark:focus-visible:ring-[#666] focus-visible:border-black/40 dark:focus-visible:border-[#666]";
+
+const SELECT_CLS =
+  "h-11 w-full rounded-lg border border-black/15 dark:border-[#333] bg-white dark:bg-black px-3 text-sm text-black dark:text-white outline-none focus:ring-1 focus:ring-black/30 dark:focus:ring-[#666] focus:border-black/40 dark:focus:border-[#666]";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { updateUserContext } = useAuth();
+  const { updateUserContext, user, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [availableBranches, setAvailableBranches] = useState<Branch[]>(defaultBranches);
-  const [studentRegistrationEnabled, setStudentRegistrationEnabled] = useState(true);
+  const [availableBranches, setAvailableBranches] =
+    useState<Branch[]>(defaultBranches);
+  const [studentRegistrationEnabled, setStudentRegistrationEnabled] =
+    useState(true);
+
+  // Redirect already logged-in users directly to their dashboard
+  useEffect(() => {
+    if (!authLoading && user) {
+      const targetRoute =
+        user.role === "admin"
+          ? "/admin"
+          : user.role === "faculty"
+            ? "/faculty"
+            : user.role === "alumni"
+              ? "/alumni"
+              : "/student";
+      window.location.replace(targetRoute);
+    }
+  }, [authLoading, user]);
 
   useEffect(() => {
-    const loadStudentRegistrationSetting = async () => {
-      // EMERGENCY BYPASS: Temporarily disable site settings loading to fix login crashes
-      console.log('🔄 Registration setting loading bypassed for emergency fix');
-      setStudentRegistrationEnabled(true); // Always allow registration for now
-    };
+    setStudentRegistrationEnabled(true);
 
     const fetchBranches = async () => {
       try {
-        console.log('📡 Calling getBranches()...');
         const branchList = await getBranches();
-        console.log('✅ Branches fetched:', branchList);
-        setAvailableBranches(branchList);
-      } catch (error) {
-        console.error('❌ Error fetching branches:', error);
-        console.log('🔄 Falling back to default branches');
+        if (branchList && branchList.length > 0) {
+          setAvailableBranches(branchList);
+        }
+      } catch {
         setAvailableBranches(defaultBranches);
       }
     };
 
-    loadStudentRegistrationSetting();
     fetchBranches();
   }, []);
 
@@ -109,7 +124,7 @@ export default function RegisterPage() {
       branch: "",
       semester: "",
       pronouns: "",
-    }
+    },
   });
 
   async function onSubmit(data: RegisterFormValues) {
@@ -122,7 +137,8 @@ export default function RegisterPage() {
       if (existingUsers && existingUsers.length > 0) {
         toast({
           title: "Registration Failed",
-          description: "This USN is already registered. Please contact your faculty.",
+          description:
+            "This USN is already registered. Please contact your faculty.",
           variant: "destructive",
           duration: 5000,
         });
@@ -130,7 +146,6 @@ export default function RegisterPage() {
         return;
       }
 
-      // Map semester string to year number
       const semesterToYear: Record<string, number> = {
         "1st Sem": 1,
         "2nd Sem": 2,
@@ -143,19 +158,18 @@ export default function RegisterPage() {
       };
       const yearOfStudy = semesterToYear[data.semester] || 1;
 
-      // Create Supabase auth user first
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: data.email.toLowerCase(),
         password: data.password,
         options: {
           data: {
             displayName: data.displayName,
-            role: 'pending',
+            role: "pending",
             usn: fullUsn,
             branch: data.branch,
             semester: data.semester,
-          }
-        }
+          },
+        },
       });
 
       if (authError) {
@@ -163,14 +177,13 @@ export default function RegisterPage() {
       }
 
       if (!authData.user) {
-        throw new Error('Failed to create authentication account');
+        throw new Error("Failed to create authentication account");
       }
 
-      // Create user profile in Supabase with the auth user ID
       const userProfileData = {
         email: data.email.toLowerCase(),
         full_name: data.displayName,
-        role: 'pending' as UserRole,
+        role: "pending" as UserRole,
         usn: fullUsn,
         student_id: fullUsn,
         department: data.branch,
@@ -186,42 +199,42 @@ export default function RegisterPage() {
         id: authData.user.id,
       });
 
-      // Store in localStorage for immediate access
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(`apsconnect_user_${authData.user.id}`, JSON.stringify({
-          ...userProfileData,
-          id: authData.user.id,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }));
+      if (typeof window !== "undefined") {
+        localStorage.setItem(
+          `apsconnect_user_${authData.user.id}`,
+          JSON.stringify({
+            ...userProfileData,
+            id: authData.user.id,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+        );
       }
 
-      // Update auth context immediately with the new user data
-      const newUserData = {
+      updateUserContext({
         uid: authData.user.id,
         email: data.email.toLowerCase(),
         displayName: data.displayName,
-        role: 'pending' as UserRole,
+        role: "pending" as UserRole,
         usn: fullUsn,
         branch: data.branch,
         semester: data.semester as Semester,
         rejectionReason: undefined,
         is_approved: false,
-      };
-
-      updateUserContext(newUserData);
+      });
 
       toast({
         title: "Registration Submitted",
-        description: "Your registration is pending admin/faculty approval. You will be notified once approved.",
+        description:
+          "Your registration is pending admin/faculty approval. You will be notified once approved.",
         duration: 3000,
       });
       router.push("/dashboard");
     } catch (error: any) {
-      console.error('Registration error:', error);
       toast({
         title: "Registration Failed",
-        description: error.message || "An unexpected error occurred. Please try again.",
+        description:
+          error?.message || "An unexpected error occurred. Please try again.",
         variant: "destructive",
         duration: 3000,
       });
@@ -231,528 +244,291 @@ export default function RegisterPage() {
   }
 
   return (
-    <>
-      <ShootingStars />
-      <div className="container mx-auto px-4 py-8 pt-24 pb-48 min-h-screen" style={{ backgroundColor: 'hsl(var(--background))', fontFamily: "'Poppins', sans-serif" }}>
-      <div className="flex justify-center">
-        <div className="background relative" style={{
-          width: '400px',
-          height: '600px',
-          margin: '0 auto'
-        }}>
-          {/* Background Shapes */}
-          <div className="shape" style={{
-            height: '120px',
-            width: '120px',
-            position: 'absolute',
-            borderRadius: '50%',
-            background: 'linear-gradient(#1845ad, #23a2f6)',
-            left: '-40px',
-            top: '-40px'
-          }}></div>
-          <div className="shape" style={{
-            height: '120px',
-            width: '120px',
-            position: 'absolute',
-            borderRadius: '50%',
-            background: 'linear-gradient(to right, #ff512f, #f09819)',
-            right: '-20px',
-            bottom: '-40px'
-          }}></div>
-          {studentRegistrationEnabled ? (
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              style={{
-                height: '600px',
-                width: '400px',
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                position: 'relative',
-                borderRadius: '10px',
-                backdropFilter: 'blur(15px)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-                padding: '40px 30px',
-                color: 'hsl(var(--foreground))',
-                fontFamily: "'Poppins', sans-serif",
-                zIndex: 10,
-                overflowY: 'auto'
-              }}
-            >
-              <h3 style={{
-                fontSize: '28px',
-                fontWeight: '500',
-                lineHeight: '36px',
-                textAlign: 'center',
-                marginBottom: '30px'
-              }}>
-                Create Account
-              </h3>
+    <DotMatrixAuthShell
+      title={studentRegistrationEnabled ? "Create Student Account" : "Registration Disabled"}
+      subtitle={
+        studentRegistrationEnabled
+          ? "Register with your APS College USN and email."
+          : "Student registration is currently disabled by the administrator."
+      }
+      cardClassName="max-w-[480px]"
+      footer={
+        <span>
+          APS College of Engineering &middot;{" "}
+          <Link
+            href="/"
+            className="text-black/70 dark:text-[#a3a3a3] underline underline-offset-2 hover:text-black dark:hover:text-white"
+          >
+            Back to campus site
+          </Link>
+        </span>
+      }
+    >
+      {studentRegistrationEnabled ? (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+            <FormField
+              control={form.control}
+              name="displayName"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                    Full Name
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="Your full name"
+                      className={INPUT_CLS}
+                      suppressHydrationWarning
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs text-[#f87171]" />
+                </FormItem>
+              )}
+            />
 
-              <Form {...form}>
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="displayName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Full Name
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="Thanush Gowda P"
-                            style={{
-                              display: 'block',
-                              height: '45px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '3px',
-                              padding: '0 10px',
-                              fontSize: '14px',
-                              fontWeight: '300',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none'
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                    Email
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      className={INPUT_CLS}
+                      suppressHydrationWarning
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs text-[#f87171]" />
+                </FormItem>
+              )}
+            />
 
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Email
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type="email"
-                            placeholder="you@example.com"
-                            style={{
-                              display: 'block',
-                              height: '45px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '3px',
-                              padding: '0 10px',
-                              fontSize: '14px',
-                              fontWeight: '300',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none'
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="usnSuffix"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          University Seat Number (USN)
-                        </FormLabel>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{
-                            fontSize: '14px',
-                            fontWeight: '500',
-                            padding: '10px',
-                            border: '1px solid rgba(255,255,255,0.3)',
-                            borderRadius: '3px',
-                            backgroundColor: 'rgba(255,255,255,0.1)',
-                            color: 'hsl(var(--foreground))'
-                          }}>1AP</span>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="e.g., 23CS001"
-                              maxLength={7}
-                              onInput={(e) => {
-                                const inputVal = e.currentTarget.value;
-                                if (inputVal.length >= 2 && inputVal.length <=4) {
-                                  const yearPart = inputVal.substring(0,2);
-                                  const branchPart = inputVal.substring(2,4);
-                                  const rollPart = inputVal.substring(4);
-                                  e.currentTarget.value = yearPart + branchPart.toUpperCase() + rollPart;
-                                } else if (inputVal.length > 4) {
-                                  const yearPart = inputVal.substring(0,2);
-                                  const branchPart = inputVal.substring(2,4).toUpperCase();
-                                  const rollPart = inputVal.substring(4);
-                                  e.currentTarget.value = yearPart + branchPart + rollPart;
-                                }
-                                field.onChange(e);
-                              }}
-                              style={{
-                                display: 'block',
-                                height: '45px',
-                                width: '100%',
-                                backgroundColor: 'rgba(255,255,255,0.1)',
-                                borderRadius: '3px',
-                                padding: '0 10px',
-                                fontSize: '14px',
-                                fontWeight: '300',
-                                color: 'hsl(var(--foreground))',
-                                border: '1px solid rgba(255,255,255,0.3)',
-                                outline: 'none'
-                              }}
-                              suppressHydrationWarning
-                            />
-                          </FormControl>
-                        </div>
-                        <div style={{ fontSize: '12px', color: 'hsl(var(--muted-foreground))', marginTop: '4px' }}>
-                          e.g., 23CS001
-                        </div>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-                  <FormField
-                    control={form.control}
-                    name="branch"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Branch
-                        </FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
-                          <FormControl>
-                            <select
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(e.target.value)}
-                              style={{
-                                display: 'block',
-                                height: '45px',
-                                width: '100%',
-                                backgroundColor: 'rgba(255,255,255,0.1)',
-                                borderRadius: '3px',
-                                padding: '0 10px',
-                                fontSize: '14px',
-                                fontWeight: '300',
-                                color: 'hsl(var(--foreground))',
-                                border: '1px solid rgba(255,255,255,0.3)',
-                                outline: 'none'
-                              }}
-                            >
-                              <option value="" disabled style={{ backgroundColor: 'hsl(var(--background))', color: 'hsl(var(--muted-foreground))' }}>
-                                Select Branch
-                              </option>
-                              {availableBranches.length > 0 ? (
-                                availableBranches.map((branchName) => (
-                                  <option key={branchName} value={branchName} style={{ backgroundColor: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}>
-                                    {branchName}
-                                  </option>
-                                ))
-                              ) : (
-                                <option value="disabled" disabled style={{ backgroundColor: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}>
-                                  No branches configured by admin.
-                                </option>
-                              )}
-                            </select>
-                          </FormControl>
-                        </Select>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="semester"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Semester
-                        </FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value || ""}>
-                          <FormControl>
-                            <select
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(e.target.value)}
-                              style={{
-                                display: 'block',
-                                height: '45px',
-                                width: '100%',
-                                backgroundColor: 'rgba(255,255,255,0.1)',
-                                borderRadius: '3px',
-                                padding: '0 10px',
-                                fontSize: '14px',
-                                fontWeight: '300',
-                                color: 'hsl(var(--foreground))',
-                                border: '1px solid rgba(255,255,255,0.3)',
-                                outline: 'none'
-                              }}
-                            >
-                              <option value="" disabled style={{ backgroundColor: 'hsl(var(--background))', color: 'hsl(var(--muted-foreground))' }}>
-                                Select Semester
-                              </option>
-                              {semesters.map((sem) => (
-                                <option key={sem} value={sem} style={{ backgroundColor: 'hsl(var(--background))', color: 'hsl(var(--foreground))' }}>
-                                  {sem}
-                                </option>
-                              ))}
-                            </select>
-                          </FormControl>
-                        </Select>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="pronouns"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Pronouns (Optional)
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="e.g., she/her, he/him, they/them"
-                            style={{
-                              display: 'block',
-                              height: '45px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '3px',
-                              padding: '0 10px',
-                              fontSize: '14px',
-                              fontWeight: '300',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none'
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Password
-                        </FormLabel>
-                        <FormControl>
-                          <PasswordInput
-                            {...field}
-                            placeholder="••••••••"
-                            style={{
-                              display: 'block',
-                              height: '45px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '3px',
-                              padding: '0 10px',
-                              fontSize: '14px',
-                              fontWeight: '300',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none'
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <FormField
-                    control={form.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel style={{
-                          display: 'block',
-                          fontSize: '14px',
-                          fontWeight: '500',
-                          color: 'hsl(var(--foreground))',
-                          marginBottom: '8px'
-                        }}>
-                          Confirm Password
-                        </FormLabel>
-                        <FormControl>
-                          <PasswordInput
-                            {...field}
-                            placeholder="••••••••"
-                            style={{
-                              display: 'block',
-                              height: '45px',
-                              width: '100%',
-                              backgroundColor: 'rgba(255,255,255,0.1)',
-                              borderRadius: '3px',
-                              padding: '0 10px',
-                              fontSize: '14px',
-                              fontWeight: '300',
-                              color: 'hsl(var(--foreground))',
-                              border: '1px solid rgba(255,255,255,0.3)',
-                              outline: 'none'
-                            }}
-                            suppressHydrationWarning
-                          />
-                        </FormControl>
-                        <FormMessage style={{ color: '#ff6b6b', fontSize: '12px', marginTop: '4px' }} />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  style={{
-                    marginTop: '30px',
-                    width: '100%',
-                    backgroundColor: 'hsl(var(--primary))',
-                    color: 'hsl(var(--primary-foreground))',
-                    padding: '15px 0',
-                    fontSize: '16px',
-                    fontWeight: '600',
-                    borderRadius: '5px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    opacity: isLoading ? 0.7 : 1
-                  }}
-                >
-                  {isLoading ? "Registering..." : "Register"}
-                </button>
-
-                <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '14px' }}>
-                  <p style={{ color: 'hsl(var(--foreground))', marginBottom: '10px' }}>
-                    Already have an account?{" "}
-                    <Link href="/login" style={{ color: 'hsl(var(--foreground))', fontWeight: 'bold', textDecoration: 'underline' }}>
-                      Login here
-                    </Link>
+            <FormField
+              control={form.control}
+              name="usnSuffix"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                    University Seat Number (USN)
+                  </FormLabel>
+                  <div className="flex items-center gap-2">
+                    <span className="h-11 px-3.5 rounded-lg border border-black/15 dark:border-[#333] bg-[#f4f4f4] dark:bg-[#1a1a1a] text-sm font-mono font-medium text-black dark:text-[#e5e5e5] grid place-items-center shrink-0">
+                      1AP
+                    </span>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="23CS001"
+                        maxLength={7}
+                        onInput={(e) => {
+                          const inputVal = e.currentTarget.value;
+                          if (inputVal.length >= 2) {
+                            const yearPart = inputVal.substring(0, 2);
+                            const branchPart = inputVal
+                              .substring(2, 4)
+                              .toUpperCase();
+                            const rollPart = inputVal.substring(4);
+                            e.currentTarget.value =
+                              yearPart + branchPart + rollPart;
+                          }
+                          field.onChange(e);
+                        }}
+                        className={`${INPUT_CLS} font-mono tracking-wide`}
+                        suppressHydrationWarning
+                      />
+                    </FormControl>
+                  </div>
+                  <p className="text-[11px] text-[#737373]">
+                    Format: YYBBBNNN (e.g., 23CS001)
                   </p>
-                </div>
-              </Form>
-            </form>
-          ) : (
-            <div
-              style={{
-                height: '300px',
-                width: '400px',
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                position: 'relative',
-                borderRadius: '10px',
-                backdropFilter: 'blur(15px)',
-                border: '1px solid rgba(255,255,255,0.2)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-                padding: '40px 30px',
-                color: 'hsl(var(--foreground))',
-                fontFamily: "'Poppins', sans-serif",
-                zIndex: 10,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                textAlign: 'center'
-              }}
-            >
-              <h3 style={{
-                fontSize: '24px',
-                fontWeight: '500',
-                lineHeight: '32px',
-                marginBottom: '20px',
-                color: 'hsl(var(--muted-foreground))'
-              }}>
-                Registration Disabled
-              </h3>
-              <p style={{
-                fontSize: '16px',
-                lineHeight: '24px',
-                marginBottom: '30px',
-                color: 'hsl(var(--muted-foreground))'
-              }}>
-                Student registration is currently disabled by the administrator. Please contact your faculty or try again later.
-              </p>
-              <Link href="/login" style={{
-                color: 'hsl(var(--primary))',
-                fontWeight: 'bold',
-                textDecoration: 'underline',
-                fontSize: '16px'
-              }}>
-                Go to Login
-              </Link>
+                  <FormMessage className="text-xs text-[#f87171]" />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="branch"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                      Branch
+                    </FormLabel>
+                    <FormControl>
+                      <select
+                        value={field.value || ""}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        className={SELECT_CLS}
+                      >
+                        <option value="" disabled className="bg-white dark:bg-[#121212] text-[#737373]">
+                          Select Branch
+                        </option>
+                        {availableBranches.length > 0 ? (
+                          availableBranches.map((branchName) => (
+                            <option
+                              key={branchName}
+                              value={branchName}
+                              className="bg-white dark:bg-[#121212] text-black dark:text-white"
+                            >
+                              {branchName}
+                            </option>
+                          ))
+                        ) : (
+                          <option value="" disabled className="bg-white dark:bg-[#121212] text-[#737373]">
+                            No branches configured
+                          </option>
+                        )}
+                      </select>
+                    </FormControl>
+                    <FormMessage className="text-xs text-[#f87171]" />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="semester"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                      Semester
+                    </FormLabel>
+                    <FormControl>
+                      <select
+                        value={field.value || ""}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        className={SELECT_CLS}
+                      >
+                        <option value="" disabled className="bg-white dark:bg-[#121212] text-[#737373]">
+                          Select Semester
+                        </option>
+                        {semesters.map((sem) => (
+                          <option
+                            key={sem}
+                            value={sem}
+                            className="bg-white dark:bg-[#121212] text-black dark:text-white"
+                          >
+                            {sem}
+                          </option>
+                        ))}
+                      </select>
+                    </FormControl>
+                    <FormMessage className="text-xs text-[#f87171]" />
+                  </FormItem>
+                )}
+              />
             </div>
-          )}
+
+            <FormField
+              control={form.control}
+              name="pronouns"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                    Pronouns (Optional)
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="she/her, he/him, they/them"
+                      className={INPUT_CLS}
+                      suppressHydrationWarning
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs text-[#f87171]" />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                      Password
+                    </FormLabel>
+                    <FormControl>
+                      <PasswordInput
+                        {...field}
+                        autoComplete="new-password"
+                        placeholder="Min 6 characters"
+                        className={INPUT_CLS}
+                        suppressHydrationWarning
+                      />
+                    </FormControl>
+                    <FormMessage className="text-xs text-[#f87171]" />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-medium text-[#484848] dark:text-[#c7c7c7]">
+                      Confirm Password
+                    </FormLabel>
+                    <FormControl>
+                      <PasswordInput
+                        {...field}
+                        autoComplete="new-password"
+                        placeholder="Re-enter password"
+                        className={INPUT_CLS}
+                        suppressHydrationWarning
+                      />
+                    </FormControl>
+                    <FormMessage className="text-xs text-[#f87171]" />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="mt-2 w-full h-11 rounded-lg bg-black dark:bg-[#ededed] text-white dark:text-black text-sm font-medium transition-opacity hover:opacity-85 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isLoading ? "Creating account..." : "Create Account"}
+            </button>
+
+            <div className="h-px w-full bg-black/[0.08] dark:bg-[#262626] my-4" />
+
+            <p className="text-center text-sm text-[#666] dark:text-[#8a8a8a]">
+              Already have an account?{" "}
+              <Link
+                href="/login"
+                className="text-black dark:text-white font-medium hover:underline underline-offset-2"
+              >
+                Sign In
+              </Link>
+            </p>
+          </form>
+        </Form>
+      ) : (
+        <div className="text-center space-y-5 py-4">
+          <p className="text-sm text-[#8a8a8a] leading-relaxed">
+            Please contact your faculty or try again later.
+          </p>
+          <Link
+            href="/login"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-black dark:bg-[#ededed] text-white dark:text-black text-sm font-medium transition-opacity hover:opacity-85"
+          >
+            Go to Sign In
+          </Link>
         </div>
-      </div>
-    </div>
-    </>
+      )}
+    </DotMatrixAuthShell>
   );
 }
