@@ -313,47 +313,64 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       const rawIdentifier = credentials.username.trim();
-      let authEmail = rawIdentifier.toLowerCase();
+      let signedInUserId: string;
+      let fallbackEmail = rawIdentifier.toLowerCase();
 
-      // Support USN login
       if (!rawIdentifier.includes('@')) {
-        const normalizedUsn = rawIdentifier.toUpperCase();
-        const { data: usnProfile, error: usnError } = await withTimeout(
-          supabase
-            .from('user_profiles')
-            .select('email')
-            .or(`usn.ilike.${normalizedUsn},student_id.ilike.${normalizedUsn}`)
-            .in('role', ['student', 'alumni'])
-            .maybeSingle(),
+        // Authenticate USN securely on the server (avoids anon RLS blocks & email enumeration)
+        const response = await withTimeout(
+          fetch('/api/auth/usn-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              usn: rawIdentifier.toUpperCase(),
+              password: credentials.password,
+            }),
+          }),
           AUTH_TIMEOUT_MS,
-          'Looking up USN'
+          'Signing in with USN'
         );
 
-        if (usnError) {
-          throw new Error(`Could not look up USN: ${usnError.message}`);
-        }
-        if (!usnProfile?.email) {
-          throw new Error('User not found. Please check your USN or use your email to login.');
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload?.session?.access_token || !payload?.session?.refresh_token) {
+          throw new Error(payload?.error || 'Invalid USN or password.');
         }
 
-        authEmail = usnProfile.email.trim().toLowerCase();
+        const { data: sessionData, error: sessionError } = await withTimeout(
+          supabase.auth.setSession({
+            access_token: payload.session.access_token,
+            refresh_token: payload.session.refresh_token,
+          }),
+          AUTH_TIMEOUT_MS,
+          'Finalizing session'
+        );
+
+        if (sessionError || !sessionData.user) {
+          throw new Error(sessionError?.message || 'Login failed. Please try again.');
+        }
+
+        signedInUserId = sessionData.user.id;
+        fallbackEmail = sessionData.user.email || fallbackEmail;
+      } else {
+        // Authenticate with email directly via Supabase
+        const { data, error } = await withTimeout(
+          supabase.auth.signInWithPassword({
+            email: fallbackEmail,
+            password: credentials.password,
+          }),
+          AUTH_TIMEOUT_MS,
+          'Sign in'
+        );
+
+        if (error) throw new Error(error.message);
+        if (!data.user) throw new Error('Login failed. Please try again.');
+
+        signedInUserId = data.user.id;
+        fallbackEmail = data.user.email || fallbackEmail;
       }
 
-      // Authenticate with Supabase
-      const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({
-          email: authEmail,
-          password: credentials.password,
-        }),
-        AUTH_TIMEOUT_MS,
-        'Sign in'
-      );
-
-      if (error) throw new Error(error.message);
-      if (!data.user) throw new Error('Login failed. Please try again.');
-
       // Single profile lookup (reused for both approval check and user context)
-      const { data: profile, error: profileError } = await fetchProfileRow(data.user.id);
+      const { data: profile, error: profileError } = await fetchProfileRow(signedInUserId);
       if (profileError) {
         throw new Error(`Failed to load profile: ${profileError.message}`);
       }
@@ -368,9 +385,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const userData: User = profile
         ? mapProfileToUser(profile)
         : {
-            uid: data.user.id,
-            email: data.user.email || authEmail,
-            displayName: authEmail.split('@')[0],
+            uid: signedInUserId,
+            email: fallbackEmail,
+            displayName: fallbackEmail.split('@')[0],
             role: 'student',
             is_approved: true,
             groups: [],
