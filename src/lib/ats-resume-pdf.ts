@@ -46,6 +46,7 @@ export interface ResumeProfileInput {
     year?: string | number;
   }> | null;
   achievements?: Array<string | { description?: string }> | null;
+  interests?: Array<string | { name?: string }> | string | null;
   placement_company?: string | null;
   placement_job_title?: string | null;
   referral_info?: string | null;
@@ -59,12 +60,12 @@ const MARGIN_TOP = 38;
 const MARGIN_BOTTOM = 38;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
 
-// Original ATS-friendly palette (clean slate charcoal + subtle cool rule)
-const COLOR_INK = rgb(0.08, 0.11, 0.16);       // #141c29
-const COLOR_BODY = rgb(0.18, 0.22, 0.28);      // #2e3847
-const COLOR_MUTED = rgb(0.39, 0.45, 0.52);     // #637385
-const COLOR_ACCENT = rgb(0.12, 0.25, 0.44);    // #1f4070 (subtle slate navy)
-const COLOR_RULE = rgb(0.79, 0.83, 0.88);      // #c9d4e0
+// Original ATS-friendly pure black & grayscale palette
+const COLOR_INK = rgb(0, 0, 0);              // #000000
+const COLOR_BODY = rgb(0.1, 0.1, 0.1);       // #1a1a1a
+const COLOR_MUTED = rgb(0.32, 0.32, 0.32);   // #525252
+const COLOR_ACCENT = rgb(0, 0, 0);           // #000000
+const COLOR_RULE = rgb(0.75, 0.75, 0.75);    // #bfbfbf
 
 /**
  * Normalizes arbitrary Unicode text to WinAnsi-safe characters so pdf-lib's
@@ -593,7 +594,27 @@ export async function generateAtsResumePdf(
     y -= 3;
   }
 
-  // ── 8. ALUMNI / PLACEMENT INFO ──
+  // ── 8. HOBBIES & INTERESTS ──
+  const interestNames = Array.isArray(profile.interests)
+    ? profile.interests
+        .map((item) => safeText(typeof item === 'string' ? item : item?.name))
+        .filter(Boolean)
+    : typeof profile.interests === 'string'
+      ? profile.interests
+          .split(/[,;\n]+/)
+          .map(safeText)
+          .filter(Boolean)
+      : [];
+
+  if (interestNames.length > 0) {
+    drawSectionHeader('Hobbies & Interests');
+    for (const hobby of interestNames) {
+      drawBullet(hobby, 9.1);
+    }
+    y -= 3;
+  }
+
+  // ── 9. ALUMNI / PLACEMENT INFO ──
   if (
     profile.role === 'alumni' &&
     (profile.placement_company || profile.placement_job_title || profile.referral_info)

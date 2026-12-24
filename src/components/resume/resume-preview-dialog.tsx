@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Eye, FileDown } from "lucide-react";
+import { Eye, FileDown, Loader2 } from "lucide-react";
 import type { ResumeProfileInput } from "@/lib/ats-resume-pdf";
 
 const SAMPLE_RESUME: ResumeProfileInput = {
@@ -104,6 +104,11 @@ const SAMPLE_RESUME: ResumeProfileInput = {
         "Presented a paper on Applied AI in Education at a national symposium.",
     },
   ],
+  interests: [
+    "Team Sports",
+    "Exploring Emerging Technologies & AI",
+    "Hackathons & Collaborative Projects",
+  ],
 };
 
 function safeHttpUrl(raw?: string | null): string | null {
@@ -138,7 +143,7 @@ function compactUrl(url: string): string {
 function PreviewSectionHeading({ title }: { title: string }) {
   return (
     <div className="mt-4 mb-2">
-      <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1f4070] pb-1 border-b border-[#c9d4e0]">
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-black pb-1 border-b border-[#bfbfbf]">
         {title}
       </h3>
     </div>
@@ -149,10 +154,12 @@ export function ResumePreviewDialog({
   userProfile,
   onDownload,
   disabled,
+  isGenerating = false,
 }: {
   userProfile?: ResumeProfileInput | null;
   onDownload?: () => void;
   disabled?: boolean;
+  isGenerating?: boolean;
 }) {
   const [mode, setMode] = useState<"sample" | "mine">("sample");
   const data: ResumeProfileInput =
@@ -166,6 +173,17 @@ export function ResumePreviewDialog({
       ? data.skills
           .split(/[,;\n]+/)
           .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+
+  const interestNames = Array.isArray(data.interests)
+    ? data.interests
+        .map((item) => (typeof item === "string" ? item : item?.name || "").trim())
+        .filter(Boolean)
+    : typeof data.interests === "string"
+      ? data.interests
+          .split(/[,;\n]+/)
+          .map((item) => item.trim())
           .filter(Boolean)
       : [];
 
@@ -231,25 +249,25 @@ export function ResumePreviewDialog({
 
         {/* Scrollable A4 paper preview */}
         <div className="flex-1 overflow-y-auto bg-muted/50 p-4 sm:p-6">
-          <div className="mx-auto max-w-[680px] bg-white text-[#2e3847] rounded-md shadow-md border border-slate-200 px-7 py-8 sm:px-10 sm:py-9 font-sans leading-snug">
+          <div className="mx-auto max-w-[680px] bg-white text-[#1a1a1a] rounded-md shadow-md border border-neutral-300 px-7 py-8 sm:px-10 sm:py-9 font-sans leading-snug">
             {/* Header */}
-            <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-[#141c29]">
+            <h2 className="text-[22px] sm:text-[25px] font-bold tracking-tight text-black">
               {data.full_name || "Your Name"}
             </h2>
             {roleSubtitle && (
-              <p className="text-[12px] text-[#1f4070] mt-0.5">{roleSubtitle}</p>
+              <p className="text-[12px] text-black mt-0.5">{roleSubtitle}</p>
             )}
             {contactItems.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-[#637385] mt-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-[#525252] mt-2">
                 {contactItems.map((item, idx) => (
                   <React.Fragment key={`${item.label}-${idx}`}>
-                    {idx > 0 && <span className="text-[#c9d4e0]">|</span>}
+                    {idx > 0 && <span className="text-[#bfbfbf]">|</span>}
                     {item.href ? (
                       <a
                         href={item.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#1f4070] hover:underline"
+                        className="text-black underline-offset-2 hover:underline"
                       >
                         {item.label}
                       </a>
@@ -260,13 +278,13 @@ export function ResumePreviewDialog({
                 ))}
               </div>
             )}
-            <div className="h-[1.8px] bg-[#1f4070] mt-2.5 mb-1" />
+            <div className="h-[1.8px] bg-black mt-2.5 mb-1" />
 
             {/* Summary */}
             {summary && (
               <>
                 <PreviewSectionHeading title="Summary" />
-                <p className="text-[11px] leading-[1.45] text-[#2e3847]">
+                <p className="text-[11px] leading-[1.45] text-[#1a1a1a]">
                   {summary}
                 </p>
               </>
@@ -276,7 +294,7 @@ export function ResumePreviewDialog({
             {skillNames.length > 0 && (
               <>
                 <PreviewSectionHeading title="Technical Skills" />
-                <p className="text-[11px] leading-[1.5] text-[#2e3847]">
+                <p className="text-[11px] leading-[1.5] text-[#1a1a1a]">
                   {skillNames.join("  |  ")}
                 </p>
               </>
@@ -290,25 +308,25 @@ export function ResumePreviewDialog({
                   {data.education.map((edu, idx) => (
                     <div key={idx}>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[11.5px] font-bold text-[#141c29]">
+                        <span className="text-[11.5px] font-bold text-black">
                           {edu.degree || "Degree"}
                         </span>
                         {edu.graduationYear && (
-                          <span className="text-[10.5px] text-[#637385] shrink-0">
+                          <span className="text-[10.5px] text-[#525252] shrink-0">
                             {edu.graduationYear}
                           </span>
                         )}
                       </div>
                       {edu.institution && (
-                        <p className="text-[11px] italic text-[#637385]">
+                        <p className="text-[11px] italic text-[#525252]">
                           {edu.institution}
                         </p>
                       )}
                       {edu.score !== undefined &&
                         edu.score !== null &&
                         String(edu.score).trim() !== "" && (
-                          <p className="text-[10.8px] text-[#2e3847] pl-3 mt-0.5">
-                            <span className="text-[#1f4070] font-bold mr-1.5">-</span>
+                          <p className="text-[10.8px] text-[#1a1a1a] pl-3 mt-0.5">
+                            <span className="text-black font-bold mr-1.5">-</span>
                             {edu.scoreType === "cgpa" ? "CGPA" : "Score"}: {edu.score}
                           </p>
                         )}
@@ -326,26 +344,26 @@ export function ResumePreviewDialog({
                   {data.experience.map((exp, idx) => (
                     <div key={idx}>
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-[11.5px] font-bold text-[#141c29]">
+                        <span className="text-[11.5px] font-bold text-black">
                           {exp.title || "Role"}
                         </span>
                         {exp.duration && (
-                          <span className="text-[10.5px] text-[#637385] shrink-0">
+                          <span className="text-[10.5px] text-[#525252] shrink-0">
                             {exp.duration}
                           </span>
                         )}
                       </div>
                       {exp.company && (
-                        <p className="text-[11px] italic text-[#637385]">
+                        <p className="text-[11px] italic text-[#525252]">
                           {exp.company}
                         </p>
                       )}
                       {splitBullets(exp.description).map((bullet, bIdx) => (
                         <p
                           key={bIdx}
-                          className="text-[10.8px] leading-[1.42] text-[#2e3847] pl-3 mt-0.5"
+                          className="text-[10.8px] leading-[1.42] text-[#1a1a1a] pl-3 mt-0.5"
                         >
-                          <span className="text-[#1f4070] font-bold mr-1.5">-</span>
+                          <span className="text-black font-bold mr-1.5">-</span>
                           {bullet}
                         </p>
                       ))}
@@ -365,7 +383,7 @@ export function ResumePreviewDialog({
                     return (
                       <div key={idx}>
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-[11.5px] font-bold text-[#141c29]">
+                          <span className="text-[11.5px] font-bold text-black">
                             {proj.title || "Project"}
                           </span>
                           {projUrl && (
@@ -373,7 +391,7 @@ export function ResumePreviewDialog({
                               href={projUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[10px] text-[#1f4070] hover:underline shrink-0"
+                              className="text-[10px] text-black underline-offset-2 hover:underline shrink-0"
                             >
                               {compactUrl(projUrl)}
                             </a>
@@ -382,9 +400,9 @@ export function ResumePreviewDialog({
                         {splitBullets(proj.description).map((bullet, bIdx) => (
                           <p
                             key={bIdx}
-                            className="text-[10.8px] leading-[1.42] text-[#2e3847] pl-3 mt-0.5"
+                            className="text-[10.8px] leading-[1.42] text-[#1a1a1a] pl-3 mt-0.5"
                           >
-                            <span className="text-[#1f4070] font-bold mr-1.5">-</span>
+                            <span className="text-black font-bold mr-1.5">-</span>
                             {bullet}
                           </p>
                         ))}
@@ -403,9 +421,9 @@ export function ResumePreviewDialog({
                   {data.certifications.map((cert, idx) => (
                     <p
                       key={idx}
-                      className="text-[10.8px] leading-[1.42] text-[#2e3847] pl-3"
+                      className="text-[10.8px] leading-[1.42] text-[#1a1a1a] pl-3"
                     >
-                      <span className="text-[#1f4070] font-bold mr-1.5">-</span>
+                      <span className="text-black font-bold mr-1.5">-</span>
                       {[cert.name, cert.issuingBody].filter(Boolean).join(" - ")}
                       {cert.year ? ` (${cert.year})` : ""}
                     </p>
@@ -426,9 +444,9 @@ export function ResumePreviewDialog({
                     return (
                       <p
                         key={idx}
-                        className="text-[10.8px] leading-[1.42] text-[#2e3847] pl-3"
+                        className="text-[10.8px] leading-[1.42] text-[#1a1a1a] pl-3"
                       >
-                        <span className="text-[#1f4070] font-bold mr-1.5">-</span>
+                        <span className="text-black font-bold mr-1.5">-</span>
                         {text}
                       </p>
                     );
@@ -436,19 +454,48 @@ export function ResumePreviewDialog({
                 </div>
               </>
             )}
+
+            {/* Hobbies & Interests */}
+            {interestNames.length > 0 && (
+              <>
+                <PreviewSectionHeading title="Hobbies & Interests" />
+                <div className="space-y-1">
+                  {interestNames.map((hobby, idx) => (
+                    <p
+                      key={idx}
+                      className="text-[10.8px] leading-[1.42] text-[#1a1a1a] pl-3"
+                    >
+                      <span className="text-black font-bold mr-1.5">-</span>
+                      {hobby}
+                    </p>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {onDownload && (
-          <div className="px-6 py-3 border-t bg-background flex items-center justify-between gap-3">
+          <div className="px-6 py-3 border-t bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {mode === "sample"
-                ? "Showing sample engineering resume"
-                : "Showing your saved profile data"}
+              {isGenerating
+                ? "Preparing your resume — download will begin soon..."
+                : mode === "sample"
+                  ? "Showing sample engineering resume"
+                  : "Showing your saved profile data"}
             </span>
-            <Button type="button" size="sm" onClick={onDownload}>
-              <FileDown className="mr-2 h-4 w-4" />
-              Download My Resume PDF
+            <Button type="button" size="sm" onClick={onDownload} disabled={isGenerating}>
+              {isGenerating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Preparing Resume...
+                </>
+              ) : (
+                <>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Download My Resume PDF
+                </>
+              )}
             </Button>
           </div>
         )}

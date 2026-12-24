@@ -54,6 +54,7 @@ const profileSchema = z.object({
   skills: z.array(z.object({ id: z.string(), name: z.string().min(1, "Skill name is required.") })).optional(),
   certifications: z.array(z.object({ id: z.string(), name: z.string().min(1, "Certification name is required."), issuingBody: z.string().min(1, "Issuing body is required."), year: z.string().min(4, "Year is required.").max(4), })).optional(),
   achievements: z.array(z.object({ id: z.string(), description: z.string().min(1, "Achievement is required.") })).optional(),
+  interests: z.array(z.object({ id: z.string(), name: z.string().min(1, "Hobby or interest is required.") })).optional(),
 });
 
 const passwordSchema = z.object({
@@ -95,6 +96,7 @@ export default function ProfileSettingsPage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isGeneratingResume, setIsGeneratingResume] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   // Handle client-side mounting
@@ -125,7 +127,7 @@ export default function ProfileSettingsPage() {
     }
   };
 
-  const profileForm = useForm<ProfileFormValues>({ resolver: zodResolver(profileSchema), defaultValues: { displayName: "", summary: "", phoneNumber: "", address: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "", pronouns: "", education: [], experience: [], projects: [], skills: [], certifications: [], achievements: [], placementCompany: "", placementJobTitle: "", referralInfo: "" } });
+  const profileForm = useForm<ProfileFormValues>({ resolver: zodResolver(profileSchema), defaultValues: { displayName: "", summary: "", phoneNumber: "", address: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "", pronouns: "", education: [], experience: [], projects: [], skills: [], certifications: [], achievements: [], interests: [], placementCompany: "", placementJobTitle: "", referralInfo: "" } });
   const passwordForm = useForm<PasswordFormValues>({ resolver: zodResolver(passwordSchema), defaultValues: { oldPassword: "", newPassword: "", confirmNewPassword: "" }});
   const emailForm = useForm<EmailFormValues>({ resolver: zodResolver(emailSchema), defaultValues: { newEmail: "", confirmNewEmail: "" }});
 
@@ -136,6 +138,7 @@ export default function ProfileSettingsPage() {
   const { fields: skillFields, append: appendSkill, remove: removeSkill } = useFieldArray({ control: profileForm.control, name: "skills" });
   const { fields: certificationFields, append: appendCertification, remove: removeCertification } = useFieldArray({ control: profileForm.control, name: "certifications" });
   const { fields: achievementFields, append: appendAchievement, remove: removeAchievement } = useFieldArray({ control: profileForm.control, name: "achievements" });
+  const { fields: interestFields, append: appendInterest, remove: removeInterest } = useFieldArray({ control: profileForm.control, name: "interests" });
 
 
   useEffect(() => {
@@ -182,6 +185,7 @@ export default function ProfileSettingsPage() {
               education: profile.education || [], experience: profile.experience || [], projects: profile.projects || [],
               skills: profile.skills?.map((skill: string) => ({ id: generateRandomId(), name: skill })) || [], // Convert string[] to SkillEntry[]
               certifications: profile.certifications || [], achievements: profile.achievements || [],
+              interests: profile.interests?.map((item: string) => ({ id: generateRandomId(), name: item })) || [],
               placementCompany: profile.placement_company || "", placementJobTitle: profile.placement_job_title || "", referralInfo: profile.referral_info || "",
             });
             setAvatarPreview(profile.avatar_url);
@@ -252,7 +256,9 @@ export default function ProfileSettingsPage() {
         // Branch and semester are read-only - only admins can change them in database
         education: data.education, experience: data.experience, projects: data.projects,
         skills: data.skills?.map(skill => skill.name) || [], // Convert SkillEntry[] back to string[]
-        certifications: data.certifications, achievements: data.achievements, avatar_url: avatarPreview,
+        certifications: data.certifications, achievements: data.achievements,
+        interests: data.interests?.map(item => item.name) || [],
+        avatar_url: avatarPreview,
         placement_company: data.placementCompany, placement_job_title: data.placementJobTitle, referral_info: data.referralInfo,
     };
 
@@ -384,6 +390,7 @@ export default function ProfileSettingsPage() {
   }
 
   const handleGenerateResume = async () => {
+    if (isGeneratingResume) return;
     if (!userProfile) {
       toast({
         title: "Error",
@@ -393,10 +400,11 @@ export default function ProfileSettingsPage() {
       return;
     }
 
-    // Show loading
+    setIsGeneratingResume(true);
     const loadingToast = toast({
-      title: "Generating Resume",
-      description: "Creating your professional CV...",
+      title: "Preparing Your Resume",
+      description: "Your resume download will begin soon. Please wait...",
+      duration: 60000,
     });
 
     try {
@@ -440,14 +448,14 @@ export default function ProfileSettingsPage() {
       link.click();
       document.body.removeChild(link);
 
-      // Clean up
-      URL.revokeObjectURL(url);
+      // Delay revoke slightly so browser finishes starting the download
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
 
       loadingToast.dismiss?.();
 
       toast({
-        title: "Resume Downloaded",
-        description: "Your professional CV has been saved to your downloads folder.",
+        title: "Resume Download Started",
+        description: "Your ATS-friendly resume PDF is downloading now.",
         duration: 5000,
       });
 
@@ -459,6 +467,8 @@ export default function ProfileSettingsPage() {
         description: "Failed to generate resume. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setIsGeneratingResume(false);
     }
   };
 
@@ -892,19 +902,50 @@ export default function ProfileSettingsPage() {
                                     <ResumeSection title="Skills" fields={skillFields} onRemove={removeSkill} onAdd={() => appendSkill({ id: generateRandomId(), name: '' })} renderFields={(field, index) => ( <FormField control={profileForm.control} name={`skills.${index}.name`} render={({ field }) => (<FormItem className="col-span-full"><FormLabel>Skill</FormLabel><FormControl><Input {...field} placeholder="e.g., React, Python, UI/UX Design" /></FormControl><FormMessage /></FormItem>)} /> )} />
                                     <ResumeSection title="Certifications" fields={certificationFields} onRemove={removeCertification} onAdd={() => appendCertification({ id: generateRandomId(), name: '', issuingBody: '', year: '' })} renderFields={(field, index) => (<> <FormField control={profileForm.control} name={`certifications.${index}.name`} render={({ field }) => (<FormItem><FormLabel>Certification Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /> <FormField control={profileForm.control} name={`certifications.${index}.issuingBody`} render={({ field }) => (<FormItem><FormLabel>Issuing Body</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /> <FormField control={profileForm.control} name={`certifications.${index}.year`} render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /> </>)} />
                                     <ResumeSection title="Achievements" fields={achievementFields} onRemove={removeAchievement} onAdd={() => appendAchievement({ id: generateRandomId(), description: '' })} renderFields={(field, index) => ( <FormField control={profileForm.control} name={`achievements.${index}.description`} render={({ field }) => (<FormItem className="col-span-full"><FormLabel>Achievement</FormLabel><FormControl><Input {...field} placeholder="e.g., Won first place in Hackathon 2023" /></FormControl><FormMessage /></FormItem>)} /> )} />
+                                    <ResumeSection title="Hobbies & Interests" fields={interestFields} onRemove={removeInterest} onAdd={() => appendInterest({ id: generateRandomId(), name: '' })} renderFields={(field, index) => ( <FormField control={profileForm.control} name={`interests.${index}.name`} render={({ field }) => (<FormItem className="col-span-full"><FormLabel>Hobby / Interest</FormLabel><FormControl><Input {...field} placeholder="e.g., Team Sports, Exploring AI, Hackathons" /></FormControl><FormMessage /></FormItem>)} /> )} />
                                 </>)}
-                                <div className="flex flex-col sm:flex-row gap-2 justify-end pt-4 border-t">
-                                    <Button type="submit" disabled={isSaving}>{isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving Profile...</> : "Save Profile Changes"}</Button>
+                                <div className="space-y-3 pt-4 border-t">
+                                  <div className="flex flex-col sm:flex-row gap-2 justify-end">
+                                    <Button type="submit" disabled={isSaving || isGeneratingResume}>{isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving Profile...</> : "Save Profile Changes"}</Button>
                                     {(isStudent || isAlumni) && (
                                       <>
                                         <ResumePreviewDialog
                                           userProfile={userProfile}
                                           onDownload={handleGenerateResume}
-                                          disabled={isSaving}
+                                          disabled={isSaving || isGeneratingResume}
+                                          isGenerating={isGeneratingResume}
                                         />
-                                        <Button type="button" variant="outline" onClick={handleGenerateResume} disabled={isSaving}><FileDown className="mr-2 h-4 w-4" /> Generate Resume</Button>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          onClick={handleGenerateResume}
+                                          disabled={isSaving || isGeneratingResume}
+                                        >
+                                          {isGeneratingResume ? (
+                                            <>
+                                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                              Preparing Resume...
+                                            </>
+                                          ) : (
+                                            <>
+                                              <FileDown className="mr-2 h-4 w-4" />
+                                              Generate Resume
+                                            </>
+                                          )}
+                                        </Button>
                                       </>
                                     )}
+                                  </div>
+                                  {isGeneratingResume && (
+                                    <div
+                                      role="status"
+                                      aria-live="polite"
+                                      className="flex items-center justify-end gap-2 rounded-lg border border-border bg-muted/60 px-3.5 py-2 text-xs sm:text-sm text-foreground animate-pulse"
+                                    >
+                                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+                                      <span>Your resume download will begin soon. Please keep this tab open.</span>
+                                    </div>
+                                  )}
                                 </div>
                             </form>
                         </Form>
