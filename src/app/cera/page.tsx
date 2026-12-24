@@ -27,8 +27,16 @@ const QUICK_PROMPTS = [
   { label: "Profile", query: "about me" },
 ];
 
-const formatPlainText = (text: string) =>
+const escapePlainText = (text: string) =>
   text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const formatPlainText = (text: string) =>
+  escapePlainText(text)
     .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>')
     .replace(/\*(.*?)\*/g, "<em>$1</em>")
     .replace(/`(.*?)`/g, '<code class="rounded bg-[#0b4757]/10 px-1.5 py-0.5 font-mono text-xs">$1</code>')

@@ -5,6 +5,21 @@ const formatDateForICS = (date: Date): string => {
   return date.toISOString().replace(/-|:|\.\d{3}/g, '') + 'Z';
 };
 
+// Escape RFC 5545 text values to prevent ICS / CRLF injection
+const escapeICSValue = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r\n|\r|\n/g, '\\n');
+};
+
+const sanitizeICSUid = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[\r\n\s;:,\\]/g, '');
+};
+
 // Helper to get the upcoming date for a given day of the week and time
 const getUpcomingDateTime = (dayOfWeekStr: DayOfWeek, timeStr: string): Date | null => {
   const dayMap: Record<DayOfWeek, number> = {
@@ -45,12 +60,12 @@ export const generatePostEventICS = (post: Post): string => {
       'VERSION:2.0',
       'PRODID:-//APSConnect//Event Calendar//EN',
       'BEGIN:VEVENT',
-      `UID:${post.id}@apsconnect.example.com`,
+      `UID:${sanitizeICSUid(post.id)}@apsconnect.example.com`,
       `DTSTAMP:${formatDateForICS(new Date())}`,
       `DTSTART:${formatDateForICS(startDate)}`,
       `DTEND:${formatDateForICS(endDate)}`,
-      `SUMMARY:${post.title}`,
-      `DESCRIPTION:${post.content.replace(/\n/g, '\\n')}`,
+      `SUMMARY:${escapeICSValue(post.title)}`,
+      `DESCRIPTION:${escapeICSValue(post.content)}`,
       'END:VEVENT',
       'END:VCALENDAR',
     ];
@@ -69,15 +84,15 @@ export const generatePostEventICS = (post: Post): string => {
     'VERSION:2.0',
     'PRODID:-//APSConnect//Event Calendar//EN',
     'BEGIN:VEVENT',
-    `UID:${post.id}@apsconnect.example.com`,
+    `UID:${sanitizeICSUid(post.id)}@apsconnect.example.com`,
     `DTSTAMP:${formatDateForICS(new Date())}`,
     `DTSTART:${formatDateForICS(startDate)}`,
     `DTEND:${formatDateForICS(endDate)}`,
-    `SUMMARY:${post.title}`,
-    `DESCRIPTION:${post.content.replace(/\n/g, '\\n')}`,
+    `SUMMARY:${escapeICSValue(post.title)}`,
+    `DESCRIPTION:${escapeICSValue(post.content)}`,
   ];
   if (post.eventLocation) {
-    icsContent.push(`LOCATION:${post.eventLocation}`);
+    icsContent.push(`LOCATION:${escapeICSValue(post.eventLocation)}`);
   }
   icsContent.push('END:VEVENT');
   icsContent.push('END:VCALENDAR');
@@ -120,7 +135,7 @@ export const generateTimetableICS = (timetable: TimeTable, timeSlots: TimeSlotDe
       const utcEndDate = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), endDate.getHours(), endDate.getMinutes()));
 
 
-      const eventUID = `${timetable.id}-${daySchedule.day}-${entry.period}-${entry.subject.replace(/\s+/g, '')}@apsconnect.example.com`;
+      const eventUID = `${sanitizeICSUid(timetable.id)}-${daySchedule.day}-${entry.period}-${sanitizeICSUid(entry.subject)}@apsconnect.example.com`;
 
       events.push(
         'BEGIN:VEVENT',
@@ -128,7 +143,7 @@ export const generateTimetableICS = (timetable: TimeTable, timeSlots: TimeSlotDe
         `DTSTAMP:${formatDateForICS(new Date())}`,
         `DTSTART:${formatDateForICS(utcStartDate)}`,
         `DTEND:${formatDateForICS(utcEndDate)}`,
-        `SUMMARY:${entry.subject} (${timetable.branch} - ${timetable.semester})`,
+        `SUMMARY:${escapeICSValue(entry.subject)} (${escapeICSValue(timetable.branch)} - ${escapeICSValue(timetable.semester)})`,
         `RRULE:FREQ=WEEKLY;BYDAY=${icsDay};UNTIL=${untilDate}T235959Z`, // Recur weekly until semester end
         'END:VEVENT'
       );

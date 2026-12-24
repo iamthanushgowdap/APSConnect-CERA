@@ -161,8 +161,8 @@ export default function AdminSettingsPage() {
         toast({ title: "File too large", description: "Logo image must be less than 2MB.", variant: "destructive" });
         return;
       }
-      if (!['image/png', 'image/jpeg', 'image/svg+xml'].includes(file.type)) {
-        toast({ title: "Invalid File Type", description: "Please upload a PNG, JPG, or SVG.", variant: "destructive" });
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        toast({ title: "Invalid File Type", description: "Please upload a PNG, JPG, or WebP image.", variant: "destructive" });
         return;
       }
       const reader = new FileReader();

@@ -26,34 +26,33 @@ export const getNotificationPrefs = async (userId: string) => {
     return data.notification_settings;
   }
   
-  // Fallback to localStorage during transition
-  const localPrefs = localStorage.getItem('notification-prefs');
-  if (localPrefs) {
-    const prefs = JSON.parse(localPrefs);
-    // Migrate to Supabase
-    await supabase
-      .from('user_preferences')
-      .upsert({ 
-        user_id: userId, 
-        notification_settings: prefs 
-      }, { onConflict: 'user_id' });
-    return prefs;
-  }
-  
+  // Do not auto-migrate global unscoped localStorage preferences across users on shared browsers
   return defaultPrefs;
 };
 
+const sanitizeNotificationPrefs = (raw: any) => ({
+  approval: typeof raw?.approval === 'boolean' ? raw.approval : defaultPrefs.approval,
+  assignment_deadline: typeof raw?.assignment_deadline === 'boolean' ? raw.assignment_deadline : defaultPrefs.assignment_deadline,
+  fee_due: typeof raw?.fee_due === 'boolean' ? raw.fee_due : defaultPrefs.fee_due,
+  low_attendance: typeof raw?.low_attendance === 'boolean' ? raw.low_attendance : defaultPrefs.low_attendance,
+});
+
 export const saveNotificationPrefs = async (userId: string, prefs: any) => {
+  const safePrefs = sanitizeNotificationPrefs(prefs);
   // Save to Supabase
   await supabase
     .from('user_preferences')
-    .upsert({ 
-      user_id: userId, 
-      notification_settings: prefs 
+    .upsert({
+      user_id: userId,
+      notification_settings: safePrefs,
     }, { onConflict: 'user_id' });
-    
-  // Remove from localStorage
-  localStorage.removeItem('notification-prefs');
+
+  // Clear legacy global key
+  try {
+    localStorage.removeItem('notification-prefs');
+  } catch {
+    // Ignore storage errors
+  }
 };
 
 function getStoredNotifications(): Notification[] {

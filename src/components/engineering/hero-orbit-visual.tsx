@@ -163,17 +163,41 @@ const ORBIT_CSS = `
 }
 `;
 
-function escapeAttr(val: string): string {
-  return val.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+function buildPanelInner(p: OrbitPanel, W: string, H: number): HTMLElement {
+  const pn = document.createElement("div");
+  pn.style.width = `${W}px`;
+  pn.style.height = `${H}px`;
 
-function buildPanelInner(p: OrbitPanel, W: string, H: number): string {
   if (p.kind === "card") {
+    pn.className = "hov-pn card";
+    const ct = document.createElement("div");
+    ct.className = "ct";
+
+    const badge = document.createElement("span");
+    badge.className = "hov-badge";
+    badge.textContent = p.code;
+
     const titleOffset = H < 62 ? 15 : 19;
     const subOffset = H < 62 ? 3 : 4;
-    return `<div class="hov-pn card" style="width:${W}px;height:${H}px;"><div class="ct"><span class="hov-badge">${escapeAttr(p.code)}</span><b style="top:${H / 2 - titleOffset}px">${escapeAttr(p.title)}</b><small style="top:${H / 2 + subOffset}px">${escapeAttr(p.sub)}</small></div></div>`;
+
+    const title = document.createElement("b");
+    title.style.top = `${H / 2 - titleOffset}px`;
+    title.textContent = p.title;
+
+    const sub = document.createElement("small");
+    sub.style.top = `${H / 2 + subOffset}px`;
+    sub.textContent = p.sub;
+
+    ct.append(badge, title, sub);
+    pn.appendChild(ct);
+    return pn;
   }
-  return `<div class="hov-pn tile" role="img" aria-label="${escapeAttr(p.label)}" style="width:${W}px;height:${H}px;background-image:url(${escapeAttr(p.image)});"></div>`;
+
+  pn.className = "hov-pn tile";
+  pn.setAttribute("role", "img");
+  pn.setAttribute("aria-label", p.label);
+  pn.style.backgroundImage = `url("${p.image.replace(/"/g, '\\"')}")`;
+  return pn;
 }
 
 export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) {
@@ -210,7 +234,7 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
     const scaleY = isSmall ? 0.68 : R < 260 ? 0.86 : 1;
     const arcBoost = isSmall ? 1.18 : 1;
 
-    spin.innerHTML = "";
+    spin.replaceChildren();
     parent.querySelector(".hov-ring-path")?.remove();
 
     const path = document.createElement("div");
@@ -230,12 +254,25 @@ export function HeroOrbitVisual({ ringSeconds = 48 }: { ringSeconds?: number }) 
       const chord = 2 * R * Math.sin((d * rad) / 2) + 1.8;
       const el = document.createElement("div");
       el.className = "hov-pnl";
-      let html = "";
       for (let i = 0; i < n; i++) {
         const a = p.phi - effArc / 2 + d * (i + 0.5);
-        html += `<div class="hov-st" style="width:${chord.toFixed(2)}px;height:${H}px;left:${(-chord / 2).toFixed(2)}px;top:${y - H / 2}px;transform:rotateY(${a.toFixed(3)}deg) translateZ(${(R * Math.cos((d * rad) / 2)).toFixed(2)}px)"><div style="position:absolute;top:0;left:${(-(i * slice) - (chord - slice) / 2).toFixed(2)}px">${buildPanelInner(p, W.toFixed(1), H)}</div></div>`;
+        const st = document.createElement("div");
+        st.className = "hov-st";
+        st.style.width = `${chord.toFixed(2)}px`;
+        st.style.height = `${H}px`;
+        st.style.left = `${(-chord / 2).toFixed(2)}px`;
+        st.style.top = `${y - H / 2}px`;
+        st.style.transform = `rotateY(${a.toFixed(3)}deg) translateZ(${(R * Math.cos((d * rad) / 2)).toFixed(2)}px)`;
+
+        const offsetWrap = document.createElement("div");
+        offsetWrap.style.position = "absolute";
+        offsetWrap.style.top = "0";
+        offsetWrap.style.left = `${(-(i * slice) - (chord - slice) / 2).toFixed(2)}px`;
+        offsetWrap.appendChild(buildPanelInner(p, W.toFixed(1), H));
+
+        st.appendChild(offsetWrap);
+        el.appendChild(st);
       }
-      el.innerHTML = html;
       spin.appendChild(el);
       return { el, phi: p.phi, back: null as boolean | null };
     });

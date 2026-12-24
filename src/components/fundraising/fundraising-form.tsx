@@ -192,10 +192,7 @@ export function FundraisingForm({ onSubmitSuccess, initialData, facultyUser }: F
         target_branches: data.targetBranches,
         target_semesters: data.targetSemesters,
         qr_code_image_url: qrCodeDataUrl,
-        created_by_uid: facultyUser.uid,
         goalAmount: goalAmount,
-        currentAmount: 0,
-        status: 'active',
       };
 
       console.log('Campaign data prepared:', campaignData);
@@ -205,12 +202,12 @@ export function FundraisingForm({ onSubmitSuccess, initialData, facultyUser }: F
 
       if (initialData) {
         console.log('Updating existing campaign:', initialData.id);
-        // Update existing campaign
+        // Preserve existing currentAmount, status, and created_by_uid on update
         const { data: updateData, error: updateError } = await supabase
           .from('fundraising_campaigns')
           .update(campaignData)
           .eq('id', initialData.id)
-          .eq('created_by_uid', facultyUser.uid) // Ensure user can only update their own campaigns
+          .eq('created_by_uid', facultyUser.uid)
           .select()
           .single();
 
@@ -218,11 +215,15 @@ export function FundraisingForm({ onSubmitSuccess, initialData, facultyUser }: F
         error = updateError;
         console.log('Update result:', { data: updateData, error: updateError });
       } else {
-        console.log('Creating new campaign');
-        // Create new campaign
+        const insertPayload = {
+          ...campaignData,
+          created_by_uid: facultyUser.uid,
+          currentAmount: 0,
+          status: 'active',
+        };
         const { data: insertData, error: insertError } = await supabase
           .from('fundraising_campaigns')
-          .insert([campaignData])
+          .insert(insertPayload)
           .select()
           .single();
 

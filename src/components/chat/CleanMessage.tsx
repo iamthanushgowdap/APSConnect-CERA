@@ -496,19 +496,41 @@ export function CleanMessage({
           </div>
         );
 
-      case 'url':
+      case 'url': {
+        const safePreviewUrl = (() => {
+          try {
+            const p = new URL(message.urlPreview?.url || '', window.location.origin);
+            return p.protocol === 'https:' || p.protocol === 'http:' ? p.toString() : undefined;
+          } catch {
+            return undefined;
+          }
+        })();
+        const safePreviewImg = (() => {
+          try {
+            const p = new URL(message.urlPreview?.image || '', window.location.origin);
+            return p.protocol === 'https:' || p.protocol === 'http:' ? p.toString() : undefined;
+          } catch {
+            return undefined;
+          }
+        })();
         return (
           <div className="flex flex-col w-full max-w-[320px] leading-1.5">
             <p className="text-sm font-normal py-2.5 text-gray-900 dark:text-white">{message.content}</p>
-            {message.urlPreview && (
-              <a href={message.urlPreview.url} className="bg-gray-50 dark:bg-gray-600 rounded-xl p-4 mb-2 hover:bg-gray-200 dark:hover:bg-gray-500">
-                <img src={message.urlPreview.image} className="rounded-lg mb-2" alt="URL preview" />
+            {message.urlPreview && safePreviewUrl && (
+              <a
+                href={safePreviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-gray-50 dark:bg-gray-600 rounded-xl p-4 mb-2 hover:bg-gray-200 dark:hover:bg-gray-500"
+              >
+                {safePreviewImg && <img src={safePreviewImg} className="rounded-lg mb-2" alt="URL preview" />}
                 <span className="text-sm font-medium text-gray-900 dark:text-white mb-2 block">{message.urlPreview.title}</span>
                 <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">{message.urlPreview.description}</span>
               </a>
             )}
           </div>
         );
+      }
 
       case 'file':
         return (

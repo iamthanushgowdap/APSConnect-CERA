@@ -154,10 +154,10 @@ export default function FacultySkillBuildPage() {
                 <ShadCnCardDescription>{course.description}</ShadCnCardDescription>
               </CardHeader>
               <CardContent className="flex-grow space-y-3">
-                {course.websiteUrl && (
+                {course.websiteUrl && /^https?:\/\//i.test(course.websiteUrl.trim()) && (
                     <div className="flex items-center gap-2 text-sm">
                         <Globe className="h-4 w-4 text-muted-foreground" />
-                        <a href={course.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate">{course.websiteUrl}</a>
+                        <a href={course.websiteUrl.trim()} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate">{course.websiteUrl}</a>
                     </div>
                 )}
                 <div className="flex items-center gap-2 text-sm">

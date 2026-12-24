@@ -155,7 +155,8 @@ export default function MentorshipNetwork() {
       const { error } = await supabase
         .from('mentorship_requests')
         .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', requestId);
+        .eq('id', requestId)
+        .eq('mentor_id', authUser?.uid || '');
 
       if (error) {
         console.error('Error updating mentorship status:', error);

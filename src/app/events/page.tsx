@@ -381,10 +381,12 @@ export default function EventsPage() {
                   </div>
 
                   <div className="space-y-3 mt-auto">
-                    {event.registration_link && status !== "past" && (
+                    {event.registration_link &&
+                      status !== "past" &&
+                      /^https?:\/\//i.test(event.registration_link.trim()) && (
                       <Button className="w-full" size="sm" asChild>
                         <a
-                          href={event.registration_link}
+                          href={event.registration_link.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
                         >

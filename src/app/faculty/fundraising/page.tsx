@@ -118,18 +118,19 @@ export default function FacultyFundraisingPage() {
   };
 
   const handleDelete = async () => {
-    if (!campaignToDelete) return;
+    if (!campaignToDelete || !user) return;
     setIsDeleting(true);
 
-    // Delete from Supabase
+    // Delete from Supabase (scoped to creator)
     const { error: deleteError } = await supabase
       .from('fundraising_campaigns')
       .delete()
-      .eq('id', campaignToDelete.id);
+      .eq('id', campaignToDelete.id)
+      .eq('created_by_uid', user.uid);
 
     if (deleteError) {
       console.error('Error deleting campaign:', deleteError);
-      toast({ title: "Error", description: `Failed to delete campaign: ${deleteError.message}`, variant: "destructive" });
+      toast({ title: "Error", description: "Failed to delete campaign. Please try again.", variant: "destructive" });
       setIsDeleting(false);
       return;
     }

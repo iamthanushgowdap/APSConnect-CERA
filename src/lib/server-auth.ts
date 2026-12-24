@@ -89,7 +89,7 @@ export async function requireAuth(
 
   const { data: profile, error: profileError } = await supabaseAdmin
     .from('user_profiles')
-    .select('role')
+    .select('role, is_approved')
     .eq('id', user.id)
     .single();
 
@@ -104,6 +104,16 @@ export async function requireAuth(
   }
 
   const role = String(profile.role).toLowerCase();
+
+  if (role === 'student' && profile.is_approved === false) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Forbidden: Account is pending approval' },
+        { status: 403 }
+      ),
+    };
+  }
 
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(role as AllowedRole)) {
     return {

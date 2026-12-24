@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: error?.message || 'An error occurred while generating your resume.',
+        error: 'An error occurred while generating your resume. Please try again.',
       },
       { status: 500 }
     );

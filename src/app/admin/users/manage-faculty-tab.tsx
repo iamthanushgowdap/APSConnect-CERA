@@ -881,17 +881,14 @@ export default function ManageFacultyTab() {
                 )}
               />
 
+              {!editingFaculty && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
-                        {editingFaculty
-                          ? "New Password (optional)"
-                          : "Password"}
-                      </FormLabel>
+                      <FormLabel>Password</FormLabel>
                       <FormControl>
                         <PasswordInput placeholder="••••••••" {...field} />
                       </FormControl>
@@ -904,11 +901,7 @@ export default function ManageFacultyTab() {
                   name="confirmPassword"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
-                        {editingFaculty
-                          ? "Confirm New Password"
-                          : "Confirm Password"}
-                      </FormLabel>
+                      <FormLabel>Confirm Password</FormLabel>
                       <FormControl>
                         <PasswordInput placeholder="••••••••" {...field} />
                       </FormControl>
@@ -917,6 +910,7 @@ export default function ManageFacultyTab() {
                   )}
                 />
               </div>
+              )}
 
               <DialogFooter className="gap-2 sm:gap-0">
                 <DialogClose asChild>

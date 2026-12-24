@@ -108,9 +108,16 @@ export function FeeRecordForm({ onSubmitSuccess, initialData, students: initialS
     setIsLoading(true);
 
     try {
-      // Calculate payment status
+      // Recompute total from component fees server-side convention and avoid marking ₹0 as paid
+      const computedTotal =
+        Number(data.tuition_fee || 0) +
+        Number(data.hostel_fee || 0) +
+        Number(data.library_fee || 0) +
+        Number(data.lab_fee || 0) +
+        Number(data.other_fees || 0);
+
       let payment_status: FeeStatus = 'pending';
-      if (data.paid_amount >= data.total_amount) {
+      if (computedTotal > 0 && data.paid_amount >= computedTotal) {
         payment_status = 'paid';
       } else if (data.paid_amount > 0) {
         payment_status = 'partial';
@@ -125,7 +132,7 @@ export function FeeRecordForm({ onSubmitSuccess, initialData, students: initialS
         library_fee: data.library_fee,
         lab_fee: data.lab_fee,
         other_fees: data.other_fees,
-        total_amount: data.total_amount,
+        total_amount: computedTotal,
         paid_amount: data.paid_amount,
         due_date: data.due_date.toISOString().split('T')[0],
         payment_status,

@@ -331,12 +331,16 @@ export default function AdminStudyMaterialsPage() {
                       <TableCell>{material.uploaded_by_display_name}</TableCell>
                       <TableCell>{format(new Date(material.created_at), "PPp")}</TableCell>
                       <TableCell className="text-right space-x-2">
-                          <Button variant="outline" size="sm" onClick={() => openEditDialog(material)} aria-label={`Edit material ${material.title}`}>
-                              <Edit3 className="h-3 w-3 mr-1 sm:mr-2" /> <span className="hidden sm:inline">Edit</span>
-                          </Button>
-                          <Button variant="destructive" size="sm" onClick={() => confirmDeleteMaterial(material)} aria-label={`Delete material ${material.title}`}>
-                              <Trash2 className="h-3 w-3 mr-1 sm:mr-2" /> <span className="hidden sm:inline">Delete</span>
-                          </Button>
+                          {canUpload && (
+                            <>
+                              <Button variant="outline" size="sm" onClick={() => openEditDialog(material)} aria-label={`Edit material ${material.title}`}>
+                                  <Edit3 className="h-3 w-3 mr-1 sm:mr-2" /> <span className="hidden sm:inline">Edit</span>
+                              </Button>
+                              <Button variant="destructive" size="sm" onClick={() => confirmDeleteMaterial(material)} aria-label={`Delete material ${material.title}`}>
+                                  <Trash2 className="h-3 w-3 mr-1 sm:mr-2" /> <span className="hidden sm:inline">Delete</span>
+                              </Button>
+                            </>
+                          )}
                       </TableCell>
                     </TableRow>
                   ))}

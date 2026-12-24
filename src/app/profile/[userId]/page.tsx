@@ -129,15 +129,15 @@ export default function PublicProfilePage() {
             <h3 className="font-semibold text-lg border-b pb-2">Contact Information</h3>
             <InfoItem icon={Mail} text={profile.email} href={`mailto:${profile.email}`} />
             {profile.phone && <InfoItem icon={Phone} text={profile.phone} href={`tel:${profile.phone}`} />}
-            {profile.linkedin_url && <InfoItem icon={Linkedin} text="LinkedIn Profile" href={profile.linkedin_url} isLink />}
-            {profile.github_url && <InfoItem icon={Github} text="GitHub Profile" href={profile.github_url} isLink />}
-            {profile.portfolio_url && <InfoItem icon={Globe} text="Portfolio/Website" href={profile.portfolio_url} isLink />}
+            {profile.linkedin_url && /^https?:\/\//i.test(profile.linkedin_url.trim()) && <InfoItem icon={Linkedin} text="LinkedIn Profile" href={profile.linkedin_url.trim()} isLink />}
+            {profile.github_url && /^https?:\/\//i.test(profile.github_url.trim()) && <InfoItem icon={Github} text="GitHub Profile" href={profile.github_url.trim()} isLink />}
+            {profile.portfolio_url && /^https?:\/\//i.test(profile.portfolio_url.trim()) && <InfoItem icon={Globe} text="Portfolio/Website" href={profile.portfolio_url.trim()} isLink />}
             {profile.social_links && typeof profile.social_links === 'object' && Object.keys(profile.social_links).length > 0 && (
               <>
-                {profile.social_links.twitter && <InfoItem icon={Twitter} text="Twitter" href={profile.social_links.twitter} isLink />}
-                {profile.social_links.instagram && <InfoItem icon={Instagram} text="Instagram" href={profile.social_links.instagram} isLink />}
-                {profile.social_links.facebook && <InfoItem icon={Facebook} text="Facebook" href={profile.social_links.facebook} isLink />}
-                {profile.social_links.youtube && <InfoItem icon={Youtube} text="YouTube" href={profile.social_links.youtube} isLink />}
+                {profile.social_links.twitter && /^https?:\/\//i.test(profile.social_links.twitter.trim()) && <InfoItem icon={Twitter} text="Twitter" href={profile.social_links.twitter.trim()} isLink />}
+                {profile.social_links.instagram && /^https?:\/\//i.test(profile.social_links.instagram.trim()) && <InfoItem icon={Instagram} text="Instagram" href={profile.social_links.instagram.trim()} isLink />}
+                {profile.social_links.facebook && /^https?:\/\//i.test(profile.social_links.facebook.trim()) && <InfoItem icon={Facebook} text="Facebook" href={profile.social_links.facebook.trim()} isLink />}
+                {profile.social_links.youtube && /^https?:\/\//i.test(profile.social_links.youtube.trim()) && <InfoItem icon={Youtube} text="YouTube" href={profile.social_links.youtube.trim()} isLink />}
               </>
             )}
              {isAlumni && (
@@ -155,7 +155,7 @@ export default function PublicProfilePage() {
             {profile.summary && <ResumeDisplaySection title="Professional Summary" items={[profile.summary]} renderItem={(item) => <p className="text-sm text-muted-foreground whitespace-pre-wrap">{item}</p>} />}
             {profile.education && profile.education.length > 0 && <ResumeDisplaySection title="Education" items={profile.education} renderItem={(item) => <div><p className="font-semibold">{item.degree}</p><p className="text-sm text-muted-foreground">{item.institution}</p><p className="text-xs text-muted-foreground">{item.graduationYear} &bull; Score: {item.score}</p></div>} />}
             {profile.experience && profile.experience.length > 0 && <ResumeDisplaySection title="Experience" items={profile.experience} renderItem={(item) => <div><p className="font-semibold">{item.title} at {item.company}</p><p className="text-xs text-muted-foreground">{item.duration}</p><p className="text-sm mt-1 whitespace-pre-wrap">{item.description}</p></div>} />}
-            {profile.projects && profile.projects.length > 0 && <ResumeDisplaySection title="Projects" items={profile.projects} renderItem={(item) => <div><Link href={item.link || '#'} target="_blank" className="font-semibold text-primary hover:underline">{item.title}</Link><p className="text-sm mt-1 whitespace-pre-wrap">{item.description}</p></div>} />}
+            {profile.projects && profile.projects.length > 0 && <ResumeDisplaySection title="Projects" items={profile.projects} renderItem={(item) => <div>{item.link && /^https?:\/\//i.test(item.link.trim()) ? <Link href={item.link.trim() as any} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">{item.title}</Link> : <p className="font-semibold">{item.title}</p>}<p className="text-sm mt-1 whitespace-pre-wrap">{item.description}</p></div>} />}
             {profile.skills && profile.skills.length > 0 && <ResumeDisplaySection title="Skills" items={profile.skills} renderItem={(item) => <Badge variant="secondary">{item}</Badge>} isBadgeList />}
             {profile.interests && profile.interests.length > 0 && <ResumeDisplaySection title="Interests & Hobbies" items={profile.interests} renderItem={(item) => <Badge variant="outline">{item}</Badge>} isBadgeList />}
             {profile.certifications && profile.certifications.length > 0 && <ResumeDisplaySection title="Certifications" items={profile.certifications} renderItem={(item) => <div><p className="font-semibold">{item.name}</p><p className="text-xs text-muted-foreground">{item.issuingBody} - {item.year}</p></div>} />}

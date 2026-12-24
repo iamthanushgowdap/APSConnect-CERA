@@ -1082,18 +1082,46 @@ export const createUserProfile = async (profile: Omit<UserProfile, 'created_at' 
 export const checkExistingUser = async (usn: string, studentId?: string) => {
   console.log('checkExistingUser: Checking for usn:', usn, 'studentId:', studentId);
 
-  const { data, error } = await supabase
+  const normalizedUsn = usn.trim();
+  const normalizedStudentId = studentId?.trim();
+
+  // Safe parameterized equality queries (no raw PostgREST .or() interpolation)
+  const { data: byUsn, error: usnError } = await supabase
     .from('user_profiles')
     .select('email, usn, student_id')
-    .or(`usn.eq.${usn}${studentId ? `,student_id.eq.${studentId}` : ''}`)
+    .eq('usn', normalizedUsn)
     .eq('role', 'student');
 
-  if (error) {
-    console.error('Error checking existing user:', error);
-    throw error;
+  if (usnError) {
+    console.error('Error checking existing user by USN:', usnError);
+    throw usnError;
   }
 
-  return data;
+  let results = byUsn || [];
+
+  if (normalizedStudentId) {
+    const { data: bySid, error: sidError } = await supabase
+      .from('user_profiles')
+      .select('email, usn, student_id')
+      .eq('student_id', normalizedStudentId)
+      .eq('role', 'student');
+
+    if (sidError) {
+      console.error('Error checking existing user by student_id:', sidError);
+      throw sidError;
+    }
+
+    const seen = new Set(results.map((r) => `${r.email}|${r.usn}|${r.student_id}`));
+    for (const row of bySid || []) {
+      const key = `${row.email}|${row.usn}|${row.student_id}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        results.push(row);
+      }
+    }
+  }
+
+  return results;
 };
 
 // Test database connection and permissions

@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('PDF Generation Error:', err);
     return NextResponse.json(
-      { error: 'PDF generation failed', details: err?.message || 'Unknown error' },
+      { error: 'PDF generation failed. Please try again.' },
       { status: 500 }
     );
   }

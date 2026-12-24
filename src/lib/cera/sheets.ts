@@ -1,7 +1,6 @@
 import { ceraCache, CERA_CACHE_DURATION } from '@/lib/cera-cache';
 
-const SHEET_ID =
-  process.env.CERA_SHEET_ID || process.env.NEXT_PUBLIC_CERA_SHEET_ID || '';
+const SHEET_ID = process.env.CERA_SHEET_ID || '';
 
 /**
  * Fetches rows from a Google Sheet tab via the public gviz JSON endpoint.

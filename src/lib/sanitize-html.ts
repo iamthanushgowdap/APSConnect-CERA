@@ -15,13 +15,15 @@ const BLOCKED_TAGS = new Set([
   'textarea',
   'select',
   'noscript',
+  'svg',
+  'math',
 ]);
 
-const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'action', 'formaction', 'poster']);
+const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'action', 'formaction', 'poster', 'data', 'background', 'srcset']);
 
 function isSafeUrl(raw: string): boolean {
   const trimmed = raw.trim().replace(/[\u0000-\u0020]+/g, '');
-  if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('/')) {
+  if (!trimmed || trimmed.startsWith('#') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
     return true;
   }
   const lower = trimmed.toLowerCase();
@@ -30,7 +32,7 @@ function isSafeUrl(raw: string): boolean {
     lower.startsWith('https://') ||
     lower.startsWith('mailto:') ||
     lower.startsWith('tel:') ||
-    lower.startsWith('data:image/')
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)
   );
 }
 
@@ -39,6 +41,7 @@ function sanitizeStyleText(css: string): string {
     .replace(/@import[^;]*;?/gi, '')
     .replace(/expression\s*\([^)]*\)/gi, '')
     .replace(/javascript\s*:/gi, '')
+    .replace(/url\s*\([^)]*\)/gi, 'none')
     .replace(/behavior\s*:[^;}]*/gi, '')
     .replace(/-moz-binding\s*:[^;}]*/gi, '');
 }
@@ -93,6 +96,10 @@ export function sanitizeHtml(dirty: string): string {
           if (name === 'style') {
             el.setAttribute('style', sanitizeStyleText(attr.value));
           }
+        }
+
+        if (tag === 'a' && el.getAttribute('target') === '_blank') {
+          el.setAttribute('rel', 'noopener noreferrer');
         }
 
         walk(el);

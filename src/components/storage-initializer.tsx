@@ -8,6 +8,7 @@ export function StorageInitializer() {
   const pathname = usePathname();
   const isPublicShowcase =
     pathname === '/' ||
+    pathname === '/apsconnect' ||
     pathname === '/departments' ||
     Boolean(pathname?.startsWith('/departments/')) ||
     pathname === '/naac';

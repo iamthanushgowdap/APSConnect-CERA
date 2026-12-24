@@ -35,9 +35,27 @@ export const ProfileService = {
 
   async cacheProfile(profile: UserProfile): Promise<void> {
     try {
+      // Allowlist only safe user-editable fields (never upsert role/is_approved from client cache)
+      const safeProfile: Record<string, any> = {
+        id: profile.id,
+        full_name: profile.full_name,
+        avatar_url: profile.avatar_url,
+        phone: profile.phone,
+        pronouns: profile.pronouns,
+        bio: profile.bio,
+        address: profile.address,
+        linkedin_url: profile.linkedin_url,
+        github_url: profile.github_url,
+        portfolio_url: profile.portfolio_url,
+        updated_at: new Date().toISOString(),
+      };
+      Object.keys(safeProfile).forEach((k) => {
+        if (safeProfile[k] === undefined) delete safeProfile[k];
+      });
+
       const { error } = await supabase
         .from('user_profiles')
-        .upsert(profile);
+        .upsert(safeProfile);
 
       if (error) {
         logError('Profile cache error', error);
@@ -48,14 +66,16 @@ export const ProfileService = {
   },
 
   async migrateLocalStorageProfile(uid: string): Promise<void> {
-    // For transition period - checks localStorage first, then migrates to Supabase
     const localStorageKey = `apsconnect_user_${uid}`;
     const localProfile = localStorage.getItem(localStorageKey);
-    
+
     if (localProfile) {
       try {
-        const profile = JSON.parse(localProfile);
-        await this.cacheProfile(profile);
+        const parsed = JSON.parse(localProfile);
+        if (parsed && typeof parsed === 'object') {
+          // Force id to match authenticated uid before caching
+          await this.cacheProfile({ ...parsed, id: uid });
+        }
         localStorage.removeItem(localStorageKey);
       } catch (error) {
         console.error('Migration failed for user:', uid, error);

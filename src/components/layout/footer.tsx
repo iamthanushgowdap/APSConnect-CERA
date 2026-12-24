@@ -113,13 +113,30 @@ export function Footer() {
     };
   }, []);
 
+  const isSafeExternalUrl = (raw?: string): string | null => {
+    if (!raw || !raw.trim()) return null;
+    try {
+      const parsed = new URL(raw.trim());
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+        ? parsed.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  };
+
   const socialNavItems = [
-    { platform: 'Facebook', href: socialLinks.socialfacebook, icon: Facebook },
-    { platform: 'Twitter', href: socialLinks.socialtwitter, icon: Twitter },
-    { platform: 'Instagram', href: socialLinks.socialinstagram, icon: Instagram },
-    { platform: 'LinkedIn', href: socialLinks.sociallinkedin, icon: Linkedin },
-    { platform: 'Github', href: socialLinks.socialgithub, icon: Github },
-  ].filter(item => item.href && item.href.trim() !== '');
+    { platform: 'Facebook', href: isSafeExternalUrl(socialLinks.socialfacebook), icon: Facebook },
+    { platform: 'Twitter', href: isSafeExternalUrl(socialLinks.socialtwitter), icon: Twitter },
+    { platform: 'Instagram', href: isSafeExternalUrl(socialLinks.socialinstagram), icon: Instagram },
+    { platform: 'LinkedIn', href: isSafeExternalUrl(socialLinks.sociallinkedin), icon: Linkedin },
+    { platform: 'Github', href: isSafeExternalUrl(socialLinks.socialgithub), icon: Github },
+  ].filter((item): item is { platform: string; href: string; icon: typeof Facebook } => Boolean(item.href));
+
+  const safeContactEmail =
+    contactEmail && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(contactEmail.trim())
+      ? contactEmail.trim()
+      : '';
 
 
   return (
@@ -129,10 +146,10 @@ export function Footer() {
           <p className="text-center text-sm leading-loose text-muted-foreground md:text-left">
             &copy; {new Date().getFullYear()} {SiteConfig.name}. All rights reserved.
           </p>
-          {contactEmail && (
+          {safeContactEmail && (
             <p className="text-center text-sm text-muted-foreground md:text-left">
-              Contact: <a href={`mailto:${contactEmail}`} className="hover:text-primary transition-colors">
-                {contactEmail}
+              Contact: <a href={`mailto:${safeContactEmail}`} className="hover:text-primary transition-colors">
+                {safeContactEmail}
               </a>
             </p>
           )}

@@ -506,9 +506,10 @@ export default function StudentFundraisingPage() {
                           Scan to contribute to &ldquo;{campaign.title}&rdquo;.
                         </DialogDescription>
                       </DialogHeader>
-                      {campaign.qrCodeDataUrl ? (
+                      {campaign.qrCodeDataUrl &&
+                      (/^(https:\/\/|data:image\/(png|jpeg|jpg|webp);base64,)/i.test(campaign.qrCodeDataUrl.trim())) ? (
                         <img
-                          src={campaign.qrCodeDataUrl}
+                          src={campaign.qrCodeDataUrl.trim()}
                           alt="Payment QR Code"
                           className="rounded-xl mx-auto max-h-72 object-contain border border-border/50"
                         />

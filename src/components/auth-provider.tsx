@@ -195,7 +195,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: null,
           displayName: null,
           role: 'student',
-          is_approved: true,
+          is_approved: false,
           groups: [],
         };
         setUser(basicUser);
@@ -389,7 +389,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             email: fallbackEmail,
             displayName: fallbackEmail.split('@')[0],
             role: 'student',
-            is_approved: true,
+            is_approved: false,
             groups: [],
           };
 
@@ -414,6 +414,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     activeUserIdRef.current = null;
     setUser(null);
     clearCache();
+    // Clear user-scoped/cached localStorage items so shared devices never leak previous user state
+    try {
+      localStorage.removeItem('apsconnect_notifications');
+      localStorage.removeItem('notifications_failure_count');
+      localStorage.removeItem('notification-prefs');
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('apsconnect_user_')) {
+          localStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
     try {
       await withTimeout(supabase.auth.signOut(), 5000, 'Sign out');
     } catch {

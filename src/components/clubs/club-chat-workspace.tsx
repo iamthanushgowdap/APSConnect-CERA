@@ -874,20 +874,35 @@ export function ClubChatWorkspace({ initialGroupId }: ClubChatWorkspaceProps) {
                   )}
                 >
                   {attachmentList.map((att, idx) => {
+                    let safeAttUrl: string | null = null;
+                    try {
+                      const p = new URL(att.url || "", window.location.origin);
+                      if (p.protocol === "https:" || p.protocol === "http:") {
+                        safeAttUrl = p.toString();
+                      }
+                    } catch {
+                      safeAttUrl = null;
+                    }
+                    if (!safeAttUrl) return null;
+
+                    const isSvg =
+                      (att.name || "").toLowerCase().endsWith(".svg") ||
+                      att.type === "image/svg+xml";
                     const img =
-                      isImageName(att.name) ||
-                      (att.type && att.type.startsWith("image/"));
-                    if (img && att.url) {
+                      !isSvg &&
+                      (isImageName(att.name) ||
+                        (att.type && att.type.startsWith("image/")));
+                    if (img) {
                       return (
                         <a
                           key={`${m.id}-att-${idx}`}
-                          href={att.url}
+                          href={safeAttUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900"
                         >
                           <img
-                            src={att.url}
+                            src={safeAttUrl}
                             alt={att.name}
                             className="max-h-56 max-w-[260px] object-cover"
                           />
@@ -897,7 +912,7 @@ export function ClubChatWorkspace({ initialGroupId }: ClubChatWorkspaceProps) {
                     return (
                       <a
                         key={`${m.id}-att-${idx}`}
-                        href={att.url}
+                        href={safeAttUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"

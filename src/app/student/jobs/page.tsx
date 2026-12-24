@@ -591,8 +591,8 @@ export default function StudentJobsPage() {
                       <div className="space-y-1 text-sm">
                         <p>{job.contact_email}</p>
                         {job.contact_phone && <p>{job.contact_phone}</p>}
-                        {job.website_url && (
-                          <a href={job.website_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                        {job.website_url && /^https?:\/\//i.test(job.website_url.trim()) && (
+                          <a href={job.website_url.trim()} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                             Company Website
                           </a>
                         )}
@@ -656,10 +656,10 @@ export default function StudentJobsPage() {
                   Apply Now
                 </h4>
                 <div className="space-y-2">
-                  {selectedApplyJob.application_url && (
+                  {selectedApplyJob.application_url && /^https?:\/\//i.test(selectedApplyJob.application_url.trim()) && (
                     <Button asChild className="w-full">
                       <a
-                        href={selectedApplyJob.application_url}
+                        href={selectedApplyJob.application_url.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -669,9 +669,9 @@ export default function StudentJobsPage() {
                     </Button>
                   )}
 
-                  {selectedApplyJob.application_email && (
+                  {selectedApplyJob.application_email && /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(selectedApplyJob.application_email.trim()) && (
                     <Button variant="outline" asChild className="w-full">
-                      <a href={`mailto:${selectedApplyJob.application_email}?subject=Application for ${selectedApplyJob.title} position`}>
+                      <a href={`mailto:${selectedApplyJob.application_email.trim()}?subject=${encodeURIComponent(`Application for ${selectedApplyJob.title} position`)}`}>
                         <Send className="h-4 w-4 mr-2" />
                         Send Application via Email
                       </a>

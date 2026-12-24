@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       {
         success: false,
         message: 'Failed to clear cache',
-        error: error?.message || 'Unknown error',
+        error: 'Internal server error',
       },
       { status: 500 }
     );

@@ -11,17 +11,46 @@ export interface UploadedFile {
 
 export class SupabaseStorage {
   private static readonly BUCKET_NAME = 'chat-attachments';
+  private static readonly MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+  private static readonly ALLOWED_EXTENSIONS = new Set([
+    'png', 'jpg', 'jpeg', 'webp', 'gif',
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv',
+  ]);
+  private static readonly ALLOWED_MIME_TYPES = new Set([
+    'image/png', 'image/jpeg', 'image/webp', 'image/gif',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'text/plain', 'text/csv',
+  ]);
 
   /**
    * Upload a file to Supabase storage
    */
   static async uploadFile(file: File, userId: string): Promise<UploadedFile> {
     try {
+      if (file.size > this.MAX_FILE_SIZE_BYTES) {
+        throw new Error('File exceeds the 10 MB upload limit.');
+      }
+
+      const rawExt = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() || '' : '';
+      const safeExt = rawExt.replace(/[^a-z0-9]/g, '');
+      if (!this.ALLOWED_EXTENSIONS.has(safeExt)) {
+        throw new Error('File type is not allowed. Upload images, PDFs, Office documents, TXT, or CSV files.');
+      }
+
+      if (file.type && !this.ALLOWED_MIME_TYPES.has(file.type)) {
+        throw new Error('Unsupported file MIME type.');
+      }
+
       console.log(`📤 Uploading file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
 
-      // Create a unique filename
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${userId}/${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      // Create a unique filename under the user's folder
+      const fileName = `${userId}/${Date.now()}-${Math.random().toString(36).substring(2)}.${safeExt}`;
 
       console.log(`📁 Target filename: ${fileName}`);
 
@@ -87,13 +116,16 @@ export class SupabaseStorage {
    */
   static async deleteFile(fileUrl: string): Promise<void> {
     try {
-      // Extract filename from URL
-      const urlParts = fileUrl.split('/');
-      const fileName = urlParts[urlParts.length - 1];
+      // Extract full bucket-relative object path (preserves `${userId}/filename`)
+      const marker = `/object/public/${this.BUCKET_NAME}/`;
+      const idx = fileUrl.indexOf(marker);
+      const objectPath = idx !== -1
+        ? decodeURIComponent(fileUrl.slice(idx + marker.length).split('?')[0])
+        : fileUrl.split('/').slice(-2).join('/').split('?')[0];
 
       const { error } = await supabase.storage
         .from(this.BUCKET_NAME)
-        .remove([fileName]);
+        .remove([objectPath]);
 
       if (error) {
         console.error('Delete error:', error);
@@ -143,30 +175,8 @@ export class SupabaseStorage {
           console.warn('⚠️ Could not test bucket read access:', testError instanceof Error ? testError.message : String(testError));
         }
 
-        // Test bucket write access by trying to upload a tiny test file
-        try {
-          const testFile = new File(['test'], 'test.txt', { type: 'text/plain' });
-          const testFileName = `test-access-${Date.now()}.txt`;
-
-          const { error: writeError } = await supabase.storage
-            .from(this.BUCKET_NAME)
-            .upload(testFileName, testFile);
-
-          if (writeError) {
-            console.error('❌ Bucket write access error:', writeError.message);
-            console.warn('⚠️ Bucket exists but write policies may be incorrect');
-            console.warn('💡 Check that INSERT policy allows authenticated users');
-          } else {
-            console.log('✅ Bucket write access verified');
-
-            // Clean up the test file
-            await supabase.storage.from(this.BUCKET_NAME).remove([testFileName]);
-          }
-        } catch (writeTestError) {
-          console.warn('⚠️ Could not test bucket write access:', writeTestError instanceof Error ? writeTestError.message : String(writeTestError));
-        }
-
-        console.log('🎯 File uploads should work if both read and write access are verified');
+        // Read-only check (no client-side test file uploads)
+        console.log('🎯 Chat attachments bucket ready');
 
       } else {
         console.log('❌ Chat attachments bucket does not exist');
@@ -184,29 +194,35 @@ export class SupabaseStorage {
    * Download a file by URL (works for both Supabase and blob URLs)
    */
   static async downloadFile(url: string, filename: string = 'download'): Promise<void> {
+    // Validate URL protocol once before any fetch or fallback
+    let parsedUrl: URL | null = null;
     try {
-      console.log('⬇️ Starting download for:', url);
+      parsedUrl = new URL(url, window.location.origin);
+    } catch {
+      parsedUrl = null;
+    }
 
-      if (url.includes('supabase')) {
-        console.log('☁️ Downloading from Supabase storage');
+    const isBlob = parsedUrl?.protocol === 'blob:';
+    const isHttp = parsedUrl?.protocol === 'https:' || parsedUrl?.protocol === 'http:';
+    if (!parsedUrl || (!isBlob && !isHttp)) {
+      throw new Error('Blocked unsafe download URL');
+    }
 
-        // Test URL accessibility first
-        try {
-          const testResponse = await fetch(url, { method: 'HEAD' });
-          if (!testResponse.ok) {
-            throw new Error(`URL not accessible: ${testResponse.status}`);
-          }
-        } catch (testError) {
-          console.error('❌ URL test failed:', testError);
-          throw testError;
+    const safeHref = parsedUrl.toString();
+    const isSupabaseHost =
+      isHttp &&
+      (parsedUrl.hostname.endsWith('.supabase.co') ||
+        parsedUrl.hostname.endsWith('.supabase.in'));
+
+    try {
+      if (isSupabaseHost) {
+        const testResponse = await fetch(safeHref, { method: 'HEAD' });
+        if (!testResponse.ok) {
+          throw new Error(`URL not accessible: ${testResponse.status}`);
         }
 
-        // Fetch and create blob for download
-        console.log('📥 Fetching file for download...');
-        const response = await fetch(url);
+        const response = await fetch(safeHref);
         const blob = await response.blob();
-
-        // Create download link with blob
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = blobUrl;
@@ -216,42 +232,24 @@ export class SupabaseStorage {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-
-        // Clean up blob URL
         URL.revokeObjectURL(blobUrl);
-
-        console.log('✅ File downloaded successfully');
-        console.log(`📥 Download completed: ${filename}`);
-
-      } else if (url.startsWith('blob:')) {
-        console.log('💾 Downloading existing blob URL');
-
-        // For existing blob URLs, create download link directly
+      } else if (isBlob) {
         const link = document.createElement('a');
-        link.href = url;
+        link.href = safeHref;
         link.download = filename;
         link.style.display = 'none';
 
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-
-        console.log('✅ Blob file download initiated');
-        console.log(`📥 Download started: ${filename}`);
-
       } else {
-        console.log('🔗 Opening external URL');
-        // For other URLs, open in new tab
-        window.open(url, '_blank');
-        console.log('✅ External URL opened');
+        window.open(safeHref, '_blank', 'noopener,noreferrer');
       }
     } catch (error) {
-      console.error('❌ Download failed:', error);
-
-      // Fallback: try direct link approach
-      console.log('⚠️ Using fallback download method');
+      console.error('Download failed:', error);
+      // Fallback only with already-validated safeHref
       const link = document.createElement('a');
-      link.href = url;
+      link.href = safeHref;
       link.download = filename;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';

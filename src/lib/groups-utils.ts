@@ -285,7 +285,7 @@ export async function assignUserToGroups(user: User): Promise<void> {
         // If assigned_semesters is specified, also filter by semester
         // But include 'ALL' semester groups (department groups) as well
         if (profile.assigned_semesters && profile.assigned_semesters.length > 0) {
-          query = query.or(`semester.in.(${profile.assigned_semesters.join(',')}),semester.eq.ALL`);
+          query = query.in('semester', [...profile.assigned_semesters, 'ALL']);
         }
 
         const { data: facultyGroups, error: facultyGroupsError } = await query;
@@ -318,7 +318,7 @@ export async function assignUserToGroups(user: User): Promise<void> {
           .select('id, branch, semester, type')
           .eq('branch', profile.branch)
           .eq('type', 'official')
-          .or(`semester.eq.${profile.semester},semester.eq.ALL`); // Include both specific semester and department groups
+          .in('semester', [profile.semester, 'ALL']); // Include both specific semester and department groups
 
         if (!officialError && studentOfficialGroups) {
           console.log(`✅ Found ${studentOfficialGroups.length} official groups for ${profile.branch} ${profile.semester}`);

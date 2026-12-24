@@ -271,6 +271,24 @@ export default function AlumniJobsPage() {
         return;
       }
 
+      const safeWebsiteUrl =
+        formData.website_url && /^https?:\/\//i.test(formData.website_url.trim())
+          ? formData.website_url.trim()
+          : null;
+      const safeApplicationUrl =
+        formData.application_url && /^https?:\/\//i.test(formData.application_url.trim())
+          ? formData.application_url.trim()
+          : null;
+
+      if (formData.website_url?.trim() && !safeWebsiteUrl) {
+        toast({ title: "Invalid URL", description: "Company website URL must start with https:// or http://", variant: "destructive" });
+        return;
+      }
+      if (formData.application_url?.trim() && !safeApplicationUrl) {
+        toast({ title: "Invalid URL", description: "Application URL must start with https:// or http://", variant: "destructive" });
+        return;
+      }
+
       const jobData = {
         ...formData,
         posted_by_id: authUser.uid,
@@ -281,7 +299,8 @@ export default function AlumniJobsPage() {
         minimum_cgpa: formData.minimum_cgpa ? parseFloat(formData.minimum_cgpa) : null,
         application_deadline: formData.application_deadline || null,
         contact_phone: formData.contact_phone || null,
-        website_url: formData.website_url || null,
+        website_url: safeWebsiteUrl,
+        application_url: safeApplicationUrl,
       };
 
       const { error } = await supabase
@@ -322,6 +341,24 @@ export default function AlumniJobsPage() {
     try {
       setSubmitting(true);
 
+      const safeWebsiteUrl =
+        formData.website_url && /^https?:\/\//i.test(formData.website_url.trim())
+          ? formData.website_url.trim()
+          : null;
+      const safeApplicationUrl =
+        formData.application_url && /^https?:\/\//i.test(formData.application_url.trim())
+          ? formData.application_url.trim()
+          : null;
+
+      if (formData.website_url?.trim() && !safeWebsiteUrl) {
+        toast({ title: "Invalid URL", description: "Company website URL must start with https:// or http://", variant: "destructive" });
+        return;
+      }
+      if (formData.application_url?.trim() && !safeApplicationUrl) {
+        toast({ title: "Invalid URL", description: "Application URL must start with https:// or http://", variant: "destructive" });
+        return;
+      }
+
       const jobData = {
         ...formData,
         salary_min: formData.salary_min ? parseFloat(formData.salary_min) : null,
@@ -329,14 +366,16 @@ export default function AlumniJobsPage() {
         minimum_cgpa: formData.minimum_cgpa ? parseFloat(formData.minimum_cgpa) : null,
         application_deadline: formData.application_deadline || null,
         contact_phone: formData.contact_phone || null,
-        website_url: formData.website_url || null,
+        website_url: safeWebsiteUrl,
+        application_url: safeApplicationUrl,
         updated_at: new Date().toISOString(),
       };
 
       const { error } = await supabase
         .from('jobs')
         .update(jobData)
-        .eq('id', editingJob.id);
+        .eq('id', editingJob.id)
+        .eq('posted_by_id', authUser?.uid || '');
 
       if (error) {
         console.error('Error updating job:', error);
@@ -374,7 +413,8 @@ export default function AlumniJobsPage() {
       const { error } = await supabase
         .from('jobs')
         .delete()
-        .eq('id', jobId);
+        .eq('id', jobId)
+        .eq('posted_by_id', authUser?.uid || '');
 
       if (error) {
         console.error('Error deleting job:', error);
@@ -405,7 +445,8 @@ export default function AlumniJobsPage() {
       const { error } = await supabase
         .from('jobs')
         .update({ is_active: !isActive })
-        .eq('id', jobId);
+        .eq('id', jobId)
+        .eq('posted_by_id', authUser?.uid || '');
 
       if (error) {
         console.error('Error updating job status:', error);
@@ -1027,8 +1068,8 @@ export default function AlumniJobsPage() {
                     <div className="space-y-1 text-sm">
                       <p>{job.contact_email}</p>
                       {job.contact_phone && <p>{job.contact_phone}</p>}
-                      {job.website_url && (
-                        <a href={job.website_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                      {job.website_url && /^https?:\/\//i.test(job.website_url.trim()) && (
+                        <a href={job.website_url.trim()} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                           Company Website
                         </a>
                       )}

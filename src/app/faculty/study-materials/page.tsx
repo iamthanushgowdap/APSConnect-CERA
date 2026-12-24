@@ -158,13 +158,14 @@ export default function FacultyStudyMaterialsPage() {
   };
 
   const handleDeleteMaterial = async () => {
-    if (!materialToDelete) return;
+    if (!materialToDelete || !user) return;
 
     try {
       const { error } = await supabase
         .from('study_materials')
         .delete()
-        .eq('id', materialToDelete.id);
+        .eq('id', materialToDelete.id)
+        .eq('uploaded_by', user.uid);
 
       if (error) {
         console.error('Error deleting material:', error);

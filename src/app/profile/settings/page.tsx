@@ -38,9 +38,9 @@ const profileSchema = z.object({
   summary: z.string().max(1000, "Summary too long.").optional().or(z.literal('')),
   phoneNumber: z.string().max(20, "Phone number too long.").optional().or(z.literal('')),
   address: z.string().max(200, "Address too long.").optional().or(z.literal('')),
-  linkedinUrl: z.string().url("Invalid LinkedIn URL.").optional().or(z.literal('')),
-  githubUrl: z.string().url("Invalid GitHub URL.").optional().or(z.literal('')),
-  portfolioUrl: z.string().url("Invalid Portfolio URL.").optional().or(z.literal('')),
+  linkedinUrl: z.string().url("Invalid LinkedIn URL.").refine((v) => /^https?:\/\//i.test(v), "Only http(s) URLs are allowed.").optional().or(z.literal('')),
+  githubUrl: z.string().url("Invalid GitHub URL.").refine((v) => /^https?:\/\//i.test(v), "Only http(s) URLs are allowed.").optional().or(z.literal('')),
+  portfolioUrl: z.string().url("Invalid Portfolio URL.").refine((v) => /^https?:\/\//i.test(v), "Only http(s) URLs are allowed.").optional().or(z.literal('')),
   pronouns: z.string().max(50, "Pronouns cannot exceed 50 characters.").optional().or(z.literal('')),
   // Alumni Fields
   placementCompany: z.string().max(100, "Company name too long.").optional().or(z.literal('')),
@@ -49,7 +49,7 @@ const profileSchema = z.object({
   // Resume Sections
   education: z.array(z.object({ id: z.string(), degree: z.string().min(1, "Degree is required.").min(1, "Degree is required."), institution: z.string().min(1, "Institution is required."), graduationYear: z.string().min(4, "Year is required.").max(4), score: z.string().min(1, "Score/GPA is required."), scoreType: z.enum(['score', 'cgpa']).default('score'), })).optional(),
   experience: z.array(z.object({ id: z.string(), title: z.string().min(1, "Job title is required."), company: z.string().min(1, "Company name is required."), duration: z.string().min(1, "Duration is required."), description: z.string().min(1, "Description is required."), })).optional(),
-  projects: z.array(z.object({ id: z.string(), title: z.string().min(1, "Project title is required."), description: z.string().min(1, "Description is required."), link: z.string().url("Invalid link.").optional().or(z.literal('')), })).optional(),
+  projects: z.array(z.object({ id: z.string(), title: z.string().min(1, "Project title is required."), description: z.string().min(1, "Description is required."), link: z.string().url("Invalid link.").refine((v) => /^https?:\/\//i.test(v), "Only http(s) URLs are allowed.").optional().or(z.literal('')), })).optional(),
   skills: z.array(z.object({ id: z.string(), name: z.string().min(1, "Skill name is required.") })).optional(),
   certifications: z.array(z.object({ id: z.string(), name: z.string().min(1, "Certification name is required."), issuingBody: z.string().min(1, "Issuing body is required."), year: z.string().min(4, "Year is required.").max(4), })).optional(),
   achievements: z.array(z.object({ id: z.string(), description: z.string().min(1, "Achievement is required.") })).optional(),

@@ -4,6 +4,16 @@ import { fetchSheetData, getDataFromSource } from '@/lib/cera/sheets';
 import { detectIntentLocally, buildLocalFallbackResponse } from '@/lib/cera/intent-engine';
 import { requireAuth } from '@/lib/server-auth';
 
+function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // Database query functions
 async function getAssignmentsFromDB(branch = null, semester = null) {
     try {
@@ -317,15 +327,15 @@ function createTimetableTable(timetableData) {
                 dayData.entries.forEach(entry => {
                     // Show both classes and breaks
                     if ((entry.type === 'class' || entry.type === 'break') && entry.subject) {
-                        let classInfo = entry.subject;
+                        let classInfo = escapeHtml(entry.subject);
                         if (entry.subject_code && entry.subject_code.trim()) {
-                            classInfo += `<br><small>${entry.subject_code}`;
+                            classInfo += `<br><small>${escapeHtml(entry.subject_code)}`;
                             if (entry.room_number && entry.room_number.trim()) {
-                                classInfo += ` • ${entry.room_number}`;
+                                classInfo += ` • ${escapeHtml(entry.room_number)}`;
                             }
                             classInfo += '</small>';
                         } else if (entry.room_number && entry.room_number.trim()) {
-                            classInfo += `<br><small>${entry.room_number}</small>`;
+                            classInfo += `<br><small>${escapeHtml(entry.room_number)}</small>`;
                         }
                         scheduleMap[day][entry.period] = classInfo;
                     }
@@ -418,8 +428,8 @@ function createTodayTimetableTable(todayData, isTomorrow = false) {
                       <div class="timetable-class-type">${entry.type === 'break' || subject.toLowerCase().includes('break') ? 'BREAK' : 'CLASS'}</div>
                     </div>
                     <div class="timetable-class-body">
-                      <div class="timetable-class-title">${subject}</div>
-                      <div class="timetable-class-details">${teacher} • ${room}</div>
+                      <div class="timetable-class-title">${escapeHtml(subject)}</div>
+                      <div class="timetable-class-details">${escapeHtml(teacher)} • ${escapeHtml(room)}</div>
                     </div>
                   </div>
                 `;
@@ -516,7 +526,7 @@ function createTodayTimetableTable(todayData, isTomorrow = false) {
         <div class="timetable-footer">${isTomorrow ? '💡 Tip: Ask "Today\'s classes" for today\'s schedule.' : '💡 Tip: Ask "Tomorrow\'s classes" for the next schedule.'}</div>
 
         <div class="timetable-card-footer">
-          <a href="/student/timetable" class="timetable-redirect" onclick="window.open('/student/timetable', '_blank')">📅 View Full Timetable</a>
+          <a href="/student/timetable" class="timetable-redirect" target="_blank" rel="noopener noreferrer">📅 View Full Timetable</a>
         </div>
       </div>
     `;
@@ -539,10 +549,10 @@ function createCompactAssignmentsCard(assignments) {
     assignmentsHTML += `
       <div class="assignment-item">
         <div class="assignment-header">
-          <div class="assignment-title">${assignment.title}</div>
+          <div class="assignment-title">${escapeHtml(assignment.title)}</div>
           <div class="assignment-due">${dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
         </div>
-        <div class="assignment-details">${assignment.course_name} • ${assignment.description || 'No description'}</div>
+        <div class="assignment-details">${escapeHtml(assignment.course_name)} • ${escapeHtml(assignment.description || 'No description')}</div>
         <div class="assignment-status ${daysUntilDue <= 0 ? 'overdue' : daysUntilDue <= 3 ? 'urgent' : 'normal'}">
           ${daysUntilDue <= 0 ? 'OVERDUE' : daysUntilDue === 1 ? 'Tomorrow' : `${daysUntilDue} days`}
         </div>
@@ -633,7 +643,7 @@ function createCompactAssignmentsCard(assignments) {
       ${assignmentsHTML}
       
       <div class="assignments-footer">
-        <a href="/student/assignments" class="assignments-redirect" onclick="window.open('/student/assignments', '_blank')">📝 View All Assignments</a>
+        <a href="/student/assignments" class="assignments-redirect" target="_blank" rel="noopener noreferrer">📝 View All Assignments</a>
       </div>
     </div>
   `;
@@ -1782,7 +1792,7 @@ export async function POST(request) {
               <div class="attendance-footer">Data retrieved from Google Sheets</div>
 
               <div class="attendance-card-footer">
-                <a href="/student/attendance" class="attendance-redirect" onclick="window.open('/student/attendance', '_blank')">📊 View Attendance History</a>
+                <a href="/student/attendance" class="attendance-redirect" target="_blank" rel="noopener noreferrer">📊 View Attendance History</a>
               </div>
             </div>
           `;
@@ -1987,7 +1997,7 @@ export async function POST(request) {
                       ${event.category ? ` • 🏷️ ${event.category}` : ''}
                       ${event.targetAudience ? ` • 👥 ${event.targetAudience}` : ''}
                     </div>
-                    ${event.registrationLink ? `<div class="event-registration"><a href="${event.registrationLink}" target="_blank" class="registration-link">Register Here</a>${event.registrationDeadline ? (() => {
+                    ${event.registrationLink && /^https?:\/\//i.test(String(event.registrationLink).trim()) ? `<div class="event-registration"><a href="${escapeHtml(String(event.registrationLink).trim())}" target="_blank" rel="noopener noreferrer" class="registration-link">Register Here</a>${event.registrationDeadline ? (() => {
                       try {
                         const deadlineDate = new Date(event.registrationDeadline);
                         if (!isNaN(deadlineDate.getTime())) {
@@ -2034,7 +2044,7 @@ export async function POST(request) {
           console.log('🚀 === PROFILE QUERY STARTED ===');
           console.log('👤 Processing profile/about me query...');
           
-          const activeSheetId = process.env.CERA_SHEET_ID || process.env.NEXT_PUBLIC_CERA_SHEET_ID || '';
+          const activeSheetId = process.env.CERA_SHEET_ID || '';
           console.log('🔧 CERA Configuration Check:');
           console.log('  SHEET_ID configured:', !!activeSheetId);
 

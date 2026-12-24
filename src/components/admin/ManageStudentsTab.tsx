@@ -961,6 +961,7 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                                           </Tooltip>
                                         )}
 
+                                        {actor?.role === "admin" && (
                                         <Tooltip>
                                           <TooltipTrigger asChild>
                                             <Button
@@ -980,6 +981,7 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                                             <p>Change Password</p>
                                           </TooltipContent>
                                         </Tooltip>
+                                        )}
                                       </div>
                                     </div>
                                   ))}

@@ -242,39 +242,51 @@ export function NotificationCenter({ user, onClose }: NotificationCenterProps) {
     }
   };
 
+  const isSafeInternalPath = (href: string) =>
+    typeof href === 'string' &&
+    href.startsWith('/') &&
+    !href.startsWith('//') &&
+    !href.includes('\\') &&
+    !/[\u0000-\u001f]/.test(href);
+
   const handleNotificationClick = (notification: Notification) => {
     if (notification.href) {
-      // Mark as read in database first
-      supabase
+      // Mark as read in database first (scoped to current user)
+      let updateQuery = supabase
         .from('notifications')
         .update({ read: true })
-        .eq('id', notification.id)
-        .then(({ error: dbError }) => {
-          if (dbError) {
-            console.error('Error marking notification as read in database:', dbError);
-          }
+        .eq('id', notification.id);
+      if (user?.uid) {
+        updateQuery = updateQuery.eq('user_id', user.uid);
+      }
 
-          // Also mark as read in localStorage
-          try {
-            const localNotifications = JSON.parse(localStorage.getItem('apsconnect_notifications') || '[]');
-            const updatedLocalNotifications = localNotifications.map((n: any) => {
-              if (n.id === notification.id) {
-                return { ...n, isRead: true, read: true };
-              }
-              return n;
-            });
-            localStorage.setItem('apsconnect_notifications', JSON.stringify(updatedLocalNotifications));
-          } catch (localStorageError) {
-            console.error('Error updating localStorage notification:', localStorageError);
-          }
+      updateQuery.then(({ error: dbError }) => {
+        if (dbError) {
+          console.error('Error marking notification as read in database:', dbError);
+        }
 
-          // Navigate regardless of errors
+        // Also mark as read in localStorage (scoped to current user)
+        try {
+          const localNotifications = JSON.parse(localStorage.getItem('apsconnect_notifications') || '[]');
+          const updatedLocalNotifications = localNotifications.map((n: any) => {
+            if (n.id === notification.id && (!user?.uid || n.user_id === user.uid)) {
+              return { ...n, isRead: true, read: true };
+            }
+            return n;
+          });
+          localStorage.setItem('apsconnect_notifications', JSON.stringify(updatedLocalNotifications));
+        } catch (localStorageError) {
+          console.error('Error updating localStorage notification:', localStorageError);
+        }
+
+        if (isSafeInternalPath(notification.href)) {
           router.push(notification.href as any);
-          onClose();
+        }
+        onClose();
 
-          // Dispatch event to update navbar badge count
-          window.dispatchEvent(new CustomEvent('notificationsUpdated'));
-        });
+        // Dispatch event to update navbar badge count
+        window.dispatchEvent(new CustomEvent('notificationsUpdated'));
+      });
     }
   };
 

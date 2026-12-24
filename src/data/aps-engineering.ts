@@ -1204,8 +1204,8 @@ export const DEPARTMENTS: EngDepartment[] = [
       "Job opportunities in Engineering: Graduates have options across engineering roles, supply chain, finance and IT, building skills in planning, analytical thinking, presentation, numeracy, computing, data analysis, logical thinking, problem solving, project management, research, teamwork and resilience.",
     ],
     researchLinks: [
-      { label: "Dr. Shobha N.C. - Optical, Thermal & Statistical Parameter Study (MATLAB)", href: "http://doi.org/10.1007/s13538-019-00670-9" },
-      { label: "Dr. Shobha N.C. - Orientational Order Parameter of Liquid Crystalline Nano Composites", href: "http://doi.org/10.17586/2220-8054-2019-10-3-243-254" },
+      { label: "Dr. Shobha N.C. - Optical, Thermal & Statistical Parameter Study (MATLAB)", href: "https://doi.org/10.1007/s13538-019-00670-9" },
+      { label: "Dr. Shobha N.C. - Orientational Order Parameter of Liquid Crystalline Nano Composites", href: "https://doi.org/10.17586/2220-8054-2019-10-3-243-254" },
       { label: "Dr. K.S. Anand - Finite-time Synchronization of Markovian Jumping Networks", href: "https://doi.org/10.1016/j.cjph.2019.09.018" },
       { label: "Dr. K.S. Anand - Synchronization of Singular Markovian Jumping Networks", href: "https://doi.org/10.1007/s10473-020-0319-y" },
       { label: "Dr. K.S. Anand - LMI Approach to Asymptotic Stability of Linear Systems", href: "https://www.eurchembull.com/uploads/paper/5a24fbd52f34239bace52a51a6946e4a.pdf" },

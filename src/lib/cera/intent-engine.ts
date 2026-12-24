@@ -557,18 +557,29 @@ export function detectIntentLocally(
  * Generates a clear, helpful response when a query doesn't match a specific
  * Google Sheets data handler (replaces the Gemini API general chat call).
  */
+function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildLocalFallbackResponse(
   userQuery: string,
   userContext: Record<string, any> = {}
 ): string {
-  const name = userContext.full_name || userContext.displayName || 'there';
-  const branch = userContext.branch || 'your branch';
-  const semester = userContext.semester ? `Sem ${userContext.semester}` : 'your semester';
+  const name = escapeHtml(userContext.full_name || userContext.displayName || 'there');
+  const branch = escapeHtml(userContext.branch || 'your branch');
+  const semester = escapeHtml(userContext.semester ? `Sem ${userContext.semester}` : 'your semester');
+  const safeQuery = escapeHtml(userQuery || '');
 
   return `
 <div class="cera-smart-help" style="padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; color: #1e293b; font-family: system-ui, sans-serif;">
   <div style="font-weight: 700; font-size: 15px; margin-bottom: 6px; color: #0f172a;">
-    Hi ${name}! I couldn't find an exact match for <em>"${String(userQuery || '').replace(/[<>&"]/g, '')}"</em>.
+    Hi ${name}! I couldn't find an exact match for <em>"${safeQuery}"</em>.
   </div>
   <div style="font-size: 13px; color: #475569; margin-bottom: 12px;">
     I fetch live college data directly from Google Sheets for <strong>${branch} (${semester})</strong>. Try asking about:

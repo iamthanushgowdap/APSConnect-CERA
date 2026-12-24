@@ -126,8 +126,19 @@ export default function AdminEventsPage() {
     try {
       console.log('Creating event with data:', formData);
 
+      const safeRegLink = formData.registration_link?.trim() || '';
+      if (safeRegLink && !/^https?:\/\//i.test(safeRegLink)) {
+        toast({
+          title: 'Invalid URL',
+          description: 'Registration link must start with https:// or http://',
+          variant: 'destructive'
+        });
+        return;
+      }
+
       const eventData: Omit<Event, 'id'> = {
         ...formData,
+        registration_link: safeRegLink || undefined,
         target_audience: formData.target_audience as any,
         target_branches: formData.target_branches.length > 0 ? formData.target_branches : undefined,
         target_semesters: formData.target_semesters.length > 0 ? (formData.target_semesters as any) : undefined,
@@ -620,10 +631,10 @@ export default function AdminEventsPage() {
                     </div>
                   )}
                 </div>
-                {event.registration_link && (
+                {event.registration_link && /^https?:\/\//i.test(event.registration_link.trim()) && (
                   <div className="mt-4">
                     <Button size="sm" asChild>
-                      <a href={event.registration_link} target="_blank" rel="noopener noreferrer">
+                      <a href={event.registration_link.trim()} target="_blank" rel="noopener noreferrer">
                         Register Now
                       </a>
                     </Button>

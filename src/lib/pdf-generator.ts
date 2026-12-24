@@ -58,33 +58,15 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       const url = req.url();
+      // Only allow inline data: and about: URLs — abort all outbound network requests to prevent SSRF/DNS rebinding
       if (url.startsWith('data:') || url.startsWith('about:')) {
         req.continue();
         return;
       }
-      try {
-        const parsed = new URL(url);
-        const host = parsed.hostname.toLowerCase();
-        if (
-          (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
-          host === 'localhost' ||
-          host === '127.0.0.1' ||
-          host === '::1' ||
-          host.startsWith('10.') ||
-          host.startsWith('192.168.') ||
-          host.startsWith('169.254.') ||
-          /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
-        ) {
-          req.abort();
-          return;
-        }
-        req.continue();
-      } catch {
-        req.abort();
-      }
+      req.abort();
     });
 
-    await page.setContent(html, { waitUntil: 'networkidle0', timeout: 20000 });
+    await page.setContent(html, { waitUntil: 'load', timeout: 20000 });
 
     const pdf = await page.pdf({
       format: 'A4',

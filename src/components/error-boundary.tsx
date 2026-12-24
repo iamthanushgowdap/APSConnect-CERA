@@ -58,7 +58,7 @@ function DefaultErrorFallback({ error, resetError }: { error?: Error; resetError
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {error && (
+          {process.env.NODE_ENV === 'development' && error && (
             <div className="text-xs text-muted-foreground bg-muted p-2 rounded font-mono overflow-x-auto">
               {error.message}
             </div>

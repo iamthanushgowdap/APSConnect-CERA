@@ -7,6 +7,17 @@ const pwaConfig = withPWA({
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
   maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10MB
+  runtimeCaching: [
+    {
+      // Never cache API responses or Supabase authenticated calls on shared devices
+      urlPattern: /^https:\/\/[^/]*\.supabase\.co\/.*/i,
+      handler: 'NetworkOnly',
+    },
+    {
+      urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith('/api/'),
+      handler: 'NetworkOnly',
+    },
+  ],
 });
 
 const nextConfig: NextConfig = {
@@ -81,6 +92,21 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(self), geolocation=()',
+          },
+          {
+            key: 'Content-Security-Policy-Report-Only',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "img-src 'self' data: blob: https://apset.co.in https://*.supabase.co https://lh3.googleusercontent.com https://picsum.photos",
+              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://apset.co.in",
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "object-src 'none'",
+            ].join('; '),
           },
         ],
       },

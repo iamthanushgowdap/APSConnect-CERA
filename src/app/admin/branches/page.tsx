@@ -186,8 +186,7 @@ export default function BranchManagementPage() {
       console.error("Error adding branch:", error);
       toast({
         title: "Error",
-        description:
-          error?.message || error?.details || "Failed to add branch.",
+        description: "Failed to add branch. Please try again.",
         variant: "destructive",
       });
     } finally {

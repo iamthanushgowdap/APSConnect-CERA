@@ -297,7 +297,7 @@ const CERAChat = () => {
         console.error('❌ API returned error:', data);
         setMessages(prev => [...prev, {
           type: MESSAGE_TYPES.SYSTEM,
-          text: data.error || data.detail || 'An unknown error occurred on the server.'
+          text: 'Unable to process your request right now. Please try again.'
         }]);
       }
     } catch (error) {
