@@ -8,6 +8,7 @@ import { AuthProvider } from '@/components/auth-provider';
 import { SiteConfig } from '@/config/site';
 import { StorageInitializer } from '@/components/storage-initializer';
 import { ConditionalFooter } from '@/components/layout/conditional-footer';
+import { GlobalMaintenanceGate } from '@/components/layout/maintenance-gate';
 import { AppErrorBoundary } from '@/components/error-boundary';
 import { PerformanceMonitor } from '@/components/performance/performance-monitor';
 import { RoutePreloader } from '@/components/performance/route-preloader';
@@ -82,7 +83,7 @@ export default function RootLayout({
             <PerformanceMonitor />
             <NewNavbar />
             <main className="flex-grow">
-              {children}
+              <GlobalMaintenanceGate>{children}</GlobalMaintenanceGate>
             </main>
             <ConditionalFooter />
           </AuthProvider>

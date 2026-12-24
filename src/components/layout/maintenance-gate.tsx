@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +15,7 @@ import {
   LogOut,
   Home,
   Loader2,
+  LifeBuoy,
 } from "lucide-react";
 
 export type MaintenanceScope = "student" | "faculty" | "alumni" | "cera";
@@ -33,6 +35,28 @@ const DEFAULT_FLAGS: MaintenanceFlags = {
   maintenance_cera_students: false,
   maintenance_message: "",
 };
+
+const PUBLIC_EXACT_PATHS = new Set(["/"]);
+const PUBLIC_PREFIX_PATHS = [
+  "/departments",
+  "/naac",
+  "/apsconnect",
+  "/privacy",
+  "/terms",
+  "/coming-soon",
+  "/support",
+  "/login",
+  "/register",
+  "/forgot-password",
+];
+
+function isPublicOrAllowedPath(pathname: string | null): boolean {
+  if (!pathname) return true;
+  if (PUBLIC_EXACT_PATHS.has(pathname)) return true;
+  return PUBLIC_PREFIX_PATHS.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 const SCOPE_META: Record<
   MaintenanceScope,
@@ -64,13 +88,12 @@ const SCOPE_META: Record<
   },
 };
 
-export function MaintenanceGate({
-  scope,
+export function GlobalMaintenanceGate({
   children,
 }: {
-  scope: MaintenanceScope;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const { user, signOut } = useAuth();
   const [flags, setFlags] = useState<MaintenanceFlags>(DEFAULT_FLAGS);
   const [checking, setChecking] = useState(false);
@@ -106,7 +129,7 @@ export function MaintenanceGate({
     void loadFlags();
 
     const channel = supabase
-      .channel(`maintenance-gate-${scope}`)
+      .channel("global-maintenance-gate")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "site_settings" },
@@ -119,7 +142,7 @@ export function MaintenanceGate({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [loadFlags, scope]);
+  }, [loadFlags]);
 
   const handleRecheck = async () => {
     setChecking(true);
@@ -127,39 +150,47 @@ export function MaintenanceGate({
     setChecking(false);
   };
 
-  // Admins are NEVER locked out by maintenance mode
+  // Never block public/auth/support pages or admins
+  if (isPublicOrAllowedPath(pathname)) {
+    return <>{children}</>;
+  }
+
   const role = user?.role?.toLowerCase();
-  if (role === "admin") {
+  if (!role || role === "admin") {
     return <>{children}</>;
   }
 
-  let isBlocked = false;
-  if (scope === "student") {
-    isBlocked =
-      flags.maintenance_students && (role === "student" || role === "pending");
-  } else if (scope === "faculty") {
-    isBlocked = flags.maintenance_faculty && role === "faculty";
-  } else if (scope === "alumni") {
-    isBlocked = flags.maintenance_alumni && role === "alumni";
-  } else if (scope === "cera") {
-    isBlocked =
-      (flags.maintenance_cera_students || flags.maintenance_students) &&
-      (role === "student" || role === "pending");
+  const isStudentLike = role === "student" || role === "pending";
+  const isCeraPath =
+    pathname === "/cera" || Boolean(pathname?.startsWith("/cera/"));
+
+  let blockedScope: MaintenanceScope | null = null;
+
+  if (isStudentLike) {
+    if (flags.maintenance_students) {
+      blockedScope = "student";
+    } else if (isCeraPath && flags.maintenance_cera_students) {
+      blockedScope = "cera";
+    }
+  } else if (role === "faculty" && flags.maintenance_faculty) {
+    blockedScope = "faculty";
+  } else if (role === "alumni" && flags.maintenance_alumni) {
+    blockedScope = "alumni";
   }
 
-  if (!isBlocked) {
+  if (!blockedScope) {
     return <>{children}</>;
   }
 
-  const meta = SCOPE_META[scope];
-  const isCera = scope === "cera";
+  const meta = SCOPE_META[blockedScope];
+  const isCeraOnly = blockedScope === "cera";
 
   return (
-    <div className="min-h-[75dvh] w-full flex items-center justify-center px-4 py-10 sm:py-16">
+    <div className="min-h-[75dvh] w-full flex items-center justify-center px-4 py-16 sm:py-24">
       <Card className="w-full max-w-lg border-border/80 shadow-lg rounded-2xl overflow-hidden">
         <CardContent className="p-6 sm:p-8 text-center space-y-5">
           <div className="mx-auto h-14 w-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-            {isCera ? (
+            {isCeraOnly ? (
               <Bot className="h-7 w-7" />
             ) : (
               <Wrench className="h-7 w-7" />
@@ -179,7 +210,11 @@ export function MaintenanceGate({
             {flags.maintenance_message || meta.defaultMessage}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-2">
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Need urgent help during maintenance? Visit our Support page to reach the college team.
+          </p>
+
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 pt-1">
             <Button
               type="button"
               onClick={handleRecheck}
@@ -194,7 +229,19 @@ export function MaintenanceGate({
               Check Again
             </Button>
 
-            {isCera ? (
+            <Button
+              type="button"
+              variant="secondary"
+              asChild
+              className="w-full sm:w-auto"
+            >
+              <Link href="/support">
+                <LifeBuoy className="mr-2 h-4 w-4" />
+                Contact Support
+              </Link>
+            </Button>
+
+            {isCeraOnly ? (
               <Button
                 type="button"
                 variant="outline"
