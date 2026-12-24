@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth, User } from "@/components/auth-provider";
+import { SemesterNoticeBanner } from "@/components/student/SemesterNoticeBanner";
 import {
   Card,
   CardContent,
@@ -208,6 +209,12 @@ export default function StudentDashboardPage() {
   const [placementJobTitle, setPlacementJobTitle] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [referralInfo, setReferralInfo] = useState("");
+  const [semesterNotice, setSemesterNotice] = useState<{
+    fromSemester: string | null;
+    toSemester: string | null;
+    message: string;
+    updatedAt: string | null;
+  } | null>(null);
   const { toast } = useToast();
 
   const fetchStudentData = useCallback(async () => {
@@ -245,6 +252,20 @@ export default function StudentDashboardPage() {
           rejectionReason: dbProfile.rejection_reason,
           is_approved: dbProfile.is_approved,
         };
+
+        if (
+          dbProfile.semester_notice_message &&
+          dbProfile.semester_notice_dismissed !== true
+        ) {
+          setSemesterNotice({
+            fromSemester: dbProfile.semester_notice_from || null,
+            toSemester: dbProfile.semester || null,
+            message: dbProfile.semester_notice_message,
+            updatedAt: dbProfile.semester_notice_at || null,
+          });
+        } else {
+          setSemesterNotice(null);
+        }
       }
     } catch (dbError) {
       console.error("Failed to fetch fresh profile from database:", dbError);
@@ -480,6 +501,17 @@ export default function StudentDashboardPage() {
           />
         </div>
       </header>
+
+      {/* Persistent Semester Updated Notice (stays until student clears it) */}
+      {semesterNotice && (
+        <SemesterNoticeBanner
+          fromSemester={semesterNotice.fromSemester}
+          toSemester={semesterNotice.toSemester}
+          message={semesterNotice.message}
+          updatedAt={semesterNotice.updatedAt}
+          onDismissed={() => setSemesterNotice(null)}
+        />
+      )}
 
       {/* Account Status Banners */}
       {isPendingApproval && (

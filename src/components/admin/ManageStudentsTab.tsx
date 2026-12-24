@@ -76,6 +76,7 @@ import {
 import { format, isValid } from "date-fns";
 import { User } from "@/components/auth-provider";
 import { PasswordInput } from "@/components/ui/password-input";
+import { SemesterPromotionDialog } from "@/components/admin/SemesterPromotionDialog";
 
 const passwordChangeSchema = z
   .object({
@@ -127,6 +128,8 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
     "approve" | "reject" | "revoke" | "changePassword" | "edit" | null
   >(null);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [editSemester, setEditSemester] = useState<string>("1st Sem");
+  const [editRemarks, setEditRemarks] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterBranch, setFilterBranch] = useState<string>("all");
   const [filterSemester, setFilterSemester] = useState<string>("all");
@@ -275,18 +278,57 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
           notifTitle = "Account Access Revoked";
           notifMessage = `Your access was revoked. Reason: ${rejectionReason.trim()}`;
           break;
-        case "edit":
+        case "edit": {
+          if (actor?.role !== "admin") {
+            toast({
+              title: "Unauthorized",
+              description: "Only administrators can change a student's semester.",
+              variant: "destructive",
+            });
+            return;
+          }
+          if (!editRemarks.trim()) {
+            toast({
+              title: "Remarks Required",
+              description: "Please enter remarks to notify the student about this semester change.",
+              variant: "destructive",
+            });
+            return;
+          }
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (!session?.access_token) {
+            throw new Error("Authentication required");
+          }
+          const res = await fetch("/api/admin/promote-semester", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              mode: "single",
+              studentId: selectedStudent.id,
+              toSemester: editSemester,
+              remarks: editRemarks.trim(),
+            }),
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(payload?.error || "Failed to update student semester.");
+          }
           toast({
-            title: "Info",
-            description: `Edit functionality for ${
-              selectedStudent.full_name || selectedStudent.student_id
-            } is coming soon.`,
-            duration: 3000,
+            title: "Semester Updated",
+            description: `${selectedStudent.full_name || selectedStudent.student_id} moved to ${editSemester}. Student will see your remarks until cleared.`,
+            duration: 4500,
           });
           setDialogAction(null);
           setSelectedStudent(null);
-          setRejectionReason("");
+          setEditRemarks("");
+          await fetchStudents();
           return;
+        }
       }
 
       await updateUserProfile(selectedStudent.id, updatedProfileData);
@@ -683,17 +725,26 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                   Branch-wise &rarr; Semester-wise &rarr; Students.
                 </ShadCnCardDescription>
               </div>
-              {hierarchy.length > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={toggleExpandAll}
-                  className="w-full sm:w-auto gap-1.5 h-8 text-xs shrink-0"
-                >
-                  <ChevronsUpDown className="h-3.5 w-3.5" />
-                  {allExpanded ? "Collapse All" : "Expand All"}
-                </Button>
-              )}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                {actor?.role === "admin" && (
+                  <SemesterPromotionDialog
+                    students={students}
+                    branches={availableBranches}
+                    onPromoted={fetchStudents}
+                  />
+                )}
+                {hierarchy.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleExpandAll}
+                    className="w-full sm:w-auto gap-1.5 h-9 text-xs shrink-0"
+                  >
+                    <ChevronsUpDown className="h-3.5 w-3.5" />
+                    {allExpanded ? "Collapse All" : "Expand All"}
+                  </Button>
+                )}
+              </div>
             </div>
           </CardHeader>
 
@@ -899,6 +950,7 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                                             </Tooltip>
                                           )}
 
+                                        {actor?.role === "admin" && (
                                         <Tooltip>
                                           <TooltipTrigger asChild>
                                             <Button
@@ -907,6 +959,8 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                                               className="h-8 w-8 text-blue-600 hover:text-blue-700"
                                               onClick={() => {
                                                 setSelectedStudent(student);
+                                                setEditSemester(student.semester || "1st Sem");
+                                                setEditRemarks("");
                                                 setDialogAction("edit");
                                               }}
                                             >
@@ -914,9 +968,10 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                            <p>Edit Student Details</p>
+                                            <p>Update Semester</p>
                                           </TooltipContent>
                                         </Tooltip>
+                                        )}
 
                                         {student.is_approved && (
                                           <Tooltip>
@@ -1037,8 +1092,46 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
                   `Are you sure you want to revoke access for ${
                     selectedStudent?.full_name || selectedStudent?.student_id
                   }? You must provide a reason.`}
+                {dialogAction === "edit" &&
+                  `Update semester for ${
+                    selectedStudent?.full_name || selectedStudent?.student_id
+                  }. The student will see your remarks on their dashboard until they clear the notice.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {dialogAction === "edit" && (
+              <div className="space-y-3 py-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="editSemester" className="text-sm font-medium">
+                    New Semester
+                  </Label>
+                  <Select value={editSemester} onValueChange={setEditSemester}>
+                    <SelectTrigger id="editSemester">
+                      <SelectValue placeholder="Select semester" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {semesters.map((sem) => (
+                        <SelectItem key={sem} value={sem}>
+                          {sem}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="editRemarks" className="text-sm font-medium">
+                    Remarks for Student (Required)
+                  </Label>
+                  <Textarea
+                    id="editRemarks"
+                    value={editRemarks}
+                    onChange={(e) => setEditRemarks(e.target.value)}
+                    placeholder="e.g., Semester updated for the new academic term. Please check your updated timetable."
+                    rows={3}
+                    maxLength={600}
+                  />
+                </div>
+              </div>
+            )}
             {(dialogAction === "reject" || dialogAction === "revoke") && (
               <div className="py-2">
                 <Label htmlFor="rejectionReason" className="text-sm font-medium">

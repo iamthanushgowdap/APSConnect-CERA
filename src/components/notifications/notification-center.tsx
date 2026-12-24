@@ -48,6 +48,7 @@ const getNotificationIcon = (type: string) => {
         case 'report': return <MessageSquareWarning className="h-5 w-5 text-red-500" />;
         case 'job_posted': return <Briefcase className="h-5 w-5 text-teal-500" />;
         case 'alumni_transition': return <GraduationCap className="h-5 w-5 text-teal-500" />;
+        case 'semester_promotion': return <GraduationCap className="h-5 w-5 text-primary" />;
         case 'group_message': return <MessageCircle className="h-5 w-5 text-purple-500" />;
         default: return <BellRing className="h-5 w-5 text-blue-500" />;
     }
