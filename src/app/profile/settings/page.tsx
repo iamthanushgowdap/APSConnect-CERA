@@ -22,6 +22,7 @@ import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/components/content/post-item-utils';
 import { getUserProfile, updateUserProfile, testDatabaseConnection } from '@/lib/supabase-utils';
+import { ResumePreviewDialog } from '@/components/resume/resume-preview-dialog';
 import { generateRandomId } from '@/lib/utils';
 import { supabase } from '@/lib/supabase';
 import {
@@ -405,19 +406,15 @@ export default function ProfileSettingsPage() {
         throw new Error('Authentication required');
       }
 
-      // Generate professional resume HTML
-      const resumeHTML = generateResumeHTML(userProfile);
-
-      // Call server-side PDF generation API
-      const response = await fetch('/api/generate-pdf', {
+      // Call server-side Vercel-safe ATS PDF generator (uses pdf-lib, zero Chrome dependency)
+      const response = await fetch('/api/cera/resume', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          html: resumeHTML,
-          fileName: `${userProfile.full_name || 'Resume'}_CV.pdf`
+          userId: userProfile.id,
         }),
       });
 
@@ -438,7 +435,7 @@ export default function ProfileSettingsPage() {
 
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${userProfile.full_name || 'Resume'}_CV.pdf`;
+      link.download = `${(userProfile.full_name || 'Resume').replace(/[^a-zA-Z0-9._-]/g, '_')}_ATS_Resume.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -898,7 +895,16 @@ export default function ProfileSettingsPage() {
                                 </>)}
                                 <div className="flex flex-col sm:flex-row gap-2 justify-end pt-4 border-t">
                                     <Button type="submit" disabled={isSaving}>{isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving Profile...</> : "Save Profile Changes"}</Button>
-                                    {(isStudent || isAlumni) && (<Button type="button" variant="outline" onClick={handleGenerateResume} disabled={isSaving}><FileDown className="mr-2 h-4 w-4" /> Generate Resume</Button>)}
+                                    {(isStudent || isAlumni) && (
+                                      <>
+                                        <ResumePreviewDialog
+                                          userProfile={userProfile}
+                                          onDownload={handleGenerateResume}
+                                          disabled={isSaving}
+                                        />
+                                        <Button type="button" variant="outline" onClick={handleGenerateResume} disabled={isSaving}><FileDown className="mr-2 h-4 w-4" /> Generate Resume</Button>
+                                      </>
+                                    )}
                                 </div>
                             </form>
                         </Form>
