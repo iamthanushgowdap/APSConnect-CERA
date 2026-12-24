@@ -45,6 +45,7 @@ const PUBLIC_PREFIX_PATHS = [
   "/terms",
   "/coming-soon",
   "/support",
+  "/student/report-concern",
   "/login",
   "/register",
   "/forgot-password",
@@ -214,12 +215,12 @@ export function GlobalMaintenanceGate({
             Need urgent help during maintenance? Visit our Support page to reach the college team.
           </p>
 
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <Button
               type="button"
               onClick={handleRecheck}
               disabled={checking}
-              className="w-full sm:w-auto"
+              className="w-full"
             >
               {checking ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -233,7 +234,7 @@ export function GlobalMaintenanceGate({
               type="button"
               variant="secondary"
               asChild
-              className="w-full sm:w-auto"
+              className="w-full"
             >
               <Link href="/support">
                 <LifeBuoy className="mr-2 h-4 w-4" />
@@ -246,7 +247,7 @@ export function GlobalMaintenanceGate({
                 type="button"
                 variant="outline"
                 asChild
-                className="w-full sm:w-auto"
+                className="w-full sm:col-span-2"
               >
                 <Link href="/student">
                   <Home className="mr-2 h-4 w-4" />
@@ -259,7 +260,7 @@ export function GlobalMaintenanceGate({
                   type="button"
                   variant="outline"
                   asChild
-                  className="w-full sm:w-auto"
+                  className="w-full"
                 >
                   <Link href="/">
                     <Home className="mr-2 h-4 w-4" />
@@ -270,7 +271,7 @@ export function GlobalMaintenanceGate({
                   type="button"
                   variant="ghost"
                   onClick={() => void signOut()}
-                  className="w-full sm:w-auto"
+                  className="w-full"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   Sign Out
