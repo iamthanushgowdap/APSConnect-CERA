@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { ShieldCheck, Settings, UploadCloud, Mail, Users, Globe, GraduationCap } from 'lucide-react';
+import { ShieldCheck, Settings, UploadCloud, Mail, Users, Globe, GraduationCap, Wrench, Bot, Briefcase, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabase';
@@ -31,6 +31,11 @@ interface SiteSettingsData {
   socialinstagram?: string;
   socialgithub?: string;
   enablealumnitransition?: boolean;
+  maintenance_students?: boolean;
+  maintenance_faculty?: boolean;
+  maintenance_alumni?: boolean;
+  maintenance_cera_students?: boolean;
+  maintenance_message?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -45,6 +50,11 @@ const defaultSiteSettings: Omit<SiteSettingsData, 'id' | 'created_at' | 'updated
   socialinstagram: '',
   socialgithub: '',
   enablealumnitransition: false,
+  maintenance_students: false,
+  maintenance_faculty: false,
+  maintenance_alumni: false,
+  maintenance_cera_students: false,
+  maintenance_message: '',
 };
 
 export default function AdminSettingsPage() {
@@ -187,6 +197,11 @@ export default function AdminSettingsPage() {
         socialinstagram: settings.socialinstagram,
         socialgithub: settings.socialgithub,
         enablealumnitransition: settings.enablealumnitransition,
+        maintenance_students: Boolean(settings.maintenance_students),
+        maintenance_faculty: Boolean(settings.maintenance_faculty),
+        maintenance_alumni: Boolean(settings.maintenance_alumni),
+        maintenance_cera_students: Boolean(settings.maintenance_cera_students),
+        maintenance_message: settings.maintenance_message || '',
       };
 
       // Save to Supabase
@@ -269,6 +284,28 @@ export default function AdminSettingsPage() {
       </div>
     );
   }
+
+  const activeMaintenanceScopes = [
+    settings.maintenance_students ? 'Students' : null,
+    settings.maintenance_faculty ? 'Faculty' : null,
+    settings.maintenance_alumni ? 'Alumni' : null,
+    settings.maintenance_cera_students ? 'CERA (Students)' : null,
+  ].filter(Boolean) as string[];
+
+  const applyMaintenancePreset = (preset: {
+    students: boolean;
+    faculty: boolean;
+    alumni: boolean;
+    ceraStudents: boolean;
+  }) => {
+    setSettings((prev) => ({
+      ...prev,
+      maintenance_students: preset.students,
+      maintenance_faculty: preset.faculty,
+      maintenance_alumni: preset.alumni,
+      maintenance_cera_students: preset.ceraStudents,
+    }));
+  };
 
   return (
     <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl space-y-8">
@@ -398,6 +435,172 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Site Maintenance Card */}
+      <Card className="shadow-lg border-amber-500/30">
+        <CardHeader className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Wrench className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <CardTitle className="text-lg">Site Maintenance</CardTitle>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeMaintenanceScopes.length === 0 ? (
+                <Badge className="bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border-emerald-600/30 hover:bg-emerald-600/15">
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                  All Systems Online
+                </Badge>
+              ) : (
+                activeMaintenanceScopes.map((label) => (
+                  <Badge
+                    key={label}
+                    variant="destructive"
+                    className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/20"
+                  >
+                    <AlertTriangle className="h-3 w-3 mr-1" />
+                    {label} Paused
+                  </Badge>
+                ))
+              )}
+            </div>
+          </div>
+          <CardDescription>
+            Temporarily pause access for any single role, pair of roles, all three roles, or CERA AI for students.
+            Admin access and the public website (Home, Departments, NAAC, APSConnect) always remain online.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Quick Presets */}
+          <div className="space-y-2">
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Quick Presets</Label>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant={!settings.maintenance_students && !settings.maintenance_faculty && !settings.maintenance_alumni && !settings.maintenance_cera_students ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => applyMaintenancePreset({ students: false, faculty: false, alumni: false, ceraStudents: false })}
+              >
+                All Online
+              </Button>
+              <Button
+                type="button"
+                variant={settings.maintenance_students && !settings.maintenance_faculty && !settings.maintenance_alumni ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => applyMaintenancePreset({ students: true, faculty: false, alumni: false, ceraStudents: false })}
+              >
+                Students Only
+              </Button>
+              <Button
+                type="button"
+                variant={settings.maintenance_students && !settings.maintenance_faculty && settings.maintenance_alumni ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => applyMaintenancePreset({ students: true, faculty: false, alumni: true, ceraStudents: false })}
+              >
+                Students + Alumni
+              </Button>
+              <Button
+                type="button"
+                variant={settings.maintenance_students && settings.maintenance_faculty && !settings.maintenance_alumni ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => applyMaintenancePreset({ students: true, faculty: true, alumni: false, ceraStudents: false })}
+              >
+                Students + Faculty
+              </Button>
+              <Button
+                type="button"
+                variant={settings.maintenance_students && settings.maintenance_faculty && settings.maintenance_alumni ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => applyMaintenancePreset({ students: true, faculty: true, alumni: true, ceraStudents: false })}
+              >
+                All 3 Roles
+              </Button>
+            </div>
+          </div>
+
+          {/* Individual Toggles */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+            <div className="flex items-center justify-between gap-3 p-3.5 border rounded-lg">
+              <div className="space-y-1 min-w-0">
+                <Label htmlFor="maintenance_students" className="text-sm sm:text-base flex items-center gap-2">
+                  <Users className="h-4 w-4 shrink-0 text-primary" />
+                  Students Maintenance
+                </Label>
+                <p className="text-xs text-muted-foreground">Pause student portal access for students and pending accounts.</p>
+              </div>
+              <Switch
+                id="maintenance_students"
+                checked={Boolean(settings.maintenance_students)}
+                onCheckedChange={(checked) => handleSwitchChange('maintenance_students', checked)}
+                className="shrink-0"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 border rounded-lg">
+              <div className="space-y-1 min-w-0">
+                <Label htmlFor="maintenance_faculty" className="text-sm sm:text-base flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 shrink-0 text-primary" />
+                  Faculty Maintenance
+                </Label>
+                <p className="text-xs text-muted-foreground">Pause faculty portal dashboards and management pages.</p>
+              </div>
+              <Switch
+                id="maintenance_faculty"
+                checked={Boolean(settings.maintenance_faculty)}
+                onCheckedChange={(checked) => handleSwitchChange('maintenance_faculty', checked)}
+                className="shrink-0"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 border rounded-lg">
+              <div className="space-y-1 min-w-0">
+                <Label htmlFor="maintenance_alumni" className="text-sm sm:text-base flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
+                  Alumni Maintenance
+                </Label>
+                <p className="text-xs text-muted-foreground">Pause alumni portal pages independently or combined with other roles.</p>
+              </div>
+              <Switch
+                id="maintenance_alumni"
+                checked={Boolean(settings.maintenance_alumni)}
+                onCheckedChange={(checked) => handleSwitchChange('maintenance_alumni', checked)}
+                className="shrink-0"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 border rounded-lg">
+              <div className="space-y-1 min-w-0">
+                <Label htmlFor="maintenance_cera_students" className="text-sm sm:text-base flex items-center gap-2">
+                  <Bot className="h-4 w-4 shrink-0 text-primary" />
+                  Pause CERA AI (Students)
+                </Label>
+                <p className="text-xs text-muted-foreground">Block CERA UI and API queries for students while keeping the rest of the portal online.</p>
+              </div>
+              <Switch
+                id="maintenance_cera_students"
+                checked={Boolean(settings.maintenance_cera_students)}
+                onCheckedChange={(checked) => handleSwitchChange('maintenance_cera_students', checked)}
+                className="shrink-0"
+              />
+            </div>
+          </div>
+
+          {/* Custom Maintenance Message */}
+          <div className="space-y-2">
+            <Label htmlFor="maintenance_message">Custom Maintenance Message</Label>
+            <Textarea
+              id="maintenance_message"
+              name="maintenance_message"
+              rows={3}
+              placeholder="e.g., Portal is under scheduled maintenance for semester upgrades. Please check back at 6:00 PM."
+              value={settings.maintenance_message || ''}
+              onChange={handleInputChange}
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown to affected users when maintenance is active. Leave blank to use the default message. Click &ldquo;Save All Settings&rdquo; to apply live.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
       
       <div className="mt-8 flex justify-end">
         <Button onClick={handleSaveChanges} disabled={isSaving}>

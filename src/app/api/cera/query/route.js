@@ -1282,6 +1282,32 @@ export async function POST(request) {
     }
 
     const { user: authUser, role: authRole, supabaseAdmin } = auth;
+
+    // 1b. Enforce Site Maintenance for students / pending accounts
+    if (authRole === 'student' || authRole === 'pending') {
+      const { data: maintenanceSettings } = await supabaseAdmin
+        .from('site_settings')
+        .select('maintenance_students, maintenance_cera_students, maintenance_message')
+        .maybeSingle();
+
+      if (
+        maintenanceSettings?.maintenance_students ||
+        maintenanceSettings?.maintenance_cera_students
+      ) {
+        const message =
+          (maintenanceSettings?.maintenance_message || '').trim() ||
+          'CERA AI is temporarily paused for maintenance. Please check back shortly.';
+        return NextResponse.json(
+          {
+            success: false,
+            answer: message,
+            error: 'CERA is temporarily under maintenance.',
+          },
+          { status: 503 }
+        );
+      }
+    }
+
     const body = await request.json();
 
     // 2. Load authoritative user profile from DB (never trust client-spoofed user_id/usn/email/role)
