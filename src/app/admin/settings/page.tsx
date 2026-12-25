@@ -12,7 +12,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { ShieldCheck, Settings, UploadCloud, Mail, Users, Globe, GraduationCap, Wrench, Bot, Briefcase, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Settings, UploadCloud, Mail, Users, Globe, GraduationCap, Wrench, Bot, Briefcase, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+import { toDatetimeLocalValue } from '@/lib/maintenance';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +37,7 @@ interface SiteSettingsData {
   maintenance_alumni?: boolean;
   maintenance_cera_students?: boolean;
   maintenance_message?: string;
+  maintenance_until?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -55,6 +57,7 @@ const defaultSiteSettings: Omit<SiteSettingsData, 'id' | 'created_at' | 'updated
   maintenance_alumni: false,
   maintenance_cera_students: false,
   maintenance_message: '',
+  maintenance_until: null,
 };
 
 export default function AdminSettingsPage() {
@@ -202,6 +205,7 @@ export default function AdminSettingsPage() {
         maintenance_alumni: Boolean(settings.maintenance_alumni),
         maintenance_cera_students: Boolean(settings.maintenance_cera_students),
         maintenance_message: settings.maintenance_message || '',
+        maintenance_until: settings.maintenance_until || null,
       };
 
       // Save to Supabase
@@ -597,6 +601,69 @@ export default function AdminSettingsPage() {
             />
             <p className="text-xs text-muted-foreground">
               Shown to affected users when maintenance is active. Leave blank to use the default message. Click &ldquo;Save All Settings&rdquo; to apply live.
+            </p>
+          </div>
+
+          {/* Optional Estimated End Time (Auto-Unlock Countdown) */}
+          <div className="space-y-2 pt-2 border-t">
+            <Label htmlFor="maintenance_until" className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" />
+              Estimated End Time (Optional)
+            </Label>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <Input
+                id="maintenance_until"
+                type="datetime-local"
+                className="w-full sm:max-w-xs"
+                value={toDatetimeLocalValue(settings.maintenance_until)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSettings((prev) => ({
+                    ...prev,
+                    maintenance_until: val ? new Date(val).toISOString() : null,
+                  }));
+                }}
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: '+30m', minutes: 30 },
+                  { label: '+1h', minutes: 60 },
+                  { label: '+2h', minutes: 120 },
+                ].map((opt) => (
+                  <Button
+                    key={opt.label}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        maintenance_until: new Date(Date.now() + opt.minutes * 60 * 1000).toISOString(),
+                      }))
+                    }
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+                {settings.maintenance_until && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        maintenance_until: null,
+                      }))
+                    }
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Shows a live countdown on the maintenance screen and automatically resumes access when this time passes.
             </p>
           </div>
         </CardContent>

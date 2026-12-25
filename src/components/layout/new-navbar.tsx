@@ -25,6 +25,12 @@ import { SimpleRotatingSpinner, DefaultSpinner } from "@/components/ui/loading-s
 import { NOTIFICATION_STORAGE_KEY } from "@/types";
 import { ProfileService } from '@/lib/profile-service';
 import GlassSurface from '@/components/ui/GlassSurface';
+import {
+  DEFAULT_MAINTENANCE_SETTINGS,
+  MaintenanceSettings,
+  getActiveMaintenanceFlags,
+  normalizeMaintenanceSettings,
+} from '@/lib/maintenance';
 
 // Lazy load heavy components
 const ThemeToggleButton = lazy(() => import("@/components/theme-toggle-button").then(mod => ({ default: mod.ThemeToggleButton })));
@@ -51,6 +57,7 @@ export function NewNavbar() {
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
   const [collegeLogoUrl, setCollegeLogoUrl] = useState<string>('/college_logo.png');
   const [collegeName, setCollegeName] = useState<string>('APSConnect');
+  const [maintenanceSettings, setMaintenanceSettings] = useState<MaintenanceSettings>(DEFAULT_MAINTENANCE_SETTINGS);
 
   const calculateUnreadNotifications = useCallback(async () => {
     if (!user) {
@@ -134,7 +141,7 @@ export function NewNavbar() {
       try {
         const result = await supabase
           .from('site_settings')
-          .select('collegelogourl, collegename')
+          .select('collegelogourl, collegename, maintenance_students, maintenance_faculty, maintenance_alumni, maintenance_cera_students, maintenance_message, maintenance_until')
           .limit(1)
           .maybeSingle();
         const data = result.data;
@@ -149,6 +156,7 @@ export function NewNavbar() {
           } else {
             setCollegeName('APSConnect');
           }
+          setMaintenanceSettings(normalizeMaintenanceSettings(data));
         }
       } catch (error) {
         console.error('Error loading college logo:', error);
@@ -156,6 +164,21 @@ export function NewNavbar() {
     };
 
     loadCollegeLogo();
+
+    const settingsChannel = supabase
+      .channel('navbar_site_settings_maintenance')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'site_settings' },
+        () => {
+          void loadCollegeLogo();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(settingsChannel);
+    };
   }, [isShowcaseRoute]);
 
   useEffect(() => {
@@ -255,6 +278,19 @@ export function NewNavbar() {
     }
   };
 
+  const activeMaintenance = getActiveMaintenanceFlags(maintenanceSettings);
+  const currentRole = user?.role?.toLowerCase();
+  const isUserRolePaused =
+    Boolean(currentRole) &&
+    currentRole !== 'admin' &&
+    (((currentRole === 'student' || currentRole === 'pending') && activeMaintenance.students) ||
+      (currentRole === 'faculty' && activeMaintenance.faculty) ||
+      (currentRole === 'alumni' && activeMaintenance.alumni));
+  const isCeraPausedForStudent =
+    (currentRole === 'student' || currentRole === 'pending') &&
+    !activeMaintenance.students &&
+    activeMaintenance.ceraStudents;
+
   if (isShowcaseRoute) {
     return null;
   }
@@ -285,7 +321,7 @@ export function NewNavbar() {
           </div>
 
           <nav className="hidden md:flex flex-1 items-center justify-center gap-3 lg:gap-6 text-sm font-medium min-w-0 px-2">
-            {!isLoading && SiteConfig.mainNav
+            {!isLoading && !isUserRolePaused && SiteConfig.mainNav
               .map((item) => {
                 if (item.hideWhenLoggedIn && user) return null;
                 if (item.protected && !user) return null;
@@ -293,6 +329,7 @@ export function NewNavbar() {
                 if (item.facultyOnly && (!user || user.role !== 'faculty')) return null;
                 if (item.alumniOnly && (!user || user.role !== 'alumni')) return null;
                 if (item.studentOnly && (!user || user.role !== 'student')) return null;
+                const isCeraItem = item.href === '/cera' || item.href.startsWith('/cera/');
               return (
                   <Link
                       key={item.href}
@@ -304,6 +341,11 @@ export function NewNavbar() {
                   >
                       {item.icon && <item.icon className="mr-1.5 h-4 w-4 shrink-0" />}
                       {item.title}
+                      {isCeraItem && isCeraPausedForStudent && (
+                        <span className="ml-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 leading-none">
+                          Paused
+                        </span>
+                      )}
                   </Link>
               );
             })}

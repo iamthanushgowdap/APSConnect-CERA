@@ -1287,12 +1287,18 @@ export async function POST(request) {
     if (authRole === 'student' || authRole === 'pending') {
       const { data: maintenanceSettings } = await supabaseAdmin
         .from('site_settings')
-        .select('maintenance_students, maintenance_cera_students, maintenance_message')
+        .select('maintenance_students, maintenance_cera_students, maintenance_message, maintenance_until')
         .maybeSingle();
 
+      const untilMs = maintenanceSettings?.maintenance_until
+        ? new Date(maintenanceSettings.maintenance_until).getTime()
+        : NaN;
+      const isExpired = !Number.isNaN(untilMs) && Date.now() >= untilMs;
+
       if (
-        maintenanceSettings?.maintenance_students ||
-        maintenanceSettings?.maintenance_cera_students
+        !isExpired &&
+        (maintenanceSettings?.maintenance_students ||
+          maintenanceSettings?.maintenance_cera_students)
       ) {
         const message =
           (maintenanceSettings?.maintenance_message || '').trim() ||

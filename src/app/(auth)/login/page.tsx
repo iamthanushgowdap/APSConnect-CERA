@@ -17,6 +17,15 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth, User } from "@/components/auth-provider";
 import { DotMatrixAuthShell } from "@/components/ui/modern-login-signup";
+import { supabase } from "@/lib/supabase";
+import {
+  DEFAULT_MAINTENANCE_SETTINGS,
+  MaintenanceSettings,
+  formatCountdown,
+  getActiveMaintenanceFlags,
+  normalizeMaintenanceSettings,
+} from "@/lib/maintenance";
+import { AlertTriangle } from "lucide-react";
 
 type LoginFormValues = {
   email: string;
@@ -30,6 +39,43 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { signIn, user, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [maintenanceSettings, setMaintenanceSettings] =
+    useState<MaintenanceSettings>(DEFAULT_MAINTENANCE_SETTINGS);
+
+  useEffect(() => {
+    let active = true;
+    const loadMaintenance = async () => {
+      try {
+        const { data } = await supabase
+          .from("site_settings")
+          .select(
+            "maintenance_students, maintenance_faculty, maintenance_alumni, maintenance_cera_students, maintenance_message, maintenance_until"
+          )
+          .limit(1)
+          .maybeSingle();
+        if (active && data) {
+          setMaintenanceSettings(normalizeMaintenanceSettings(data));
+        }
+      } catch {
+        // Non-blocking notice
+      }
+    };
+    void loadMaintenance();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activeMaintenance = getActiveMaintenanceFlags(maintenanceSettings);
+  const pausedRoles = [
+    activeMaintenance.students ? "Students" : null,
+    activeMaintenance.faculty ? "Faculty" : null,
+    activeMaintenance.alumni ? "Alumni" : null,
+    !activeMaintenance.students && activeMaintenance.ceraStudents
+      ? "CERA AI (Students)"
+      : null,
+  ].filter(Boolean) as string[];
+  const etaCountdown = formatCountdown(maintenanceSettings.maintenance_until);
 
   // Redirect already logged-in users directly to their dashboard
   useEffect(() => {
@@ -138,6 +184,34 @@ export default function LoginPage() {
       }
     >
       <Form {...form}>
+        {pausedRoles.length > 0 && (
+          <div className="mb-4 w-full rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-left text-xs text-amber-900 dark:text-amber-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div className="space-y-1 min-w-0">
+                <p className="font-medium">
+                  Maintenance active for: {pausedRoles.join(", ")}
+                </p>
+                {maintenanceSettings.maintenance_message && (
+                  <p className="text-[11px] opacity-90 break-words">
+                    {maintenanceSettings.maintenance_message}
+                  </p>
+                )}
+                {etaCountdown && (
+                  <p className="text-[11px] opacity-85">
+                    Expected back online in {etaCountdown}.
+                  </p>
+                )}
+                <p className="text-[11px] opacity-80">
+                  Admins can still sign in normally.{" "}
+                  <Link href="/support" className="underline underline-offset-2 font-medium">
+                    Need help?
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
         <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
           <FormField
             control={form.control}
