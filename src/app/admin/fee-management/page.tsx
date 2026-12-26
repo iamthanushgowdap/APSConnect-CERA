@@ -184,8 +184,8 @@ export default function AdminFeeManagementPage() {
       {/* Particle background animation */}
       <ParticleBackground />
 
-      <div className="flex justify-between items-center mb-4 relative z-10">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center"><CreditCard className="mr-3 h-7 w-7" /> Fee Management</h1>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 relative z-10">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center"><CreditCard className="mr-3 h-7 w-7 shrink-0" /> Fee Management</h1>
             <div className="flex flex-wrap items-center gap-2">
                 <Button variant="outline" onClick={() => void handleSendReminders()} disabled={sendingReminders}>
                   <BellRing className="mr-2 h-4 w-4" />

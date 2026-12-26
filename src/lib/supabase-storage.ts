@@ -43,7 +43,7 @@ export class SupabaseStorage {
         throw new Error('File type is not allowed. Upload images, PDFs, Office documents, TXT, or CSV files.');
       }
 
-      if (file.type && !this.ALLOWED_MIME_TYPES.has(file.type)) {
+      if (!file.type || !this.ALLOWED_MIME_TYPES.has(file.type)) {
         throw new Error('Unsupported file MIME type.');
       }
 

@@ -266,6 +266,7 @@ export default function FundraisingStatusPage() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow><TableHead>USN</TableHead><TableHead>Name</TableHead><TableHead>Branch</TableHead><TableHead>Semester</TableHead><TableHead>Status</TableHead><TableHead>Remarks</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -281,6 +282,7 @@ export default function FundraisingStatusPage() {
               )) : <TableRow><TableCell colSpan={6} className="h-24 text-center">No students have updated their status for this campaign yet.</TableCell></TableRow>}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

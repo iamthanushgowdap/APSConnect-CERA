@@ -2090,37 +2090,6 @@ export async function POST(request) {
 
           console.log('📊 === GOOGLE SHEETS DEBUG ===');
           
-          // First, let's fetch ALL records to see what's in the sheet
-          console.log('📋 Fetching ALL user_profiles...');
-          const allRecords = await getDataFromSource('user_profiles', {});
-          console.log('📊 Total records in user_profiles:', allRecords?.length || 0);
-          
-          if (allRecords && allRecords.length > 0) {
-            console.log('📋 Sample records from user_profiles:');
-            allRecords.slice(0, 2).forEach((record, index) => {
-              console.log(`  Record ${index + 1}:`, {
-                id: record.id,
-                email: record.email,
-                full_name: record.full_name,
-                usn: record.usn,
-                branch: record.branch,
-                semester: record.semester
-              });
-            });
-            
-            // Check if our userId exists in any record
-            const matchingRecord = allRecords.find(record => record.id === userId);
-            console.log('🎯 Found matching record for userId?', !!matchingRecord);
-            if (matchingRecord) {
-              console.log('✅ Matching record data:', matchingRecord);
-            } else {
-              console.log('❌ No record found with id =', userId);
-            }
-          } else {
-            console.log('❌ No records found in user_profiles at all!');
-          }
-          
-          console.log('🔍 === FILTERED QUERY ===');
           const studentRecords = await getDataFromSource('user_profiles', {
             eq: { id: userId }
           });
