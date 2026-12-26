@@ -39,7 +39,7 @@ interface AlumniProfile {
 
 export default function AlumniBrowsePage() {
   const router = useRouter();
-  const { user: authUser } = useAuth();
+  const { user: authUser, isLoading: authLoading } = useAuth();
   const [alumni, setAlumni] = useState<AlumniProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -47,7 +47,12 @@ export default function AlumniBrowsePage() {
   const [selectedGraduationYear, setSelectedGraduationYear] = useState("all");
 
   useEffect(() => {
-    if (!authUser) return;
+    if (authLoading) return;
+    if (!authUser) {
+      setLoading(false);
+      router.push('/login');
+      return;
+    }
 
     // Check if user is alumni
     const checkAlumniStatus = async () => {

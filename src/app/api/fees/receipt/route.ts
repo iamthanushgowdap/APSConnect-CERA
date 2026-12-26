@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Fee record not found." }, { status: 404 });
   }
 
-  // Ownership check: students can only download their own receipt
-  const isStaff = role === "admin" || role === "faculty";
+  // Ownership check: students can only download their own receipt; admins can download any
+  const isStaff = role === "admin";
   if (!isStaff && fee.student_id !== user.id) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }

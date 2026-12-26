@@ -18,7 +18,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 const courseFormSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters.").max(100),
   description: z.string().min(20, "Description must be at least 20 characters.").max(1000),
-  websiteUrl: z.string().url("Please enter a valid URL.").optional().or(z.literal('')),
+  websiteUrl: z
+    .string()
+    .url("Please enter a valid URL.")
+    .refine((v) => /^https?:\/\//i.test(v), "URL must start with http:// or https://")
+    .optional()
+    .or(z.literal('')),
   assignedStudentUids: z.array(z.string()).optional(),
 });
 

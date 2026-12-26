@@ -258,6 +258,9 @@ export default function ResultsGradesPage() {
   };
 
   const handleDelete = async (id: string) => {
+    if (typeof window !== "undefined" && !window.confirm("Delete this result entry permanently?")) {
+      return;
+    }
     try {
       const { error } = await supabase.from("student_results").delete().eq("id", id);
       if (error) throw error;

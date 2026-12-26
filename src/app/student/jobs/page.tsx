@@ -204,7 +204,7 @@ function AlumniProfilesSection({ studentProfile }: { studentProfile: StudentProf
 
 export default function StudentJobsPage() {
   const router = useRouter();
-  const { user: authUser } = useAuth();
+  const { user: authUser, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
@@ -215,9 +215,14 @@ export default function StudentJobsPage() {
   const [activeTab, setActiveTab] = useState<'jobs' | 'alumni'>('jobs');
 
   useEffect(() => {
-    if (!authUser) return;
-    checkStudentStatus();
-  }, [authUser]);
+    if (authLoading) return;
+    if (!authUser) {
+      setLoading(false);
+      router.push('/login');
+      return;
+    }
+    void checkStudentStatus();
+  }, [authUser, authLoading, router]);
 
   const checkStudentStatus = async () => {
     try {

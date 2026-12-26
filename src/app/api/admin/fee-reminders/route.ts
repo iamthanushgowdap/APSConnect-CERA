@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/server-auth";
 import { logAdminAction } from "@/lib/audit-log";
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAuth(request, ["admin", "faculty"]);
+  const auth = await requireAuth(request, ["admin"]);
   if (!auth.ok) return auth.response;
 
   const { user, role, supabaseAdmin } = auth;

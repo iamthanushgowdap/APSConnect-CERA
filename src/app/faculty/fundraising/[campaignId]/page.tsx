@@ -142,39 +142,41 @@ export default function FundraisingStatusPage() {
   }, [fetchCampaignData]);
 
   useEffect(() => {
-    if (!authLoading && user && user.role === 'faculty' && campaignId) {
-      fetchCampaignData();
-
-      // Set up real-time subscription for student status updates
-      const statusChannel = supabase
-        .channel(`fundraising_status_${campaignId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*', // Listen to INSERT, UPDATE, DELETE
-            schema: 'public',
-            table: 'student_fundraising_status',
-            filter: `campaign_id=eq.${campaignId}`,
-          },
-          (payload) => {
-            // Real-time status update received
-            handleStatusUpdate();
-          }
-        )
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            // Successfully subscribed to fundraising status updates
-          }
-        });
-
+    if (authLoading) return;
+    if (!user || user.role !== 'faculty') {
       setPageLoading(false);
-
-      // Cleanup subscription on unmount
-      return () => {
-        supabase.removeChannel(statusChannel);
-      };
+      router.push(user ? '/dashboard' : '/login');
+      return;
     }
-  }, [authLoading, user, campaignId, handleStatusUpdate]);
+    if (!campaignId) {
+      setPageLoading(false);
+      return;
+    }
+
+    void fetchCampaignData().finally(() => setPageLoading(false));
+
+    // Set up real-time subscription for student status updates
+    const statusChannel = supabase
+      .channel(`fundraising_status_${campaignId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Listen to INSERT, UPDATE, DELETE
+          schema: 'public',
+          table: 'student_fundraising_status',
+          filter: `campaign_id=eq.${campaignId}`,
+        },
+        () => {
+          handleStatusUpdate();
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscription on unmount
+    return () => {
+      supabase.removeChannel(statusChannel);
+    };
+  }, [authLoading, user, campaignId, router, fetchCampaignData, handleStatusUpdate]);
 
   useEffect(() => {
       if(!searchTerm) {

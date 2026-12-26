@@ -47,7 +47,7 @@ interface StudentProfile {
 
 export default function MentorshipNetwork() {
   const router = useRouter();
-  const { user: authUser } = useAuth();
+  const { user: authUser, isLoading: authLoading } = useAuth();
   const [mentorshipRequests, setMentorshipRequests] = useState<MentorshipRequest[]>([]);
   const [availableStudents, setAvailableStudents] = useState<StudentProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +56,12 @@ export default function MentorshipNetwork() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!authUser) return;
+    if (authLoading) return;
+    if (!authUser) {
+      setLoading(false);
+      router.push('/login');
+      return;
+    }
 
     // Check if user is alumni
     const checkAlumniStatus = async () => {
