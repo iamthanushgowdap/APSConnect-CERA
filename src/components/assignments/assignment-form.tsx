@@ -128,7 +128,8 @@ export function AssignmentForm({
 
       if (data.attachments) {
         for (const file of Array.from(data.attachments)) {
-          const filePath = `assignments/${assignmentId}/${file.name}`;
+          const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const filePath = `assignments/${assignmentId}/${crypto.randomUUID()}-${safeFileName}`;
           await uploadFile('chat-attachments', filePath, file);
           uploadedAttachments.push({
             name: file.name,

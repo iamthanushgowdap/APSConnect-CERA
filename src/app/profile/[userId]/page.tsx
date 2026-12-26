@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { getInitials } from '@/components/content/post-item-utils';
 import { Mail, Briefcase, GraduationCap, Users, BookOpen, Linkedin, Github, Globe, Phone, User as UserIcon, MessageCircle, ArrowLeft, Twitter, Instagram, Facebook, Youtube } from 'lucide-react';
 import { RoleBadge } from '@/components/ui/role-badge';
-import { getUserProfiles } from '@/lib/supabase-utils';
+import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 
 export default function PublicProfilePage() {
@@ -34,17 +34,29 @@ export default function PublicProfilePage() {
       }
 
       const loadProfile = async () => {
+        const isSelfOrStaff =
+          authUser.uid === userId || authUser.role === 'admin' || authUser.role === 'faculty';
+        const columns = isSelfOrStaff
+          ? '*'
+          : 'id, full_name, display_name, email, role, branch, semester, usn, bio, pronouns, avatar_url, linkedin_url, github_url, portfolio_url, twitter_url, instagram_url, facebook_url, youtube_url, placement_company, placement_job_title, skills, certifications, achievements, interests, projects, education, experience, is_approved';
         try {
-          const profiles = await getUserProfiles();
-          const foundProfile = profiles.find((p: UserProfile) => p.id === userId);
+          const { data: foundProfile, error } = await supabase
+            .from('user_profiles')
+            .select(columns)
+            .eq('id', userId)
+            .maybeSingle();
 
-          if (foundProfile) {
-            setProfile(foundProfile);
+          if (!error && foundProfile) {
+            setProfile(foundProfile as unknown as UserProfile);
           } else {
             const profileKey = `apsconnect_user_${userId}`;
             const profileStr = localStorage.getItem(profileKey);
             if (profileStr) {
-              setProfile(JSON.parse(profileStr));
+              try {
+                setProfile(JSON.parse(profileStr));
+              } catch {
+                // Ignore corrupted local cache
+              }
             }
           }
         } catch (error) {
@@ -52,7 +64,11 @@ export default function PublicProfilePage() {
           const profileKey = `apsconnect_user_${userId}`;
           const profileStr = localStorage.getItem(profileKey);
           if (profileStr) {
-            setProfile(JSON.parse(profileStr));
+            try {
+              setProfile(JSON.parse(profileStr));
+            } catch {
+              // Ignore corrupted local cache
+            }
           }
         }
 

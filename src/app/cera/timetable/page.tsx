@@ -19,6 +19,15 @@ interface TimetableDay {
   entries: TimetableEntry[];
 }
 
+function escapeHtml(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Helper: create timetable table HTML
 function createTimetableTable(timetableData: TimetableDay[] | null) {
   const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -51,15 +60,15 @@ function createTimetableTable(timetableData: TimetableDay[] | null) {
         dayData.entries.forEach((entry: TimetableEntry) => {
           // Show both classes and breaks
           if ((entry.type === 'class' || entry.type === 'break') && entry.subject) {
-            let classInfo = entry.subject;
+            let classInfo = escapeHtml(entry.subject);
             if (entry.subject_code && entry.subject_code.trim()) {
-              classInfo += `<br><small>${entry.subject_code}`;
+              classInfo += `<br><small>${escapeHtml(entry.subject_code)}`;
               if (entry.room_number && entry.room_number.trim()) {
-                classInfo += ` • ${entry.room_number}`;
+                classInfo += ` • ${escapeHtml(entry.room_number)}`;
               }
               classInfo += '</small>';
             } else if (entry.room_number && entry.room_number.trim()) {
-              classInfo += `<br><small>${entry.room_number}</small>`;
+              classInfo += `<br><small>${escapeHtml(entry.room_number)}</small>`;
             }
             scheduleMap[day][entry.period] = classInfo;
           }

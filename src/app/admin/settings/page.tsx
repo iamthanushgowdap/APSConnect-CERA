@@ -399,7 +399,7 @@ export default function AdminSettingsPage() {
                             {settings.collegelogourl ? 'Change logo' : 'Upload logo'}
                         </span>
                     </div>
-                    <Input id="logo-upload-input" name="collegelogourl" type="file" className="sr-only" onChange={handleLogoUpload} accept="image/png, image/jpeg, image/svg+xml" />
+                    <Input id="logo-upload-input" name="collegelogourl" type="file" className="sr-only" onChange={handleLogoUpload} accept="image/png, image/jpeg, image/webp" />
                 </label>
               </div>
               <p className="text-xs text-muted-foreground">Recommended: SVG or PNG format. Max 2MB.</p>

@@ -428,6 +428,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch {
       // Ignore storage errors
     }
+    // Clear Service Worker CacheStorage so shared devices never retain cached API responses
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const cacheKeys = await caches.keys();
+        await Promise.all(cacheKeys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      // Ignore cache cleanup errors
+    }
     try {
       await withTimeout(supabase.auth.signOut(), 5000, 'Sign out');
     } catch {

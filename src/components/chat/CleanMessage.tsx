@@ -326,15 +326,14 @@ export function CleanMessage({
   const renderTextWithLinks = (text: string) => {
     if (!text) return text;
 
-    // URL regex pattern
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-
-    // Split text by URLs and create elements
-    const parts = text.split(urlRegex);
+    // Split text by URLs and use a non-global regex for .test() to avoid lastIndex alternation bug
+    const urlSplitRegex = /(https?:\/\/[^\s]+)/g;
+    const urlMatchRegex = /^https?:\/\/[^\s]+$/;
+    const parts = text.split(urlSplitRegex);
 
     return parts.map((part, index) => {
       // Check if this part is a URL
-      if (urlRegex.test(part)) {
+      if (urlMatchRegex.test(part)) {
         return (
           <a
             key={index}
