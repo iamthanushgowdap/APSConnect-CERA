@@ -380,12 +380,18 @@ export default function GoogleMeetingsPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2 mt-auto pt-2">
-                    <Button size="sm" asChild className="flex-1 sm:flex-none">
-                      <a href={m.meet_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-4 w-4 mr-1.5" />
-                        Join Google Meet
-                      </a>
-                    </Button>
+                    {isValidGoogleMeetUrl(m.meet_url) ? (
+                      <Button size="sm" asChild className="flex-1 sm:flex-none">
+                        <a href={m.meet_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="h-4 w-4 mr-1.5" />
+                          Join Google Meet
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button size="sm" disabled className="flex-1 sm:flex-none">
+                        Invalid Meet Link
+                      </Button>
+                    )}
                     <Button size="sm" variant="outline" onClick={() => void handleCopy(m.meet_url)}>
                       <Copy className="h-4 w-4 mr-1.5" />
                       Copy Link

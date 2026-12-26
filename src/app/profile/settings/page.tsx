@@ -301,9 +301,9 @@ export default function ProfileSettingsPage() {
           updateUserContext({
             ...authUser,
             displayName: updatedProfileData.full_name || authUser.displayName,
-            branch: updatedProfileData.branch,
-            semester: updatedProfileData.semester as Semester,
-            usn: updatedProfileData.usn || authUser.usn
+            branch: (verificationProfile?.branch ?? authUser.branch) as typeof authUser.branch,
+            semester: (verificationProfile?.semester ?? authUser.semester) as Semester,
+            usn: verificationProfile?.usn || authUser.usn
           });
       }
       toast({ title: "Profile Updated", description: "Your profile details have been saved.", duration: 3000 });

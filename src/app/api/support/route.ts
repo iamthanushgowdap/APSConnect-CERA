@@ -49,11 +49,41 @@ export async function POST(request: NextRequest) {
 
     const name = String(body.name || '').trim().slice(0, 120);
     const contact = String(body.contact || '').trim().slice(0, 160);
-    const role = String(body.role || 'visitor').trim().toLowerCase().slice(0, 30);
     const category = String(body.category || 'General Support').trim().slice(0, 80);
     const message = String(body.message || '').trim();
-    const submittedByUid =
-      typeof body.userId === 'string' && body.userId.trim() ? body.userId.trim().slice(0, 100) : null;
+
+    // Never trust client-supplied userId/role: only attach identity when verified by Supabase Auth
+    const supabaseUrlCheck = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    let submittedByUid: string | null = null;
+    let verifiedRole = 'visitor';
+
+    const authHeader = request.headers.get('authorization');
+    if (authHeader?.startsWith('Bearer ') && supabaseUrlCheck && supabaseAnonKey) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (token) {
+        const tokenClient = createClient(supabaseUrlCheck, supabaseAnonKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+        const { data: userData } = await tokenClient.auth.getUser(token);
+        if (userData?.user) {
+          submittedByUid = userData.user.id;
+          const adminLookup = createClient(supabaseUrl, serviceRoleKey, {
+            auth: { autoRefreshToken: false, persistSession: false },
+          });
+          const { data: prof } = await adminLookup
+            .from('user_profiles')
+            .select('role')
+            .eq('id', userData.user.id)
+            .maybeSingle();
+          if (prof?.role) {
+            verifiedRole = String(prof.role).toLowerCase();
+          }
+        }
+      }
+    }
+
+    const role = verifiedRole;
 
     if (!name || name.length < 2) {
       return NextResponse.json({ error: 'Please enter your name.' }, { status: 400 });

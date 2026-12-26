@@ -45,14 +45,19 @@ const AlumniCard: React.FC<AlumniCardProps> = ({
     setActiveSection(section);
   };
 
+  const isSafeMediaUrl = (raw?: string) =>
+    Boolean(raw && (/^(https?:\/\/|\/)/i.test(raw.trim()) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(raw.trim())));
+  const safeCoverUrl = isSafeMediaUrl(coverUrl) ? coverUrl!.trim().replace(/['"()]/g, '') : '';
+  const safeAvatarUrl = isSafeMediaUrl(avatarUrl) ? avatarUrl!.trim() : '';
+
   return (
     <div className={`alumni-card ${activeSection !== '#about' ? 'is-active' : ''}`} data-state={activeSection}>
       <div className="card-header">
         <div
           className="card-cover"
-          style={{ backgroundImage: `url('${coverUrl}')` }}
+          style={safeCoverUrl ? { backgroundImage: `url("${safeCoverUrl}")` } : undefined}
         />
-        <img className="card-avatar" src={avatarUrl} alt="avatar" />
+        <img className="card-avatar" src={safeAvatarUrl || '/college_logo.png'} alt="avatar" />
         <h1 className="card-fullname">{name}</h1>
         <div className="card-badge">
           Alumni • {branch || 'Unknown'}

@@ -6,7 +6,7 @@ const AUTH_PAGES = ['/login', '/register', '/forgot-password'];
 const ROLE_ROUTE_MAP: Array<{ prefix: string; allowedRoles: string[] }> = [
   { prefix: '/admin', allowedRoles: ['admin'] },
   { prefix: '/faculty', allowedRoles: ['faculty', 'admin'] },
-  { prefix: '/student', allowedRoles: ['student', 'alumni', 'admin'] },
+  { prefix: '/student', allowedRoles: ['student', 'pending', 'alumni', 'admin'] },
   { prefix: '/alumni', allowedRoles: ['alumni', 'student', 'admin'] },
 ];
 
@@ -105,9 +105,11 @@ export async function middleware(request: NextRequest) {
     .eq('id', user.id)
     .maybeSingle();
 
-  // If the profile lookup errored transiently, let the page handle auth instead of loop-redirecting
+  // Fail closed when profile lookup fails or role is missing
   if (profileError || !profile?.role) {
-    return response;
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   const role = profile.role.toLowerCase();

@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
   const { supabaseAdmin } = auth;
   const { searchParams } = new URL(request.url);
   const action = searchParams.get("action")?.trim();
-  const limit = Math.min(Math.max(Number(searchParams.get("limit") || 150), 10), 500);
+  const rawLimit = Number(searchParams.get("limit"));
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 10), 500) : 150;
 
   let query = supabaseAdmin
     .from("admin_audit_logs")

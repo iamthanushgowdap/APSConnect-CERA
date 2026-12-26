@@ -158,7 +158,12 @@ export function StudyMaterialForm({
     setIsLoading(true);
 
     try {
-      const uploadedAttachments: StudyMaterialAttachment[] = [];
+      const uploadedAttachments: StudyMaterialAttachment[] =
+        data.attachments && data.attachments.length > 0
+          ? []
+          : Array.isArray(initialData?.attachments)
+            ? [...initialData.attachments]
+            : [];
       if (data.attachments) {
         for (const file of Array.from(data.attachments)) {
           // Read file as base64 data URL

@@ -112,6 +112,7 @@ export default function AdminAuditLogsPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user || user.role !== "admin") {
+      setLoading(false);
       router.push(user ? "/dashboard" : "/login");
       return;
     }
@@ -141,7 +142,10 @@ export default function AdminAuditLogsPage() {
 
   const handleExportCsv = () => {
     const headers = ["Timestamp", "Action", "Actor", "Role", "Target Type", "Target ID", "Summary"];
-    const escape = (val: string) => `"${val.replace(/"/g, '""')}"`;
+    const escape = (val: string) => {
+      const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = filteredLogs.map((l) => [
       formatDate(l.created_at),
       l.action,

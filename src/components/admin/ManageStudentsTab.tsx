@@ -1060,7 +1060,8 @@ export default function ManageStudentsTab({ actor }: ManageStudentsTabProps) {
             !!selectedStudent &&
             (dialogAction === "approve" ||
               dialogAction === "reject" ||
-              dialogAction === "revoke")
+              dialogAction === "revoke" ||
+              dialogAction === "edit")
           }
           onOpenChange={(isOpen) => {
             if (!isOpen) {

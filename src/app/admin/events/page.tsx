@@ -18,7 +18,7 @@ import { defaultBranches, semesters } from '@/types';
 
 export default function AdminEventsPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,18 +41,21 @@ export default function AdminEventsPage() {
   });
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
+      setLoading(false);
       router.push('/login');
       return;
     }
 
     if (user.role !== 'admin') {
+      setLoading(false);
       router.push('/dashboard');
       return;
     }
 
-    loadEvents();
-  }, [user, router]);
+    void loadEvents();
+  }, [user, authLoading, router]);
 
   const loadEvents = async () => {
     try {

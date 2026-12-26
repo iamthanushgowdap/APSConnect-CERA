@@ -211,15 +211,16 @@ export async function GET(request: NextRequest) {
   page.drawLine({ start: { x: left, y }, end: { x: right, y }, thickness: 0.7, color: lightLine });
   y -= 22;
 
-  const statusText = String(fee.payment_status || "pending").toUpperCase();
+  const statusText = safePdfText(fee.payment_status || "pending", "PENDING").toUpperCase();
   page.drawText(`Payment Status: ${statusText}`, { x: left, y, size: 10, font: fontBold, color: black });
   y -= 18;
   page.drawText(`Payment Method: ${safePdfText(fee.payment_method, "N/A")}`, { x: left, y, size: 10, font, color: gray });
   page.drawText(`Transaction ID: ${safePdfText(fee.transaction_id, "N/A")}`, { x: left + 260, y, size: 10, font, color: gray });
   y -= 18;
-  page.drawText(`Due Date: ${fee.due_date || "N/A"}`, { x: left, y, size: 10, font, color: gray });
+  page.drawText(`Due Date: ${safePdfText(fee.due_date, "N/A")}`, { x: left, y, size: 10, font, color: gray });
+  const paidDate = fee.paid_at ? new Date(fee.paid_at) : null;
   page.drawText(
-    `Paid On: ${fee.paid_at ? new Date(fee.paid_at).toLocaleDateString("en-IN") : "Not yet paid"}`,
+    `Paid On: ${paidDate && !Number.isNaN(paidDate.getTime()) ? paidDate.toLocaleDateString("en-IN") : "Not yet paid"}`,
     { x: left + 260, y, size: 10, font, color: gray }
   );
 

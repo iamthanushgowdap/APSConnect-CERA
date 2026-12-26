@@ -60,8 +60,7 @@ export default function ProfilesPage() {
         return;
       }
       if (!hasAccess) {
-        // Redirect alumni to their dashboard
-        router.push('/alumni');
+        router.push(user.role === 'alumni' ? '/alumni' : '/student');
         return;
       }
 
