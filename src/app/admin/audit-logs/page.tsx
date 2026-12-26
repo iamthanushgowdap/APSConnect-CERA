@@ -183,10 +183,11 @@ export default function AdminAuditLogsPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
             size="sm"
+            className="flex-1 sm:flex-none"
             onClick={() => {
               setRefreshing(true);
               void loadLogs();
@@ -196,11 +197,11 @@ export default function AdminAuditLogsPage() {
             <RefreshCw className={`h-4 w-4 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={filteredLogs.length === 0}>
+          <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={handleExportCsv} disabled={filteredLogs.length === 0}>
             <Download className="h-4 w-4 mr-1.5" />
             Export CSV
           </Button>
-          <Button variant="ghost" size="sm" asChild>
+          <Button variant="ghost" size="sm" asChild className="w-full sm:w-auto">
             <Link href="/admin">
               <ArrowLeft className="h-4 w-4 mr-1.5" />
               Dashboard

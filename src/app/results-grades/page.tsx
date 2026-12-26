@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ function calcGpa(rows: ResultRow[]): string {
 
 export default function ResultsGradesPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const router = useRouter();
   const { toast } = useToast();
   const isStaff = user?.role === "admin" || user?.role === "faculty";
 
@@ -142,8 +144,13 @@ export default function ResultsGradesPage() {
 
   useEffect(() => {
     if (authLoading) return;
+    if (!user) {
+      router.push("/login");
+      setLoading(false);
+      return;
+    }
     void loadData();
-  }, [authLoading, loadData]);
+  }, [authLoading, user, router, loadData]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -185,6 +192,14 @@ export default function ResultsGradesPage() {
     const cie = Number(cieMarks);
     const see = Number(seeMarks);
     const cr = Number(credits);
+    if (!Number.isFinite(cie) || cie < 0 || cie > 50 || !Number.isFinite(see) || see < 0 || see > 50) {
+      toast({ title: "Invalid Marks", description: "CIE and SEE marks must be between 0 and 50.", variant: "destructive" });
+      return;
+    }
+    if (!Number.isFinite(cr) || cr <= 0 || cr > 10) {
+      toast({ title: "Invalid Credits", description: "Credits must be between 0.5 and 10.", variant: "destructive" });
+      return;
+    }
     const computed = computeGrade(cie, see);
     const selectedStudent = students.find((s) => s.id === studentId);
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,6 +68,16 @@ function isValidGoogleMeetUrl(raw: string): boolean {
   }
 }
 
+function isSafeHttpsUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 function getMeetingState(scheduledAt: string, durationMinutes: number) {
   const start = new Date(scheduledAt).getTime();
   const end = start + (durationMinutes || 60) * 60 * 1000;
@@ -98,6 +109,7 @@ function getMeetingState(scheduledAt: string, durationMinutes: number) {
 
 export default function GoogleMeetingsPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const router = useRouter();
   const { toast } = useToast();
   const isStaff = user?.role === "admin" || user?.role === "faculty";
 
@@ -136,8 +148,13 @@ export default function GoogleMeetingsPage() {
 
   useEffect(() => {
     if (authLoading) return;
+    if (!user) {
+      router.push("/login");
+      setLoading(false);
+      return;
+    }
     void loadMeetings();
-  }, [authLoading, loadMeetings]);
+  }, [authLoading, user, router, loadMeetings]);
 
   const filtered = useMemo(() => {
     return meetings.filter((m) => {
@@ -159,6 +176,14 @@ export default function GoogleMeetingsPage() {
       toast({
         title: "Invalid Google Meet Link",
         description: "Please enter a valid Google Meet URL starting with https://meet.google.com/",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (recordingUrl.trim() && !isSafeHttpsUrl(recordingUrl)) {
+      toast({
+        title: "Invalid Recording Link",
+        description: "Recording URL must start with https://",
         variant: "destructive",
       });
       return;
@@ -282,7 +307,7 @@ export default function GoogleMeetingsPage() {
       {isStaff && (
         <div className="flex items-center gap-2">
           <Select value={branchFilter} onValueChange={setBranchFilter}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-full sm:w-48">
               <SelectValue placeholder="Filter Branch" />
             </SelectTrigger>
             <SelectContent>
@@ -365,9 +390,9 @@ export default function GoogleMeetingsPage() {
                       <Copy className="h-4 w-4 mr-1.5" />
                       Copy Link
                     </Button>
-                    {m.recording_url && (
+                    {isSafeHttpsUrl(m.recording_url) && (
                       <Button size="sm" variant="secondary" asChild>
-                        <a href={m.recording_url} target="_blank" rel="noopener noreferrer">
+                        <a href={m.recording_url!} target="_blank" rel="noopener noreferrer">
                           <PlayCircle className="h-4 w-4 mr-1.5" />
                           Recording
                         </a>

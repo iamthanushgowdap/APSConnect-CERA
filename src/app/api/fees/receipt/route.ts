@@ -2,6 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { requireAuth } from "@/lib/server-auth";
 
+/** Strip characters outside printable WinAnsi/ASCII so pdf-lib Helvetica never throws. */
+function safePdfText(input: unknown, fallback = ""): string {
+  const raw = String(input ?? fallback);
+  const cleaned = raw
+    .replace(/₹/g, "Rs. ")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "")
+    .trim();
+  return cleaned || fallback;
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
   if (!auth.ok) return auth.response;
@@ -43,8 +56,8 @@ export async function GET(request: NextRequest) {
       .maybeSingle(),
   ]);
 
-  const collegeName = siteSettings?.collegename || "APS College of Engineering";
-  const collegeEmail = siteSettings?.contactemail || "";
+  const collegeName = safePdfText(siteSettings?.collegename, "APS College of Engineering");
+  const collegeEmail = safePdfText(siteSettings?.contactemail, "");
 
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([595.28, 841.89]); // A4
@@ -112,10 +125,10 @@ export async function GET(request: NextRequest) {
   // Student Details Box
   y -= 20;
   page.drawRectangle({ x: left, y: y - 72, width, height: 72, borderColor: lightLine, borderWidth: 1 });
-  const studentName = studentProfile?.full_name || "Student";
-  const usn = studentProfile?.usn || studentProfile?.student_id || "N/A";
-  const branch = studentProfile?.branch || "N/A";
-  const semester = fee.semester || studentProfile?.semester || "N/A";
+  const studentName = safePdfText(studentProfile?.full_name, "Student");
+  const usn = safePdfText(studentProfile?.usn || studentProfile?.student_id, "N/A");
+  const branch = safePdfText(studentProfile?.branch, "N/A");
+  const semester = safePdfText(fee.semester || studentProfile?.semester, "N/A");
 
   page.drawText("STUDENT DETAILS", { x: left + 12, y: y - 16, size: 8, font: fontBold, color: gray });
   page.drawText(`Name: ${studentName}`, { x: left + 12, y: y - 34, size: 10, font: fontBold, color: black });
@@ -201,8 +214,8 @@ export async function GET(request: NextRequest) {
   const statusText = String(fee.payment_status || "pending").toUpperCase();
   page.drawText(`Payment Status: ${statusText}`, { x: left, y, size: 10, font: fontBold, color: black });
   y -= 18;
-  page.drawText(`Payment Method: ${fee.payment_method || "N/A"}`, { x: left, y, size: 10, font, color: gray });
-  page.drawText(`Transaction ID: ${fee.transaction_id || "N/A"}`, { x: left + 260, y, size: 10, font, color: gray });
+  page.drawText(`Payment Method: ${safePdfText(fee.payment_method, "N/A")}`, { x: left, y, size: 10, font, color: gray });
+  page.drawText(`Transaction ID: ${safePdfText(fee.transaction_id, "N/A")}`, { x: left + 260, y, size: 10, font, color: gray });
   y -= 18;
   page.drawText(`Due Date: ${fee.due_date || "N/A"}`, { x: left, y, size: 10, font, color: gray });
   page.drawText(

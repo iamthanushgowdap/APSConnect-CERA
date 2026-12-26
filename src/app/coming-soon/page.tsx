@@ -6,6 +6,7 @@ import ParticleBackground from '@/components/ui/particle-background';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 import {
   MapPin,
   Briefcase,
@@ -17,6 +18,8 @@ import {
   ArrowLeft,
   Sparkles,
   Clock,
+  CheckCircle2,
+  ArrowRight,
 } from 'lucide-react';
 import { ComingSoonDialog } from '@/components/ui/coming-soon-dialog';
 
@@ -47,6 +50,7 @@ const features = [
     link: '/google-meetings',
     color: 'text-purple-500',
     bg: 'bg-purple-500/10',
+    isLive: true,
   },
   {
     id: 'library',
@@ -65,6 +69,7 @@ const features = [
     link: '/results-grades',
     color: 'text-red-500',
     bg: 'bg-red-500/10',
+    isLive: true,
   },
   {
     id: 'placement-portal',
@@ -125,35 +130,57 @@ export default function ComingSoonPage() {
 
       {/* Feature Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 relative z-10">
-        {features.map((feature) => (
-          <Card
-            key={feature.id}
-            onClick={() => setSelectedFeature(feature.id)}
-            className="flex flex-col h-full shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl rounded-2xl hover:border-primary/50"
-          >
-            <CardHeader className="p-4 sm:p-5 pb-3 flex-1">
-              <div className="flex items-start gap-3.5">
-                <div className={`p-3 rounded-xl shrink-0 ${feature.bg}`}>
-                  <div className={feature.color}>{feature.icon}</div>
+        {features.map((feature) => {
+          const isLive = Boolean((feature as { isLive?: boolean }).isLive);
+          return (
+            <Card
+              key={feature.id}
+              onClick={isLive ? undefined : () => setSelectedFeature(feature.id)}
+              className={`flex flex-col h-full shadow-lg hover:shadow-xl transition-all duration-200 border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl rounded-2xl hover:border-primary/50 ${
+                isLive ? '' : 'cursor-pointer'
+              }`}
+            >
+              <CardHeader className="p-4 sm:p-5 pb-3 flex-1">
+                <div className="flex items-start gap-3.5">
+                  <div className={`p-3 rounded-xl shrink-0 ${feature.bg}`}>
+                    <div className={feature.color}>{feature.icon}</div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CardTitle className="text-base sm:text-lg font-semibold leading-snug">
+                        {feature.title}
+                      </CardTitle>
+                      {isLive && (
+                        <Badge className="text-[10px] bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/15">
+                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                          Live
+                        </Badge>
+                      )}
+                    </div>
+                    <CardDescription className="text-xs sm:text-sm mt-1">
+                      {feature.description}
+                    </CardDescription>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <CardTitle className="text-base sm:text-lg font-semibold leading-snug">
-                    {feature.title}
-                  </CardTitle>
-                  <CardDescription className="text-xs sm:text-sm mt-1">
-                    {feature.description}
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-5 pt-0">
-              <Button variant="outline" size="sm" className="w-full gap-1.5">
-                <Clock className="h-3.5 w-3.5" />
-                Preview Status
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
+              </CardHeader>
+              <CardContent className="p-4 sm:p-5 pt-0">
+                {isLive ? (
+                  <Button size="sm" className="w-full gap-1.5" asChild>
+                    <Link href={feature.link as any}>
+                      Open Module
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" className="w-full gap-1.5">
+                    <Clock className="h-3.5 w-3.5" />
+                    Preview Status
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <div className="text-center relative z-10">
