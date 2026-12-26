@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/server-auth';
+import { logAdminAction } from '@/lib/audit-log';
 
 const ORDERED_SEMESTERS = [
   '1st Sem',
@@ -202,6 +203,26 @@ export async function POST(request: NextRequest) {
     } catch (notifErr) {
       console.warn('Could not insert bulk promotion notifications:', notifErr);
     }
+
+    // Best-effort immutable audit log
+    await logAdminAction(supabaseAdmin, {
+      actorId: user.id,
+      actorName: user.user_metadata?.displayName || user.email || 'Admin',
+      actorEmail: user.email || null,
+      actorRole: 'admin',
+      action: 'semester_promoted',
+      targetType: 'students',
+      targetId: `${fromSemester}->${toSemester}`,
+      summary: `Promoted ${toPromote.length} student(s) from ${fromSemester} to ${toSemester}${branch && branch !== 'ALL' ? ` (${branch})` : ''}`,
+      metadata: {
+        fromSemester,
+        toSemester,
+        branch: branch || 'ALL',
+        promotedCount: toPromote.length,
+        skippedCount,
+        remarks: rawRemarks,
+      },
+    });
 
     return NextResponse.json({
       success: true,

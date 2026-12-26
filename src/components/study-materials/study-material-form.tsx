@@ -31,6 +31,11 @@ const BRANCH_STORAGE_KEY = 'apsconnect_managed_branches';
 const studyMaterialFormSchema = z.object({
   branch: z.string().min(1, "Branch is required."),
   semester: z.custom<Semester>(val => semesters.includes(val as Semester), "Semester is required."),
+  material_type: z.enum(['notes', 'pyq', 'lab_manual', 'syllabus', 'assignment']).default('notes'),
+  subject: z.string().max(100, "Subject name too long.").optional(),
+  subject_code: z.string().max(30, "Subject code too long.").optional(),
+  module_number: z.string().max(30, "Module label too long.").optional(),
+  exam_year: z.string().max(20, "Year too long.").optional(),
   title: z.string().min(3, "Title must be at least 3 characters.").max(100, "Title too long."),
   description: z.string().max(500, "Description too long.").optional(),
   attachments: z.custom<FileList | null>((val) => val === null || (val instanceof FileList && val.length > 0), "At least one file is required.")
@@ -70,6 +75,11 @@ export function StudyMaterialForm({
     defaultValues: {
       branch: initialData?.branch || (availableBranches.length > 0 ? availableBranches[0] : undefined),
       semester: initialData?.semester || semesters[0],
+      material_type: (initialData?.material_type as 'notes' | 'pyq' | 'lab_manual' | 'syllabus' | 'assignment') || 'notes',
+      subject: initialData?.subject || "",
+      subject_code: initialData?.subject_code || "",
+      module_number: initialData?.module_number || "",
+      exam_year: initialData?.exam_year || "",
       title: initialData?.title || "",
       description: initialData?.description || "",
       attachments: undefined,
@@ -174,7 +184,12 @@ export function StudyMaterialForm({
         description: data.description || null,
         branch: data.branch,
         semester: data.semester,
-        subject: null, // Can be added later if needed
+        subject: data.subject?.trim() || null,
+        subject_code: data.subject_code?.trim().toUpperCase() || null,
+        material_type: data.material_type || 'notes',
+        module_number: data.module_number?.trim() || null,
+        exam_year: data.exam_year?.trim() || null,
+        is_verified: true,
         attachments: uploadedAttachments,
         uploaded_by: user.uid,
         uploaded_by_display_name: user.displayName || user.email || 'Unknown User',
@@ -212,6 +227,11 @@ export function StudyMaterialForm({
       form.reset({
         branch: data.branch, // Keep branch and sem for easier subsequent uploads
         semester: data.semester,
+        material_type: data.material_type,
+        subject: data.subject || "",
+        subject_code: data.subject_code || "",
+        module_number: "",
+        exam_year: data.exam_year || "",
         title: "",
         description: "",
         attachments: null,
@@ -271,6 +291,72 @@ export function StudyMaterialForm({
             )}
           />
         </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <FormField
+            control={form.control}
+            name="material_type"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Category</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value} disabled={isLoading}>
+                  <FormControl><SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger></FormControl>
+                  <SelectContent>
+                    <SelectItem value="notes">Notes</SelectItem>
+                    <SelectItem value="pyq">PYQ Paper</SelectItem>
+                    <SelectItem value="lab_manual">Lab Manual</SelectItem>
+                    <SelectItem value="syllabus">Syllabus</SelectItem>
+                    <SelectItem value="assignment">Assignment</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="subject_code"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Subject Code</FormLabel>
+                <FormControl><Input placeholder="e.g., BCS401" {...field} disabled={isLoading} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="module_number"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Module / Unit</FormLabel>
+                <FormControl><Input placeholder="e.g., Module 1" {...field} disabled={isLoading} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="exam_year"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Year (PYQ)</FormLabel>
+                <FormControl><Input placeholder="e.g., 2025" {...field} disabled={isLoading} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <FormField
+          control={form.control}
+          name="subject"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Subject Name (Optional)</FormLabel>
+              <FormControl><Input placeholder="e.g., Data Structures & Applications" {...field} disabled={isLoading} /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         <FormField
           control={form.control}
           name="title"

@@ -26,7 +26,10 @@ import {
   ChevronDown,
   ChevronRight,
   Calendar,
+  Download,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { format, isValid, parseISO } from 'date-fns';
 import { FeeStatusBadge } from '@/components/fees/fee-status-badge';
@@ -53,7 +56,9 @@ function formatINR(amount: number): string {
 
 export default function StudentFeeDetailsPage() {
   const { user, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
   const router = useRouter();
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [feeRecords, setFeeRecords] = useState<FeeRecord[]>([]);
@@ -106,6 +111,42 @@ export default function StudentFeeDetailsPage() {
       else next.add(id);
       return next;
     });
+  };
+
+  const handleDownloadReceipt = async (feeId: string) => {
+    setDownloadingId(feeId);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch(`/api/fees/receipt?feeId=${encodeURIComponent(feeId)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error || 'Could not generate receipt PDF.');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fee-receipt-${feeId.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({
+        title: 'Receipt Downloaded',
+        description: 'Your official PDF fee receipt has been downloaded.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Download Failed',
+        description: error?.message || 'Unable to download receipt PDF.',
+        variant: 'destructive',
+      });
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   // Summary stats
@@ -497,6 +538,19 @@ export default function StudentFeeDetailsPage() {
                             Last payment date: <strong>{safeFormat(rec.paid_at)}</strong>
                           </p>
                         )}
+
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={downloadingId === rec.id}
+                            onClick={() => void handleDownloadReceipt(rec.id)}
+                          >
+                            <Download className="h-4 w-4 mr-1.5" />
+                            {downloadingId === rec.id ? 'Generating PDF...' : 'Download Receipt PDF'}
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>

@@ -22,6 +22,7 @@ import {
   CalendarClock,
   ListChecks,
   Sparkles,
+  ShieldAlert,
   UserCheck,
   CreditCard,
   BookMarked,
@@ -140,6 +141,15 @@ const ADMIN_TOOLS: ToolItem[] = [
     link: "/admin/settings",
     actionText: "Configure Settings",
     keywords: "config toggle system",
+  },
+  {
+    title: "Admin Audit Log",
+    description: "Track maintenance toggles, promotions, fee updates, and edits.",
+    icon: <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />,
+    iconBg: "bg-amber-500/10",
+    link: "/admin/audit-logs",
+    actionText: "View Audit Log",
+    keywords: "audit log history security maintenance promotions",
   },
   {
     title: "My Profile",

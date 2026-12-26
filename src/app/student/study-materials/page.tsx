@@ -30,6 +30,7 @@ export default function StudentStudyMaterialsPage() {
   const [pageLoading, setPageLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'notes' | 'pyq' | 'lab_manual' | 'syllabus' | 'assignment'>('all');
 
   const fetchMaterials = useCallback(async (branch: Branch, semester: Semester) => {
     try {
@@ -81,19 +82,29 @@ export default function StudentStudyMaterialsPage() {
     [allMaterials]
   );
 
+  const pyqCount = useMemo(
+    () => allMaterials.filter((m) => (m.material_type || '').toLowerCase() === 'pyq').length,
+    [allMaterials]
+  );
+
   const filteredMaterials = useMemo(() => {
-    if (!searchTerm.trim()) return allMaterials;
     const term = searchTerm.toLowerCase().trim();
     return allMaterials.filter((m) => {
+      const mType = (m.material_type || 'notes').toLowerCase();
+      if (typeFilter !== 'all' && mType !== typeFilter) return false;
+      if (!term) return true;
       const atts = Array.isArray(m.attachments) ? m.attachments : [];
       return (
         (m.title || '').toLowerCase().includes(term) ||
         (m.description || '').toLowerCase().includes(term) ||
+        (m.subject || '').toLowerCase().includes(term) ||
+        (m.subject_code || '').toLowerCase().includes(term) ||
+        (m.exam_year || '').toLowerCase().includes(term) ||
         (m.uploaded_by_display_name || '').toLowerCase().includes(term) ||
         atts.some((att) => (att.name || '').toLowerCase().includes(term))
       );
     });
-  }, [allMaterials, searchTerm]);
+  }, [allMaterials, searchTerm, typeFilter]);
 
   if (pageLoading || authLoading) {
     return (
@@ -219,43 +230,74 @@ export default function StudentStudyMaterialsPage() {
       </div>
 
       {/* Stats Row */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 mb-6 relative z-10 max-w-xl">
+      <div className="grid grid-cols-3 gap-3 sm:gap-5 mb-6 relative z-10 max-w-2xl">
         <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
-          <CardContent className="p-4 sm:p-5 flex items-center justify-between gap-2">
+          <CardContent className="p-3.5 sm:p-5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">Materials</p>
+              <p className="text-[11px] sm:text-sm font-medium text-muted-foreground">Materials</p>
               <p className="text-xl sm:text-2xl font-bold mt-0.5">{allMaterials.length}</p>
             </div>
-            <BookOpen className="h-6 w-6 sm:h-7 sm:w-7 text-primary shrink-0" />
+            <BookOpen className="h-5 w-5 sm:h-7 sm:w-7 text-primary shrink-0 hidden sm:block" />
           </CardContent>
         </Card>
 
         <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
-          <CardContent className="p-4 sm:p-5 flex items-center justify-between gap-2">
+          <CardContent className="p-3.5 sm:p-5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">Total Files</p>
+              <p className="text-[11px] sm:text-sm font-medium text-muted-foreground">PYQ Papers</p>
+              <p className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">{pyqCount}</p>
+            </div>
+            <BookOpen className="h-5 w-5 sm:h-7 sm:w-7 text-amber-500 shrink-0 hidden sm:block" />
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl">
+          <CardContent className="p-3.5 sm:p-5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] sm:text-sm font-medium text-muted-foreground">Total Files</p>
               <p className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                 {totalFiles}
               </p>
             </div>
-            <Paperclip className="h-6 w-6 sm:h-7 sm:w-7 text-emerald-500 shrink-0" />
+            <Paperclip className="h-5 w-5 sm:h-7 sm:w-7 text-emerald-500 shrink-0 hidden sm:block" />
           </CardContent>
         </Card>
       </div>
 
-      {/* Search Bar */}
+      {/* Search Bar & Category Tabs */}
       <Card className="shadow-xl border-white/15 bg-white/10 dark:bg-black/15 backdrop-blur-xl mb-6 sm:mb-7 relative z-10">
-        <CardContent className="p-3.5 sm:p-5">
+        <CardContent className="p-3.5 sm:p-5 space-y-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search by title, description, faculty, or filename..."
+              placeholder="Search by title, subject, code (e.g., BCS401), year, or filename..."
               className="pl-9 w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               aria-label="Search study materials"
             />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { id: 'all', label: 'All' },
+              { id: 'pyq', label: 'PYQ Papers' },
+              { id: 'notes', label: 'Notes' },
+              { id: 'lab_manual', label: 'Lab Manuals' },
+              { id: 'syllabus', label: 'Syllabus' },
+              { id: 'assignment', label: 'Assignments' },
+            ] as const).map((tab) => (
+              <Button
+                key={tab.id}
+                type="button"
+                size="sm"
+                variant={typeFilter === tab.id ? 'default' : 'outline'}
+                onClick={() => setTypeFilter(tab.id)}
+                className="h-8 text-xs"
+              >
+                {tab.label}
+              </Button>
+            ))}
           </div>
         </CardContent>
       </Card>

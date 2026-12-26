@@ -211,6 +211,43 @@ export default function AdminSettingsPage() {
       // Save to Supabase
       await saveToSupabase(settingsToSave);
 
+      // Best-effort immutable audit log
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        const pausedLabels = [
+          settingsToSave.maintenance_students ? 'Students' : null,
+          settingsToSave.maintenance_faculty ? 'Faculty' : null,
+          settingsToSave.maintenance_alumni ? 'Alumni' : null,
+          settingsToSave.maintenance_cera_students ? 'CERA (Students)' : null,
+        ].filter(Boolean);
+        await fetch('/api/admin/audit-logs', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            action: 'maintenance_updated',
+            targetType: 'site_settings',
+            targetId: 'global',
+            summary: pausedLabels.length
+              ? `Updated site settings — Maintenance active for: ${pausedLabels.join(', ')}`
+              : 'Updated site settings — All systems online',
+            metadata: {
+              maintenance_students: settingsToSave.maintenance_students,
+              maintenance_faculty: settingsToSave.maintenance_faculty,
+              maintenance_alumni: settingsToSave.maintenance_alumni,
+              maintenance_cera_students: settingsToSave.maintenance_cera_students,
+              maintenance_until: settingsToSave.maintenance_until,
+              maintenance_message: settingsToSave.maintenance_message,
+            },
+          }),
+        });
+      } catch {
+        // Non-blocking audit log
+      }
+
       // Also save to localStorage as backup
       if (typeof window !== 'undefined') {
         localStorage.setItem(SITE_SETTINGS_STORAGE_KEY, JSON.stringify(settingsToSave));

@@ -295,10 +295,19 @@ export interface StudyMaterialAttachment {
   base64Content?: string; // Optional base64 content for file storage
 }
 
+export type StudyMaterialType = 'notes' | 'pyq' | 'lab_manual' | 'syllabus' | 'assignment';
+
 export interface StudyMaterial {
   id: string;
   branch: Branch;
   semester: Semester;
+  subject?: string | null;
+  subject_code?: string | null;
+  material_type?: StudyMaterialType | string | null;
+  exam_year?: string | null;
+  module_number?: string | null;
+  download_count?: number | null;
+  is_verified?: boolean | null;
   title: string;
   description?: string;
   attachments: StudyMaterialAttachment[];

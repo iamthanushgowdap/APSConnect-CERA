@@ -23,7 +23,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
-import { ShieldCheck, CreditCard, PlusCircle, Edit, Trash2, Filter, ArrowLeft, Search as SearchIcon, CheckCircle, Clock } from 'lucide-react';
+import { ShieldCheck, CreditCard, PlusCircle, Edit, Trash2, Filter, ArrowLeft, Search as SearchIcon, CheckCircle, Clock, BellRing } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { SimpleRotatingSpinner } from '@/components/ui/loading-spinners';
 import { getUserProfiles, getFeeRecords, createFeeRecord, updateFeeRecord, deleteFeeRecord } from '@/lib/supabase-utils';
 import { useToast } from '@/hooks/use-toast';
@@ -43,6 +44,7 @@ export default function AdminFeeManagementPage() {
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<FeeRecord | null>(null);
   const [recordToDelete, setRecordToDelete] = useState<FeeRecord | null>(null);
+  const [sendingReminders, setSendingReminders] = useState(false);
 
   // Filters
   const [filterBranch, setFilterBranch] = useState<string>('all');
@@ -142,6 +144,38 @@ export default function AdminFeeManagementPage() {
   };
   
 
+  const handleSendReminders = async () => {
+    setSendingReminders(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch('/api/admin/fee-reminders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || 'Failed to send reminders.');
+      toast({
+        title: 'Reminders Sent',
+        description: json.notifiedCount
+          ? `Sent fee dues reminders to ${json.notifiedCount} pending record(s).`
+          : 'No pending fee dues found.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Reminder Failed',
+        description: error?.message || 'Unable to send fee reminders.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSendingReminders(false);
+    }
+  };
+
   if (pageLoading || authLoading) return <div className="container mx-auto p-4 flex justify-center items-center min-h-screen"><SimpleRotatingSpinner className="h-12 w-12 text-primary" /></div>;
   if (!user || user.role !== 'admin') return <div className="container mx-auto px-3 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-10 max-w-7xl text-center"><Card className="max-w-md mx-auto shadow-lg"><CardHeader><CardTitle className="text-destructive">Access Denied</CardTitle></CardHeader><CardContent><ShieldCheck className="h-16 w-16 text-destructive mx-auto mb-4" /><p>You do not have permission to view this page.</p><Link href="/dashboard"><Button variant="outline" className="mt-6">Go to Dashboard</Button></Link></CardContent></Card></div>;
 
@@ -152,7 +186,11 @@ export default function AdminFeeManagementPage() {
 
       <div className="flex justify-between items-center mb-4 relative z-10">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-primary flex items-center"><CreditCard className="mr-3 h-7 w-7" /> Fee Management</h1>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={() => void handleSendReminders()} disabled={sendingReminders}>
+                  <BellRing className="mr-2 h-4 w-4" />
+                  {sendingReminders ? 'Sending...' : 'Send Dues Reminder'}
+                </Button>
                 <Button onClick={() => { setEditingRecord(null); setIsFormDialogOpen(true); }}><PlusCircle className="mr-2 h-4 w-4" /> New Fee Record</Button>
                 <Button variant="outline" size="icon" onClick={() => router.back()} aria-label="Go back"><ArrowLeft className="h-5 w-5" /></Button>
             </div>
