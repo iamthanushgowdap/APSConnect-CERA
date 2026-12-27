@@ -2019,15 +2019,15 @@ export async function POST(request) {
                   return `
                   <div class="event-item">
                     <div class="event-header">
-                      <div class="event-title">${event.title}</div>
-                      <div class="event-date">${formattedDate}</div>
+                      <div class="event-title">${escapeHtml(String(event.title || ''))}</div>
+                      <div class="event-date">${escapeHtml(String(formattedDate || ''))}</div>
                     </div>
-                    ${event.description ? `<div class="event-details">${event.description}</div>` : ''}
+                    ${event.description ? `<div class="event-details">${escapeHtml(String(event.description))}</div>` : ''}
                     <div class="event-meta">
-                      ${event.location ? `📍 ${event.location}` : ''}
-                      ${event.organizer ? ` • 👤 ${event.organizer}` : ''}
-                      ${event.category ? ` • 🏷️ ${event.category}` : ''}
-                      ${event.targetAudience ? ` • 👥 ${event.targetAudience}` : ''}
+                      ${event.location ? `📍 ${escapeHtml(String(event.location))}` : ''}
+                      ${event.organizer ? ` • 👤 ${escapeHtml(String(event.organizer))}` : ''}
+                      ${event.category ? ` • 🏷️ ${escapeHtml(String(event.category))}` : ''}
+                      ${event.targetAudience ? ` • 👥 ${escapeHtml(String(event.targetAudience))}` : ''}
                     </div>
                     ${event.registrationLink && /^https?:\/\//i.test(String(event.registrationLink).trim()) ? `<div class="event-registration"><a href="${escapeHtml(String(event.registrationLink).trim())}" target="_blank" rel="noopener noreferrer" class="registration-link">Register Here</a>${event.registrationDeadline ? (() => {
                       try {

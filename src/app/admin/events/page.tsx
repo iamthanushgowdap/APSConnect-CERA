@@ -164,7 +164,9 @@ export default function AdminEventsPage() {
       if (error) throw error;
 
       // Create notifications for target audience
-      await createEventNotifications(data);
+      if (data) {
+        await createEventNotifications(data);
+      }
 
       toast({
         title: 'Success',

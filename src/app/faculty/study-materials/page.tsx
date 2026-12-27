@@ -196,15 +196,32 @@ export default function FacultyStudyMaterialsPage() {
   };
   
   const handleDownloadAttachment = (attachment: StudyMaterial['attachments'][0]) => {
-    toast({ title: "Download Started (Mock)", description: `Downloading ${attachment.name}... This is a mock.`, duration: 3000 });
-    const blob = new Blob(["Mock file content for " + attachment.name], { type: attachment.type });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = attachment.name;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
+    try {
+      if (!attachment.base64Content) {
+        toast({ title: "File Unavailable", description: `No downloadable content for ${attachment.name}. Re-upload to fix.`, variant: "destructive" });
+        return;
+      }
+      const base64Data = attachment.base64Content.includes(',')
+        ? attachment.base64Content.split(',')[1]
+        : attachment.base64Content;
+      const binaryData = atob(base64Data);
+      const bytes = new Uint8Array(binaryData.length);
+      for (let i = 0; i < binaryData.length; i++) {
+        bytes[i] = binaryData.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: attachment.type || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = attachment.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      toast({ title: "Download Started", description: `Downloading ${attachment.name}...`, duration: 2500 });
+    } catch {
+      toast({ title: "Download Failed", description: `Could not download ${attachment.name}.`, variant: "destructive" });
+    }
   };
 
 
